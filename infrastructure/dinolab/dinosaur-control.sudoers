@@ -1,0 +1,1 @@
+dinosaur-control ALL=(root) NOPASSWD: /usr/local/sbin/dinosaur-power-guard check, /usr/local/sbin/dinosaur-power-guard poweroff, /usr/local/sbin/dinosaur-power-guard reboot

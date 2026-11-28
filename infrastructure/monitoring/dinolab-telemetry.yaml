@@ -1,0 +1,40 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: dinolab-hub-auth
+  namespace: monitoring
+spec:
+  basicAuth:
+    secret: dinolab-hub-auth
+    realm: DinoLab Telemetry
+    removeHeader: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: dinolab-query-path
+  namespace: monitoring
+spec:
+  replacePath:
+    path: /api/v1/query
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: dinolab-telemetry
+  namespace: monitoring
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`prometheus.dinolab.space`) && Path(`/dinolab-api/query`) && Method(`GET`)
+      priority: 100
+      middlewares:
+        - name: dinolab-hub-auth
+        - name: dinolab-query-path
+      services:
+        - name: dinosaur-monitoring-prometheus
+          port: 9090
+  tls:
+    secretName: dinolab-monitoring-tls

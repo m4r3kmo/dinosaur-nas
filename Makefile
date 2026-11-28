@@ -60,6 +60,7 @@ help:
 	@$(MAKE) --no-print-directory help-smartctl
 	@$(MAKE) --no-print-directory help-blackbox
 	@$(MAKE) --no-print-directory help-pki-metrics
+	@$(MAKE) --no-print-directory help-dinolab
 
 # ---------------------------------------------------------------------------
 # Cluster management
@@ -282,3 +283,10 @@ include make/monitoring.mk
 # ---------------------------------------------------------------------------
 
 include make/argocd.mk
+
+
+# ---------------------------------------------------------------------------
+# DinoLab Hub integration
+# ---------------------------------------------------------------------------
+
+include make/dinolab.mk
