@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+
+case "${SSH_ORIGINAL_COMMAND:-}" in
+    status)
+        echo "ONLINE"
+        echo "hostname=$(hostname)"
+        echo "uptime=$(uptime -p)"
+        echo "boot_id=$(cat /proc/sys/kernel/random/boot_id)"
+        ;;
+    check)
+        exec sudo -n /usr/local/sbin/dinosaur-power-guard check
+        ;;
+    poweroff)
+        exec sudo -n /usr/local/sbin/dinosaur-power-guard poweroff
+        ;;
+    reboot)
+        exec sudo -n /usr/local/sbin/dinosaur-power-guard reboot
+        ;;
+    *)
+        echo "ERROR: Command not allowed" >&2
+        exit 126
+        ;;
+esac

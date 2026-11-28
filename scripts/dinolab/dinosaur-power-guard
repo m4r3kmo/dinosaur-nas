@@ -1,0 +1,109 @@
+#!/usr/bin/python3
+
+import sys
+import json
+import subprocess
+
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+K3S = "/usr/local/bin/k3s"
+JELLYFIN_URL = "http://192.168.100.50:8096"
+JELLYFIN_KEY = Path("/etc/dinosaur-control/jellyfin-api-key")
+
+def check_downloader():
+    query = """
+import sqlite3
+db = sqlite3.connect(
+    "file:/state/downloads.db?mode=ro",
+    uri=True
+)
+count = db.execute(
+    "SELECT COUNT(*) FROM downloads "
+    "WHERE status IN (?,?) "
+    "OR (status=? AND import_status IN (?,?))",
+    ("queued", "running", "completed", "pending", "scan_pending")
+).fetchone()[0]
+print(count)
+"""
+
+    result = subprocess.run(
+        [
+            K3S, "kubectl",
+            "-n", "media",
+            "exec", "deployment/dinosaur-downloader",
+            "--", "python", "-c", query
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=15,
+    )
+
+    return int(result.stdout.strip())
+
+
+def check_jellyfin():
+    key = JELLYFIN_KEY.read_text().strip()
+
+    if not key:
+        raise RuntimeError("Jellyfin API key missing")
+
+    request = Request(
+        f"{JELLYFIN_URL}/Sessions",
+        headers={
+            "Authorization": f'MediaBrowser Token="{key}"',
+            "Accept": "application/json",
+        }
+    )
+
+    with urlopen(request, timeout=5) as response:
+        sessions = json.load(response)
+
+    if not isinstance(sessions, list):
+        raise RuntimeError("Invalid Jellyfin response")
+
+    return sum(
+        1 for session in sessions
+        if session.get("NowPlayingItem")
+    )
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("ERROR: Invalid command")
+
+    action = sys.argv[1]
+
+    if action not in ("check", "poweroff", "reboot"):
+        sys.exit("ERROR: Command not allowed")
+
+    try:
+        downloads = check_downloader()
+        playback = check_jellyfin()
+
+        print(f"active_downloads={downloads}", flush=True)
+        print(f"active_playback={playback}", flush=True)
+
+    except Exception as exc:
+        print(
+            f"BLOCKED: Health check failed: {type(exc).__name__}",
+            flush=True
+        )
+        sys.exit(2)
+
+    if downloads or playback:
+        print("BLOCKED: Dinosaur is busy", flush=True)
+        sys.exit(3)
+
+    print("SAFE_TO_SHUTDOWN", flush=True)
+
+    if action != "check":
+        subprocess.run(
+            ["/usr/bin/systemctl", action],
+            check=True
+        )
+
+
+if __name__ == "__main__":
+    main()
