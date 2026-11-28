@@ -1,3 +1,4 @@
+import { authFetch } from "../authFetch";
 import { useEffect, useRef, useState } from "react";
 
 type CsfdRating = {
@@ -52,7 +53,7 @@ export default function useCsfdRating(
       started = true;
 
       try {
-        const response = await fetch(
+        const response = await authFetch(
           `/api/discover/ratings/csfd/${mediaType}/${tmdbId}`,
           {
             signal: controller.signal,

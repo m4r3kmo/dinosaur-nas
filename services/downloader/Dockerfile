@@ -27,6 +27,7 @@ FROM docker.io/library/python:3.13-slim-bookworm
 LABEL org.opencontainers.image.title="Dinosaur Downloader"
 ARG DOWNLOADER_VERSION
 LABEL org.opencontainers.image.version="${DOWNLOADER_VERSION}"
+ENV DOWNLOADER_VERSION="${DOWNLOADER_VERSION}"
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -55,6 +56,7 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/main.py ./
+COPY backend/auth.py ./
 COPY backend/discover/ ./discover/
 COPY backend/system_metrics.py ./
 COPY backend/fastshare.py ./

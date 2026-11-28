@@ -1,3 +1,4 @@
+import { authFetch } from "../authFetch";
 import { useEffect, useState } from "react";
 
 type SeasonStatus = {
@@ -46,7 +47,7 @@ export default function SeriesLibraryStatus({
 
     async function load() {
       try {
-        const response = await fetch(
+        const response = await authFetch(
           `/api/discover/library/series/${tmdbId}`,
           { signal: controller.signal }
         );

@@ -9,6 +9,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
+
+from auth import (
+    router as auth_router,
+    protect,
+    OIDC_SESSION_SECRET,
+)
 from pydantic import BaseModel, Field
 
 from system_metrics import get_system_metrics
@@ -29,7 +36,7 @@ from download_queue import (
 )
 
 
-APP_VERSION = "0.5.6"
+APP_VERSION = os.getenv("DOWNLOADER_VERSION", "0.7.0")
 
 
 # ==========================================
@@ -43,6 +50,9 @@ async def lifespan(app):
         "FASTSHARE_USERNAME",
         "FASTSHARE_PASSWORD",
         "JELLYFIN_API_KEY",
+        "OIDC_CLIENT_SECRET",
+        "OIDC_SESSION_SECRET",
+        "METRICS_TOKEN",
     )
 
     for variable in required_env:
@@ -96,7 +106,24 @@ app = FastAPI(
     description="Dinosaur NAS Download Manager",
     version=APP_VERSION,
     lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=OIDC_SESSION_SECRET,
+    session_cookie="downloader_oidc_flow",
+    max_age=300,
+    same_site="lax",
+    https_only=True,
+    path="/auth",
+)
+
+app.middleware("http")(protect)
+
+app.include_router(auth_router)
 
 
 # ==========================================

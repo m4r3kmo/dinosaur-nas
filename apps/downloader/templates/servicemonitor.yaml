@@ -23,4 +23,9 @@ spec:
       interval: {{ .Values.monitoring.interval }}
       scrapeTimeout: {{ .Values.monitoring.scrapeTimeout }}
       scheme: http
+      authorization:
+        type: Bearer
+        credentials:
+          name: {{ .Values.metricsAuth.existingSecret | quote }}
+          key: token
 {{- end }}

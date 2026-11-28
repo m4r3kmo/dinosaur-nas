@@ -4,7 +4,7 @@ downloadWorkers: 3
 
 image:
   repository: localhost/dinosaur-downloader
-  tag: "0.6.3"
+  tag: "0.7.0"
   pullPolicy: Never
 
 credentials:
@@ -93,3 +93,9 @@ monitoring:
 csfd:
   enabled: true
   existingSecret: dinosaur-czdb-credentials
+
+oidc:
+  existingSecret: dinosaur-downloader-oidc
+
+metricsAuth:
+  existingSecret: dinosaur-downloader-metrics-auth

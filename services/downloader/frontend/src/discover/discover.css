@@ -17,7 +17,7 @@
 .discover-navigation button {
   width: 100%;
   min-height: 48px;
-  font-family: "Share Tech Mono", monospace;
+  font-family: "Courier New", monospace;
   font-size: 18px;
   border-radius: 3px;
 }
@@ -34,7 +34,7 @@
 }
 
 .discover-page {
-  font-family: "Share Tech Mono", monospace;
+  font-family: "Courier New", monospace;
   color: var(--discover-green);
   min-width: 0;
 }
@@ -704,7 +704,7 @@ button.discover-switch.active {
   padding: 16px;
   background: #111710;
   border: 1px solid #354033;
-  font-family: "Share Tech Mono", monospace;
+  font-family: "Courier New", monospace;
   color: #a3e635;
 }
 
@@ -848,7 +848,7 @@ button.discover-switch.active {
 /* Release type indicators */
 
 .discover-release-kind {
-  font-family: "Share Tech Mono", monospace;
+  font-family: "Courier New", monospace;
   font-size: 12px;
   letter-spacing: 0.5px;
   padding: 5px 7px;
