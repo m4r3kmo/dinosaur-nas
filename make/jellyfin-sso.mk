@@ -21,3 +21,8 @@ import-jellyfin-sso: ## Import Jellyfin SSO image into K3s
 check-jellyfin-sso-image: ## Verify SSO image availability
 	sudo k3s ctr -n k8s.io images list -q \
 		| grep -Fx "$(JELLYFIN_SSO_IMAGE)"
+
+.PHONY: backup-jellyfin
+
+backup-jellyfin: ## Backup Jellyfin persistent configuration
+	bash scripts/backup-jellyfin.sh

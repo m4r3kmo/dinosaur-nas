@@ -1,0 +1,151 @@
+/* DINOLAB - RETRO LOGIN THEME */
+
+#loginPage {
+    background: #0d110d !important;
+    font-family: "Courier New", monospace !important;
+    color: #dce5d7;
+}
+
+/* Login form dimensions */
+
+#loginPage .readOnlyContent,
+#loginPage form {
+    max-width: 440px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Input fields */
+
+#loginPage .emby-input {
+    background: #141b14 !important;
+    border: 1px solid #405232 !important;
+    border-radius: 4px;
+    color: #dce5d7 !important;
+}
+
+#loginPage .emby-input:focus {
+    border-color: #b4ef22 !important;
+}
+
+/* Native login buttons */
+
+#loginPage .raised {
+    background: #1c261a !important;
+    border: 1px solid #405232;
+    color: #b1bda8 !important;
+    border-radius: 4px;
+    font-family: "Courier New", monospace;
+}
+
+/* SSO container */
+
+#loginPage .disclaimerContainer,
+#loginPage .loginDisclaimerContainer,
+#loginPage .loginDisclaimer {
+    display: block !important;
+    width: 100% !important;
+    max-width: 440px !important;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+#loginPage .dinolab-sso {
+    width: 100%;
+    margin-top: 28px;
+}
+
+#loginPage .dinolab-sso a,
+#loginPage a[href*="/sso/OID/start/authelia"] {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box;
+    padding: 14px 8px;
+    background: #b4ef22 !important;
+    color: #0d110d !important;
+    border-radius: 4px;
+    font-family: "Courier New", monospace;
+    font-weight: bold;
+    font-size: 14px;
+    letter-spacing: 1px;
+    text-align: center;
+    text-decoration: none;
+}
+
+#loginPage .dinolab-sso a:hover {
+    background: #ccff55 !important;
+}
+
+#loginPage .dinolab-sso p {
+    color: #84917c;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-align: center;
+    margin-top: 14px;
+}
+/* DINOLAB - FINAL LOGIN DETAILS */
+
+#loginPage .checkboxOutline {
+    border-color: #405232 !important;
+}
+
+#loginPage .emby-checkbox:checked + span + .checkboxOutline {
+    background-color: #b4ef22 !important;
+    border-color: #b4ef22 !important;
+    color: #0d110d !important;
+}
+
+#loginPage form::before {
+    content: "DINOLAB_";
+    display: block;
+    text-align: center;
+    color: #b4ef22;
+    font-family: "Courier New", monospace;
+    font-size: 30px;
+    font-weight: bold;
+    letter-spacing: 6px;
+    margin-bottom: 8px;
+}
+
+#loginPage form::after {
+    content: "MEDIA SERVER // DINOSAUR NAS";
+    display: block;
+    text-align: center;
+    color: #84917c;
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-top: 16px;
+}
+
+#loginPage form::before {
+    content: "DINOLAB_\A MEDIA SERVER // DINOSAUR NAS";
+    white-space: pre-line;
+    line-height: 1.8;
+    margin-bottom: 20px;
+}
+
+#loginPage form::after {
+    content: none;
+}
+
+#loginPage form::before {
+    content: "DINOLAB_";
+    font-size: 30px;
+    letter-spacing: 6px;
+    line-height: 1.2;
+    margin-bottom: 10px;
+}
+
+#loginPage form h1::before {
+    content: "MEDIA SERVER // DINOSAUR NAS";
+    display: block;
+    font-size: 10px;
+    font-weight: normal;
+    letter-spacing: 2px;
+    color: #84917c;
+    margin-bottom: 26px;
+}
+
+#loginPage form::after {
+    content: none;
+}
