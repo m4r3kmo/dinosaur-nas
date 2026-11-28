@@ -55,3 +55,8 @@ resources:
     cpu: "8"
     memory: 8Gi
     nvidia.com/gpu: 1
+
+ssoPlugin:
+  enabled: true
+  image: localhost/dinolab-jellyfin-sso:5.1.1
+  pullPolicy: Never

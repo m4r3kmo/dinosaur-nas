@@ -290,3 +290,5 @@ include make/argocd.mk
 # ---------------------------------------------------------------------------
 
 include make/dinolab.mk
+
+include make/jellyfin-sso.mk
