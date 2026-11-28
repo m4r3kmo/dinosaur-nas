@@ -1,3 +1,4 @@
+import { authFetch } from "../authFetch";
 import { useEffect, useMemo, useState } from "react";
 import GenreFilter from "./GenreFilter";
 import MediaCard from "./MediaCard";
@@ -38,7 +39,7 @@ async function request<T>(
   path: string,
   signal: AbortSignal,
 ): Promise<T> {
-  const response = await fetch(
+  const response = await authFetch(
     `/api/discover/${path}`,
     { signal }
   );

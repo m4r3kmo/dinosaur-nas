@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch";
 import { useEffect, useState } from "react";
 import "@fontsource/share-tech-mono";
 
@@ -106,7 +107,7 @@ export default function SystemTelemetry({
       );
 
       try {
-        const response = await fetch("/api/system/metrics", {
+        const response = await authFetch("/api/system/metrics", {
           signal: controller.signal,
           cache: "no-store",
         });

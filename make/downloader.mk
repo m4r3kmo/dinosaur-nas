@@ -70,7 +70,7 @@ lint-downloader:
 	helm lint "$(DOWNLOADER_CHART)"
 
 template-downloader:
-	helm template "$(DOWNLOADER_RELEASE)" \
+	@helm template "$(DOWNLOADER_RELEASE)" \
 		"$(DOWNLOADER_CHART)" \
 		--namespace "$(DOWNLOADER_NAMESPACE)" \
 		--set-string image.tag="$(DOWNLOADER_VERSION)"

@@ -1,3 +1,5 @@
+import IdentityPanel from "./IdentityPanel";
+import { authFetch } from "./authFetch";
 import { useRef as useTransferRef } from "react";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -221,7 +223,7 @@ async function api<T>(
   path: string,
   options?: RequestInit
 ): Promise<T> {
-  const response = await fetch(`/api/${path}`, options);
+  const response = await authFetch(`/api/${path}`, options);
   const data = await response.json();
 
   if (!response.ok) {
@@ -949,6 +951,7 @@ function App() {
   if (discoverOpen) {
     return (
       <main>
+        <IdentityPanel />
         <DiscoverPage
           onBack={closeDiscover}
           onSearch={searchFromDiscover}
@@ -982,6 +985,8 @@ function App() {
 
         <SystemTelemetry connected={connected} />
       </header>
+
+      <IdentityPanel />
 
       <nav
         className="discover-navigation"

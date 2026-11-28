@@ -1,3 +1,4 @@
+import { authFetch } from "../authFetch";
 import { useEffect, useState } from "react";
 
 import MediaCard from "./MediaCard";
@@ -17,7 +18,7 @@ async function request<T>(
   path: string,
   signal: AbortSignal,
 ): Promise<T> {
-  const response = await fetch(
+  const response = await authFetch(
     `/api/discover/streaming/${path}`,
     { signal }
   );
