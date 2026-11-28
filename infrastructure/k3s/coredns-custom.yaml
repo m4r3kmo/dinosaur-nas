@@ -10,3 +10,9 @@ data:
         cache 30
         forward . 192.168.100.33
     }
+  dinolab.server: |
+    dinolab.space:53 {
+        errors
+        cache 30
+        forward . 192.168.100.33
+    }
