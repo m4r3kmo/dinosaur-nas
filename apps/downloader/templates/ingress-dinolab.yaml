@@ -11,8 +11,6 @@ spec:
   routes:
     - match: Host(`{{ .host }}`)
       kind: Rule
-      middlewares:
-        - name: dinosaur-downloader-auth
       services:
         - name: dinosaur-downloader
           port: {{ $.Values.service.port }}
