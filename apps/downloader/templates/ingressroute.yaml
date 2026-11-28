@@ -13,8 +13,6 @@ spec:
     - match: Host(`{{ .Values.ingress.host }}`)
       kind: Rule
 
-      middlewares:
-        - name: dinosaur-downloader-auth
 
       services:
         - name: dinosaur-downloader
