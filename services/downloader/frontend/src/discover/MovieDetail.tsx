@@ -1,0 +1,743 @@
+import { useEffect, useState } from "react";
+import { authFetch } from "../authFetch";
+import { safeThumbnail } from "../safeThumbnail";
+import SeriesLibraryStatus from "./SeriesLibraryStatus";
+import type { MediaItem } from "./types";
+
+type Details = MediaItem & {
+  runtime?: number;
+  imdb_id?: string;
+  watch_url?: string;
+  number_of_seasons?: number;
+  number_of_episodes?: number;
+};
+
+type Provider = "fastshare" | "webshare";
+
+type Library = "movies" | "series" | "downloads";
+
+type DownloadSelection = {
+  key: string;
+  query: string;
+  library: Library;
+  title: string;
+  season: string;
+  episode: string;
+};
+
+type FileResult = {
+  provider: Provider;
+  id: string;
+  filename: string;
+  size: number;
+  resolution: string | null;
+  duration: string | null;
+  thumbnail: string | null;
+  password_protected: boolean;
+};
+
+type SearchResponse = {
+  query: string;
+  total: number;
+  results: FileResult[];
+  sources: Record<string, {
+    status: string;
+    total: number;
+  }>;
+};
+
+const SOURCE_NAMES: Record<Provider, string> = {
+  fastshare: "SOURCE 01",
+  webshare: "SOURCE 02",
+};
+
+function FilePreview({
+  file,
+  media,
+}: {
+  file: FileResult;
+  media: MediaItem;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  const thumbnail = failed
+    ? undefined
+    : safeThumbnail(file.thumbnail, file.provider);
+
+  const artwork = media.backdrop || media.poster;
+  const url = thumbnail || artwork;
+
+  return (
+    <div className="cinema-file-preview">
+      {url && (
+        <img
+          src={url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      )}
+
+      <small>
+        {thumbnail ? "FILE PREVIEW" : "TITLE ARTWORK"}
+      </small>
+    </div>
+  );
+}
+
+function formatSize(bytes: number) {
+  if (bytes >= 1024 ** 3) {
+    return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
+  }
+
+  return `${(bytes / 1024 ** 2).toFixed(0)} MiB`;
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const response = await authFetch(path, options);
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : `HTTP ${response.status}`
+    );
+  }
+
+  return data;
+}
+
+export default function MovieDetail({
+  item,
+  onBack,
+  onDownloads,
+}: {
+  item: MediaItem;
+  onBack: () => void;
+  onDownloads: () => void;
+}) {
+  const [detail, setDetail] =
+    useState<Details | null>(null);
+
+  const [csfd, setCsfd] =
+    useState<number | null>(null);
+
+  const [detailError, setDetailError] = useState("");
+
+  const [searchInput, setSearchInput] =
+    useState(item.title);
+
+  const [query, setQuery] =
+    useState(item.title.trim());
+
+  const [source, setSource] =
+    useState<"all" | Provider>("all");
+
+  const [result, setResult] =
+    useState<SearchResponse | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const [selection, setSelection] =
+    useState<DownloadSelection | null>(null);
+
+  const [selectionError, setSelectionError] =
+    useState("");
+
+  const [messages, setMessages] =
+    useState<Record<string, string>>({});
+
+  const [queued, setQueued] =
+    useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const data = await request<Details>(
+          `/api/discover/details/${item.media_type}/${item.id}`,
+          { signal: controller.signal }
+        );
+
+        if (controller.signal.aborted) return;
+
+        setDetail(data);
+
+      } catch {
+        if (!controller.signal.aborted) {
+          setDetailError("Additional metadata unavailable.");
+        }
+        return;
+      }
+
+      try {
+        const data = await request<{
+          csfd_rating: number | null;
+        }>(
+          `/api/discover/ratings/csfd/${item.media_type}/${item.id}`,
+          { signal: controller.signal }
+        );
+
+        const rating = data.csfd_rating;
+
+        if (!controller.signal.aborted) {
+          setCsfd(
+            typeof rating === "number" &&
+            rating > 0 && rating <= 100
+              ? rating
+              : null
+          );
+        }
+      } catch {
+        // Keep the rating unavailable.
+      }
+    }
+
+    void load();
+
+    return () => controller.abort();
+  }, [item.id, item.media_type]);
+
+  useEffect(() => {
+    if (query.length < 2) {
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    setLoading(true);
+    setError("");
+    setResult(null);
+
+    const params = new URLSearchParams({
+      query,
+      limit: "100",
+    });
+
+    request<SearchResponse>(
+      `/api/search/providers?${params}`,
+      { signal: controller.signal }
+    ).then(data => {
+      if (!controller.signal.aborted) {
+        setResult(data);
+      }
+    }).catch(err => {
+      if (!controller.signal.aborted) {
+        setError(String(err.message || err));
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
+    });
+
+    return () => controller.abort();
+  }, [query, revision]);
+
+  function search(term: string) {
+    const value = term.trim();
+
+    if (value.length < 2) return;
+
+    setSelection(null);
+    setSelectionError("");
+    setSearchInput(value);
+    setQuery(value);
+    setSource("all");
+    setResult(null);
+    setLoading(true);
+    setRevision(previous => previous + 1);
+  }
+
+  function chooseDownload(file: FileResult) {
+    if (!result || busy) return;
+
+    const episodeMatch = file.filename.match(
+      /S([0-9]{1,3})E([0-9]{1,3})/i
+    );
+
+    setSelectionError("");
+
+    setSelection({
+      key: `${file.provider}:${file.id}`,
+      query: result.query,
+      library: item.media_type === "tv"
+        ? "series" : "movies",
+      title: item.year
+        ? `${item.title} (${item.year})`
+        : item.title,
+      season: episodeMatch?.[1]
+        ? String(Number(episodeMatch[1])) : "",
+      episode: episodeMatch?.[2]
+        ? String(Number(episodeMatch[2])) : "",
+    });
+  }
+
+  async function enqueue(file: FileResult) {
+    const key = `${file.provider}:${file.id}`;
+
+    if (
+      !selection ||
+      selection.key !== key ||
+      busy ||
+      queued.has(key) ||
+      file.password_protected ||
+      file.size <= 0
+    ) return;
+
+    if (
+      selection.library !== "downloads" &&
+      (
+        !selection.title.trim() ||
+        selection.title.trim().length > 180
+      )
+    ) {
+      setSelectionError("Enter a valid media title.");
+      return;
+    }
+
+    if (
+      selection.library === "series" &&
+      (
+        !/^[0-9]{1,3}$/.test(selection.season) ||
+        !/^[0-9]{1,3}$/.test(selection.episode) ||
+        Number(selection.episode) < 1
+      )
+    ) {
+      setSelectionError(
+        "Enter a valid season and episode."
+      );
+      return;
+    }
+
+    if (!window.confirm(
+      "Only queue files you have permission to download. Continue?"
+    )) return;
+
+    setSelectionError("");
+
+    setBusy(key);
+
+    try {
+      await request("/api/downloads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query: selection.query,
+          provider: file.provider,
+          file_id: file.id,
+          library: selection.library,
+          title: selection.library === "downloads"
+            ? null : selection.title.trim(),
+          season: selection.library === "series"
+            ? Number(selection.season) : null,
+          episode: selection.library === "series"
+            ? Number(selection.episode) : null,
+        }),
+      });
+
+      setQueued(previous =>
+        new Set([...previous, key])
+      );
+
+      setSelection(null);
+
+      setMessages(previous => ({
+        ...previous,
+        [key]: "Added to download queue",
+      }));
+
+    } catch (err) {
+      setMessages(previous => ({
+        ...previous,
+        [key]: err instanceof Error
+          ? err.message
+          : String(err),
+      }));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const media = detail ?? item;
+
+  const files = (result?.results ?? []).filter(
+    file => source === "all" || file.provider === source
+  );
+
+  const runtime = detail?.runtime;
+
+  return (
+    <section className="cinema-page cinema-detail">
+
+      <nav className="cinema-detail-nav">
+        <button onClick={onBack}>
+          ← BACK TO CATALOG
+        </button>
+
+        <button onClick={onDownloads}>
+          ↓ DOWNLOADS
+        </button>
+      </nav>
+
+      <section className="cinema-detail-hero">
+
+        {media.backdrop && (
+          <img
+            className="cinema-detail-backdrop"
+            src={media.backdrop}
+            alt=""
+          />
+        )}
+
+        <div className="cinema-detail-content">
+
+          {media.poster && (
+            <img
+              className="cinema-detail-poster"
+              src={media.poster}
+              alt={media.title}
+            />
+          )}
+
+          <div className="cinema-detail-description">
+            <small>
+              {media.media_type === "movie"
+                ? "MOVIE"
+                : "TV SERIES"}
+            </small>
+
+            <h1>{media.title}</h1>
+
+            <p>
+              {media.year}
+              {!!runtime && ` · ${runtime} min`}
+              {!!detail?.number_of_seasons &&
+                ` · ${detail.number_of_seasons} seasons`}
+            </p>
+
+            <div className="cinema-detail-ratings">
+              <span>
+                TMDB {media.tmdb_rating == null
+                  ? "—"
+                  : `${Math.round(media.tmdb_rating)}%`}
+              </span>
+
+              <span>
+                ČSFD {csfd == null ? "—" : `${csfd}%`}
+              </span>
+            </div>
+
+            <p>{media.overview}</p>
+
+            {detailError && (
+              <small>{detailError}</small>
+            )}
+          </div>
+
+        </div>
+      </section>
+
+      <section className="cinema-detail-panel">
+        <h2>Where to watch</h2>
+        <small>Streaming subscriptions · Slovakia</small>
+
+        {!detail ? (
+          <p>Availability not yet confirmed.</p>
+        ) : detail.providers.length ? (
+          <div className="cinema-watch-platforms">
+            {detail.providers.map(platform => (
+              <div key={platform.id}>
+                {platform.logo && (
+                  <img src={platform.logo} alt="" />
+                )}
+                <span>{platform.name}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p>No supported subscription platforms found.</p>
+        )}
+
+        {detail?.watch_url?.startsWith(
+          "https://www.themoviedb.org/"
+        ) && (
+          <a
+            href={detail.watch_url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View streaming availability ↗
+          </a>
+        )}
+      </section>
+
+      {item.media_type === "tv" && (
+        <SeriesLibraryStatus
+          tmdbId={item.id}
+          title={item.title}
+          searchDisabled={loading || !!busy}
+          onEpisodeSearch={(season, episode) => {
+            const code =
+              `S${String(season).padStart(2, "0")}` +
+              `E${String(episode).padStart(2, "0")}`;
+
+            search(`${item.title} ${code}`);
+          }}
+        />
+      )}
+
+      <section className="cinema-detail-panel">
+
+        <div className="cinema-results-heading">
+          <h2>Available media</h2>
+          <span>{loading ? "SEARCHING..." : `${files.length} RESULTS`}</span>
+        </div>
+
+        <form
+          className="cinema-search"
+          onSubmit={event => {
+            event.preventDefault();
+            search(searchInput);
+          }}
+        >
+          <input
+            type="search"
+            aria-label="Search available media"
+            value={searchInput}
+            maxLength={200}
+            onChange={event =>
+              setSearchInput(event.target.value)
+            }
+          />
+          <button
+            type="submit"
+            disabled={loading || !!busy}
+          >
+            SEARCH
+          </button>
+        </form>
+
+        <nav className="cinema-categories">
+          {(["all", "fastshare", "webshare"] as const)
+            .map(value => (
+              <button
+                key={value}
+                className={source === value ? "active" : ""}
+                onClick={() => setSource(value)}
+              >
+                {value === "all"
+                  ? "ALL SOURCES"
+                  : SOURCE_NAMES[value]}
+              </button>
+            ))}
+        </nav>
+
+        {result && Object.entries(result.sources)
+          .some(([, status]) => status.status !== "ok") && (
+            <p className="cinema-note">
+              Some sources are temporarily unavailable.
+            </p>
+        )}
+
+        {error && (
+          <div className="cinema-error">
+            {error}
+            <button onClick={() => search(query)}>
+              RETRY
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && files.length === 0 && (
+          <p>No matching files found.</p>
+        )}
+
+        <div className="cinema-file-results">
+          {files.map(file => {
+            const key = `${file.provider}:${file.id}`;
+            const selected = selection?.key === key
+              ? selection : null;
+
+            return (
+              <article className="cinema-file" key={key}>
+
+                <FilePreview
+                  key={`${key}:${file.thumbnail || ""}`}
+                  file={file}
+                  media={media}
+                />
+
+                <div className="cinema-file-info">
+                  <strong>{file.filename}</strong>
+
+                  <div className="cinema-file-meta">
+                    <span>{SOURCE_NAMES[file.provider]}</span>
+                    <span>{formatSize(file.size)}</span>
+                    <span>{file.resolution || "Unknown quality"}</span>
+                    {file.duration && (
+                      <span>{file.duration}</span>
+                    )}
+                  </div>
+
+                  {messages[key] && (
+                    <small>{messages[key]}</small>
+                  )}
+                </div>
+
+                <button
+                  className="cinema-primary"
+                  disabled={
+                    !!busy ||
+                    queued.has(key) ||
+                    file.password_protected ||
+                    file.size <= 0
+                  }
+                  onClick={() => chooseDownload(file)}
+                >
+                  {queued.has(key)
+                    ? "QUEUED"
+                    : file.password_protected
+                      ? "LOCKED"
+                      : busy === key
+                        ? "ADDING..."
+                        : "↓ DOWNLOAD"}
+                </button>
+
+                {selected && (
+                  <form
+                    className="cinema-import-form"
+                    onSubmit={event => {
+                      event.preventDefault();
+                      void enqueue(file);
+                    }}
+                  >
+                    <h3>ADD TO LIBRARY</h3>
+
+                    <label>
+                      Destination library
+                      <select
+                        value={selected.library}
+                        disabled={!!busy}
+                        onChange={event => setSelection({
+                          ...selected,
+                          library: event.target.value as Library,
+                        })}
+                      >
+                        <option value="movies">Movies</option>
+                        <option value="series">TV Series</option>
+                        <option value="downloads">
+                          Downloads only
+                        </option>
+                      </select>
+                    </label>
+
+                    {selected.library !== "downloads" && (
+                      <label>
+                        Media title
+                        <input
+                          required
+                          maxLength={180}
+                          disabled={!!busy}
+                          value={selected.title}
+                          onChange={event => setSelection({
+                            ...selected,
+                            title: event.target.value,
+                          })}
+                        />
+                      </label>
+                    )}
+
+                    {selected.library === "series" && (
+                      <div className="cinema-import-episode">
+                        <label>
+                          Season
+                          <input
+                            type="number"
+                            min={0}
+                            max={999}
+                            required
+                            disabled={!!busy}
+                            value={selected.season}
+                            onChange={event => setSelection({
+                              ...selected,
+                              season: event.target.value,
+                            })}
+                          />
+                        </label>
+
+                        <label>
+                          Episode
+                          <input
+                            type="number"
+                            min={1}
+                            max={999}
+                            required
+                            disabled={!!busy}
+                            value={selected.episode}
+                            onChange={event => setSelection({
+                              ...selected,
+                              episode: event.target.value,
+                            })}
+                          />
+                        </label>
+                      </div>
+                    )}
+
+                    <p className="cinema-import-note">
+                      {selected.library === "downloads"
+                        ? "Save without automatic library import."
+                        : "Automatically import into Jellyfin after download."}
+                    </p>
+
+                    {selectionError && (
+                      <p className="cinema-error" role="alert">
+                        {selectionError}
+                      </p>
+                    )}
+
+                    <div className="cinema-filter-actions">
+                      <button
+                        type="button"
+                        disabled={!!busy}
+                        onClick={() => setSelection(null)}
+                      >
+                        CANCEL
+                      </button>
+
+                      <button
+                        type="submit"
+                        className="cinema-primary"
+                        disabled={!!busy}
+                      >
+                        {busy === key
+                          ? "ADDING..."
+                          : "ADD TO QUEUE"}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+    </section>
+  );
+}

@@ -1,10 +1,11 @@
 import IdentityPanel from "./IdentityPanel";
 import { authFetch } from "./authFetch";
+import { safeThumbnail } from "./safeThumbnail";
 import { useRef as useTransferRef } from "react";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
-import DiscoverPage from "./discover/DiscoverPage";
+import DiscoverPage from "./discover/CinemaPage";
 import SeriesLibraryStatus from "./discover/SeriesLibraryStatus";
 import type { MediaItem } from "./discover/types";
 import SystemTelemetry from "./SystemTelemetry";
@@ -200,25 +201,6 @@ function fileTitle(filename: string) {
   return filename.replace(/\.[^.]+$/, "");
 }
 
-function safeThumbnail(url: string | null) {
-  if (!url) return undefined;
-
-  try {
-    const parsed = new URL(url);
-
-    if (
-      parsed.protocol === "https:" &&
-      parsed.host === "img.fastshare.cloud"
-    ) {
-      return parsed.href;
-    }
-  } catch {
-    return undefined;
-  }
-
-  return undefined;
-}
-
 async function api<T>(
   path: string,
   options?: RequestInit
@@ -248,13 +230,13 @@ function publicError(message: string) {
 
 function App() {
   const [discoverOpen, setDiscoverOpen] = useState(
-    window.location.hash === "#/discover"
+    window.location.hash !== "#/downloads"
   );
 
   useEffect(() => {
     function syncPage() {
       setDiscoverOpen(
-        window.location.hash === "#/discover"
+        window.location.hash !== "#/downloads"
       );
     }
 
@@ -273,7 +255,7 @@ function App() {
   }
 
   function closeDiscover() {
-    window.location.hash = "";
+    window.location.hash = "/downloads";
     setDiscoverOpen(false);
     window.scrollTo(0, 0);
   }
@@ -978,7 +960,7 @@ function App() {
                 className="dinosaur-logo"
               />
             </button>
-            <span>DINOSAUR DOWNLOADER</span>
+            <span>DINOCINEMA_</span>
           </h1>
           <p className="brand-subtitle">FILE TRANSFER SYSTEM // DINOSAUR-NAS</p>
         </div>
@@ -997,7 +979,7 @@ function App() {
           className="active"
           aria-current="page"
         >
-          DOWNLOADER
+          DOWNLOADS
         </button>
 
         <button
@@ -1006,7 +988,7 @@ function App() {
           onClick={openDiscover}
           disabled={loading || batchBusy}
         >
-          NEW RELEASES
+          DISCOVER
         </button>
       </nav>
 

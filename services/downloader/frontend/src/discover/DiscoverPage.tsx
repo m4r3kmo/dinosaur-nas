@@ -60,16 +60,18 @@ async function request<T>(
 export default function DiscoverPage({
   onBack,
   onSearch,
+  initialMode = "releases",
 }: {
   onBack: () => void;
   onSearch: (item: MediaItem) => void;
+  initialMode?: "releases" | "streaming";
 }) {
 
   const [mediaType, setMediaType] =
     useState<MediaType>("all");
 
   const [mode, setMode] =
-    useState<"releases" | "streaming">("releases");
+    useState<"releases" | "streaming">(initialMode);
 
   const [providerId, setProviderId] = useState(0);
   const [days, setDays] = useState(DEFAULT_DAYS);
@@ -316,8 +318,8 @@ export default function DiscoverPage({
               type="button"
               className="dino-home"
               onClick={onBack}
-              title="Back to Downloader"
-              aria-label="Back to Downloader"
+              title="Back to Catalog"
+              aria-label="Back to Catalog"
             >
               <img
                 src={dinosaurLogo}
@@ -337,7 +339,7 @@ export default function DiscoverPage({
           className="discover-back"
           onClick={onBack}
         >
-          ← DOWNLOADER
+          ← CATALOG
         </button>
       </div>
 

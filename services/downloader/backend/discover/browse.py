@@ -1,0 +1,299 @@
+import json
+import re
+from datetime import date
+
+from .catalog import DiscoverCatalog, PLATFORMS, REGION
+from .genres import GENRES, genre_ids_for
+
+
+MODES = (
+    "trending",
+    "popular",
+    "top_rated",
+    "newest",
+    "oldest",
+    "search",
+)
+
+MAX_BROWSE_PAGE = 500
+
+
+class BrowseCatalog:
+
+    def __init__(self, catalog=None):
+        self.catalog = catalog or DiscoverCatalog()
+        self.client = self.catalog.client
+
+    def browse(
+        self,
+        media_type="movie",
+        mode="popular",
+        scope="global",
+        provider_id=0,
+        page=1,
+        min_rating=0,
+        min_votes=0,
+        genres=(),
+        query="",
+        year_from=0,
+        year_to=0,
+        original_language="",
+    ):
+
+        if media_type not in ("movie", "tv"):
+            raise ValueError("Invalid media type")
+
+        if mode not in MODES:
+            raise ValueError("Invalid catalog mode")
+
+        if scope not in ("global", "streaming"):
+            raise ValueError("Invalid catalog scope")
+
+        if not 1 <= page <= MAX_BROWSE_PAGE:
+            raise ValueError("Invalid page")
+
+        if not 0 <= min_rating <= 100:
+            raise ValueError("Invalid rating")
+
+        if min_votes < 0:
+            raise ValueError("Invalid vote count")
+
+        if provider_id and provider_id not in PLATFORMS:
+            raise ValueError("Invalid streaming platform")
+
+        if provider_id and scope != "streaming":
+            raise ValueError("Provider requires streaming scope")
+
+        if any(key not in GENRES for key in genres):
+            raise ValueError("Invalid genre")
+
+        if year_from and not 1880 <= year_from <= 2100:
+            raise ValueError("Invalid starting year")
+
+        if year_to and not 1880 <= year_to <= 2100:
+            raise ValueError("Invalid ending year")
+
+        if year_from and year_to and year_from > year_to:
+            raise ValueError("Invalid year range")
+
+        if original_language and not re.fullmatch(
+            r"[a-z]{2}", original_language
+        ):
+            raise ValueError("Invalid language")
+
+        query = query.strip()
+
+        if mode == "search" and not 2 <= len(query) <= 200:
+            raise ValueError("Invalid search query")
+
+        if mode in ("trending", "search") and (
+            scope != "global"
+            or provider_id
+            or genres
+            or min_rating
+            or min_votes
+            or year_from
+            or year_to
+            or original_language
+        ):
+            raise ValueError(
+                "Filters require a discover catalog mode"
+            )
+
+        params = {
+            "language": "en-US",
+            "page": page,
+        }
+
+        provider = None
+
+        if mode == "search":
+
+            path = f"search/{media_type}"
+
+            params.update({
+                "query": query,
+                "include_adult": "false",
+            })
+
+        elif mode == "trending":
+
+            path = f"trending/{media_type}/week"
+
+        else:
+
+            path = f"discover/{media_type}"
+
+            date_field = (
+                "primary_release_date"
+                if media_type == "movie"
+                else "first_air_date"
+            )
+
+            sorts = {
+                "popular": "popularity.desc",
+                "top_rated": "vote_average.desc",
+                "newest": f"{date_field}.desc",
+                "oldest": f"{date_field}.asc",
+            }
+
+            params.update({
+                "include_adult": "false",
+                "sort_by": sorts[mode],
+                "vote_average.gte": min_rating / 10,
+            })
+
+            if year_from:
+                params[f"{date_field}.gte"] = (
+                    f"{year_from:04d}-01-01"
+                )
+
+            if year_to:
+                params[f"{date_field}.lte"] = (
+                    f"{year_to:04d}-12-31"
+                )
+
+            if mode in ("newest", "oldest"):
+                today = date.today().isoformat()
+
+                lower = params.setdefault(
+                    f"{date_field}.gte", "1880-01-01"
+                )
+
+                upper = min(
+                    params.get(f"{date_field}.lte", today),
+                    today,
+                )
+
+                if lower > upper:
+                    return self.response(
+                        mode, media_type, scope, page,
+                        [], 0, 0,
+                    )
+
+                params[f"{date_field}.lte"] = upper
+
+            if original_language:
+                params["with_original_language"] = (
+                    original_language
+                )
+
+            if mode == "top_rated":
+
+                default_votes = (
+                    200 if media_type == "movie" else 100
+                )
+
+                params["vote_count.gte"] = max(
+                    min_votes, default_votes
+                )
+
+            elif min_votes:
+                params["vote_count.gte"] = min_votes
+
+            if genres:
+                ids = genre_ids_for(media_type, genres)
+
+                if not ids:
+                    return self.response(
+                        mode, media_type, scope, page,
+                        [], 0, 0,
+                    )
+
+                params["with_genres"] = "|".join(
+                    map(str, ids)
+                )
+
+            if scope == "streaming":
+
+                params.update({
+                    "watch_region": REGION,
+                    "with_watch_monetization_types":
+                        "flatrate",
+                })
+
+                if provider_id:
+
+                    provider = next((
+                        p for p in
+                        self.catalog.providers(media_type)
+                        if p["id"] == provider_id
+                    ), None)
+
+                    if provider is None:
+                        return self.response(
+                            mode, media_type, scope,
+                            page, [], 0, 0,
+                        )
+
+                    params["with_watch_providers"] = (
+                        provider_id
+                    )
+
+        cache_key = json.dumps(
+            ["browse-v1", REGION, path, params],
+            sort_keys=True,
+        )
+
+        payload = self.catalog.cached(
+            cache_key,
+            lambda: self.client.get(path, **params),
+        )
+
+        items = []
+
+        for raw in payload.get("results", []):
+
+            if raw.get("adult") or not raw.get("id"):
+                continue
+
+            item = self.catalog.normalize(
+                raw, media_type, provider
+            )
+
+            # Never invent platform availability.
+            item["providers"] = (
+                [provider] if provider else []
+            )
+
+            item["poster"] = self.client.poster_url(
+                raw.get("poster_path"), "w500"
+            )
+
+            item["availability_checked"] = False
+
+            items.append(item)
+
+        return self.response(
+            mode,
+            media_type,
+            scope,
+            page,
+            items,
+            int(payload.get("total_pages") or 0),
+            int(payload.get("total_results") or 0),
+        )
+
+    @staticmethod
+    def response(
+        mode, media_type, scope,
+        page, items, total_pages, total_results,
+    ):
+
+        return {
+            "mode": mode,
+            "media_type": media_type,
+            "scope": scope,
+            "region": REGION,
+            "source": "TMDB",
+            "availability_source": "JustWatch",
+            "page": page,
+            "count": len(items),
+            "total_results": total_results,
+            "total_pages": total_pages,
+            "max_pages": MAX_BROWSE_PAGE,
+            "has_more": page < min(
+                total_pages, MAX_BROWSE_PAGE
+            ),
+            "items": items,
+        }

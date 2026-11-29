@@ -27,6 +27,11 @@ class DiscoverCache:
                 )
             """)
 
+            db.execute("""
+                CREATE INDEX IF NOT EXISTS cache_updated_at
+                ON cache(updated_at)
+            """)
+
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
 
@@ -65,6 +70,11 @@ class DiscoverCache:
                 json.dumps(payload),
                 int(time.time()),
             ))
+
+            db.execute(
+                "DELETE FROM cache WHERE updated_at < ?",
+                (int(time.time()) - 604800,),
+            )
 
     def cleanup(self, max_age=604800):
 
