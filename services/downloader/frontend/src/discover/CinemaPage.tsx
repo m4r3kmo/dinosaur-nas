@@ -460,6 +460,8 @@ export default function CinemaPage({
   }
 
   function chooseMode(next: Mode) {
+    setLegacy(null);
+    setSelected(null);
     setMode(next);
     setQuery("");
     setSearchInput("");
@@ -467,6 +469,9 @@ export default function CinemaPage({
   }
 
   function chooseKind(next: "movie" | "tv") {
+    setLegacy(null);
+    setSelected(null);
+
     if (next === kind) return;
 
     const nextFilters = {
@@ -594,6 +599,8 @@ export default function CinemaPage({
     : undefined;
 
   function classics() {
+    setLegacy(null);
+    setSelected(null);
     const filters = {
       ...applied,
       yearFrom: "1980",
@@ -685,6 +692,35 @@ export default function CinemaPage({
     : supportsFilters && applied.platform === "streaming"
       ? `${baseHeading} on streaming`
       : baseHeading;
+
+  const categoryNavigation = (
+<nav className="cinema-categories">
+        {CATEGORIES.map(category => (
+          <button
+            key={category.value}
+            className={
+              !legacy && mode === category.value ? "active" : ""
+            }
+            onClick={() => chooseMode(category.value)}
+          >
+            {category.label}
+          </button>
+        ))}
+
+        <button onClick={classics}>
+          Classics
+        </button>
+
+        <button
+          className={legacy === "releases" ? "active" : ""}
+          onClick={() => setLegacy("releases")}
+        >
+          New Releases
+        </button>
+
+
+      </nav>
+  );
 
   const navigation = (
     <header className="cinema-header cinema-topbar">
@@ -808,12 +844,16 @@ export default function CinemaPage({
       <section className="cinema-page">
         {navigation}
 
-        <DiscoverPage
+        {categoryNavigation}
+
+        <div className="cinema-release-view">
+<DiscoverPage
           key={legacy}
           initialMode={legacy}
-          onBack={() => setLegacy(null)}
+          onBack={() => chooseMode("popular")}
           onSearch={openTitle}
         />
+        </div>
       </section>
     );
   }
@@ -1028,31 +1068,7 @@ export default function CinemaPage({
         </section>
       )}
 
-      <nav className="cinema-categories">
-        {CATEGORIES.map(category => (
-          <button
-            key={category.value}
-            className={
-              mode === category.value ? "active" : ""
-            }
-            onClick={() => chooseMode(category.value)}
-          >
-            {category.label}
-          </button>
-        ))}
-
-        <button onClick={classics}>
-          Classics
-        </button>
-
-        <button onClick={() => setLegacy("releases")}>
-          New Releases
-        </button>
-
-        <button onClick={() => setLegacy("streaming")}>
-          New on Streaming
-        </button>
-      </nav>
+      {categoryNavigation}
 
       <details
         ref={filterPanel}

@@ -1,3 +1,4 @@
+import { detectQuality } from "./fileQuality";
 import IdentityPanel from "./IdentityPanel";
 import { authFetch } from "./authFetch";
 import { safeThumbnail } from "./safeThumbnail";
@@ -13,13 +14,24 @@ import dinosaurLogo from "./dinosaur.svg";
 
 type Library = "movies" | "series" | "downloads";
 
+type Provider = "fastshare" | "webshare";
+
+const PROVIDER_NAMES: Record<Provider, string> = {
+  fastshare: "FastShare",
+  webshare: "Webshare",
+};
+
+const FILE_PAGE_SIZE = 8;
+
 type Result = {
+  provider: Provider;
   id: string;
   filename: string;
-  resolution: string;
+  resolution: string | null;
   size: number;
-  duration: string;
+  duration: string | null;
   thumbnail: string | null;
+  password_protected: boolean;
 };
 
 type Download = {
@@ -43,11 +55,29 @@ type Storage = {
 };
 
 type Selection = {
-  mode: "download" | "import";
+  mode: "download";
   id: string;
   filename: string;
-  query?: string;
+  provider: Provider;
+  query: string;
+} | {
+  mode: "import";
+  id: string;
+  filename: string;
 };
+
+function resultKey(file: {
+  provider: Provider;
+  id: string;
+}) {
+  return `${file.provider}:${file.id}`;
+}
+
+function queueSourceId(file: Result) {
+  return file.provider === "webshare"
+    ? `webshare:${file.id}`
+    : file.id;
+}
 
 function formatSize(bytes: number) {
   return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
@@ -293,9 +323,14 @@ function App() {
   const [storage, setStorage] = useState<Storage | null>(null);
 
   const [resolution, setResolution] = useState("All");
+  const [source, setSource] =
+    useState<"all" | Provider>("all");
+
+  const [filePage, setFilePage] = useState(1);
+  const [sourceWarning, setSourceWarning] = useState("");
   const [sortOrder, setSortOrder] = useState<
     "default" | "size-desc" | "size-asc"
-  >("default");
+  >("size-desc");
   const [loading, setLoading] = useState(false);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState("");
@@ -428,15 +463,44 @@ function App() {
 
     setLoading(true);
     setError("");
+    setResults([]);
+    setSelectedIds([]);
+    setSearchedQuery("");
+    setBatchMessage("");
+    setSourceWarning("");
+    setSource("all");
+    setResolution("All");
+    setFilePage(1);
 
     try {
-      const data = await api<{ results: Result[] }>(
-        `search?query=${encodeURIComponent(term)}`
+      const data = await api<{
+        results: Result[];
+        sources: Record<string, {
+          status: string;
+          total: number;
+        }>;
+      }>(
+        `search/providers?query=${encodeURIComponent(term)}&limit=100`
       );
 
       if (generation !== searchGeneration.current) return;
 
-      setResults(data.results);
+      setResults(data.results.map(file => ({
+        ...file,
+        resolution: detectQuality(file),
+      })));
+
+      const unavailable = Object.entries(data.sources)
+        .filter(([, info]) => info.status !== "ok")
+        .map(([name]) =>
+          PROVIDER_NAMES[name as Provider] || name
+        );
+
+      setSourceWarning(
+        unavailable.length
+          ? `Unavailable sources: ${unavailable.join(", ")}`
+          : ""
+      );
       setSelectedIds([]);
       setBatchMessage("");
       setSearchedQuery(term);
@@ -463,11 +527,15 @@ function App() {
     if (batchBusy || loading || !connected) return;
 
     const files = results.filter(file =>
-      selectedIds.includes(file.id) &&
-      !downloads.some(job => job.source_id === file.id)
+      selectedIds.includes(resultKey(file)) &&
+      canQueueFile(file)
     );
 
     if (!files.length) return;
+
+    if (!window.confirm(
+      `Queue ${files.length} files? Only download files you have permission to download.`
+    )) return;
 
     const generation = searchGeneration.current;
 
@@ -488,6 +556,7 @@ function App() {
             },
             body: JSON.stringify({
               query: searchedQuery,
+              provider: file.provider,
               file_id: file.id,
               library: "downloads",
               title: null,
@@ -499,7 +568,7 @@ function App() {
           queued++;
 
           setSelectedIds(previous =>
-            previous.filter(id => id !== file.id)
+            previous.filter(id => id !== resultKey(file))
           );
         } catch (err) {
           failed.push(
@@ -643,8 +712,11 @@ function App() {
   }
 
   function openDownload(file: Result) {
+    if (!canQueueFile(file)) return;
+
     setSelection({
       mode: "download",
+      provider: file.provider,
       id: file.id,
       filename: file.filename,
       query: searchedQuery,
@@ -678,6 +750,13 @@ function App() {
       return;
     }
 
+    if (
+      selection.mode === "download" &&
+      !window.confirm(
+        "Only download files you have permission to download. Continue?"
+      )
+    ) return;
+
     setSubmitting(true);
     setDialogError("");
 
@@ -704,6 +783,7 @@ function App() {
           },
           body: JSON.stringify({
             query: selection.query,
+            provider: selection.provider,
             file_id: selection.id,
             ...importOptions,
           }),
@@ -759,11 +839,18 @@ function App() {
     );
   }
 
+  function canQueueFile(file: Result) {
+    return !file.password_protected &&
+      file.size > 0 &&
+      !downloads.some(
+        job => job.source_id === queueSourceId(file)
+      );
+  }
+
   const filteredResults = results
-    .filter(
-      (file) =>
-        resolution === "All" ||
-        file.resolution === resolution
+    .filter(file =>
+      (source === "all" || file.provider === source) &&
+      (resolution === "All" || file.resolution === resolution)
     )
     .sort((a, b) => {
       if (sortOrder === "size-desc") {
@@ -777,9 +864,88 @@ function App() {
       return 0;
     });
 
-  const selectedCount = selectedIds.filter(id =>
-    !downloads.some(job => job.source_id === id)
+  const selectedCount = results.filter(file =>
+    selectedIds.includes(resultKey(file)) &&
+    canQueueFile(file)
   ).length;
+
+  const pageCount = Math.max(
+    1,
+    Math.ceil(filteredResults.length / FILE_PAGE_SIZE)
+  );
+
+  const currentPage = Math.min(filePage, pageCount);
+  const pageStart = (currentPage - 1) * FILE_PAGE_SIZE;
+
+  const paginatedResults = filteredResults.slice(
+    pageStart,
+    pageStart + FILE_PAGE_SIZE
+  );
+
+  function renderFilePagination(bottom = false) {
+    if (pageCount <= 1) return null;
+
+    function changePage(next: number) {
+      setFilePage(Math.max(1, Math.min(next, pageCount)));
+
+      if (bottom) {
+        document.getElementById("download-result-start")
+          ?.scrollIntoView({ block: "start" });
+      }
+    }
+
+    return (
+      <nav
+        className="nas-file-pagination"
+        aria-label={bottom ? "Bottom pagination" : "Top pagination"}
+      >
+        <span>
+          Showing {pageStart + 1}–{
+            Math.min(
+              pageStart + FILE_PAGE_SIZE,
+              filteredResults.length
+            )
+          } of {filteredResults.length} results
+        </span>
+
+        <div>
+          <button
+            type="button"
+            disabled={currentPage === 1 || batchBusy}
+            onClick={() => changePage(currentPage - 1)}
+          >
+            ← Previous
+          </button>
+
+          <select
+            aria-label="Results page"
+            value={currentPage}
+            disabled={batchBusy}
+            onChange={event =>
+              changePage(Number(event.target.value))
+            }
+          >
+            {Array.from(
+              { length: pageCount },
+              (_, i) => i + 1
+            ).map(number => (
+              <option key={number} value={number}>
+                {number} / {pageCount}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            disabled={currentPage === pageCount || batchBusy}
+            onClick={() => changePage(currentPage + 1)}
+          >
+            Next →
+          </button>
+        </div>
+      </nav>
+    );
+  }
 
   async function removeTransfer(job: Download) {
     if (historyBusy || !canRemoveTransfer(job)) return;
@@ -881,7 +1047,10 @@ function App() {
     setSelectedIds([]);
     setBatchMessage("");
     setResolution("All");
-    setSortOrder("default");
+    setSortOrder("size-desc");
+    setSource("all");
+    setFilePage(1);
+    setSourceWarning("");
     setError("");
     setLoading(false);
 
@@ -1064,7 +1233,7 @@ function App() {
         id="file-search"
         tabIndex={-1}
       >
-        <h2>NAS / Movie Search</h2>
+        <h2>NAS / File Search</h2>
 
         <form onSubmit={search}>
           <input
@@ -1079,6 +1248,28 @@ function App() {
           </button>
         </form>
 
+        <div className="nas-source-toolbar">
+          {(["all", "fastshare", "webshare"] as const)
+            .map(value => (
+              <button
+                type="button"
+                key={value}
+                className={source === value ? "selected" : ""}
+                aria-pressed={source === value}
+                disabled={loading || batchBusy}
+                onClick={() => {
+                  setSource(value);
+                  setSelectedIds([]);
+                  setFilePage(1);
+                }}
+              >
+                {value === "all"
+                  ? "All sources"
+                  : PROVIDER_NAMES[value]}
+              </button>
+            ))}
+        </div>
+
         <div className="filters">
           {["All", "2160p", "1080p", "720p"].map(
             (r) => (
@@ -1087,7 +1278,12 @@ function App() {
                 className={
                   resolution === r ? "selected" : ""
                 }
-                onClick={() => setResolution(r)}
+                disabled={loading || batchBusy}
+                onClick={() => {
+                  setResolution(r);
+                  setSelectedIds([]);
+                  setFilePage(1);
+                }}
               >
                 {r}
               </button>
@@ -1102,11 +1298,13 @@ function App() {
             <select
               id="result-sort"
               value={sortOrder}
-              onChange={(event) =>
+              disabled={batchBusy}
+              onChange={(event) => {
                 setSortOrder(
                   event.target.value as typeof sortOrder
-                )
-              }
+                );
+                setFilePage(1);
+              }}
             >
               <option value="default">Default order</option>
               <option value="size-desc">Size: largest first</option>
@@ -1128,15 +1326,13 @@ function App() {
               onClick={() => setSelectedIds(previous =>
                 Array.from(new Set([
                   ...previous,
-                  ...filteredResults
-                    .filter(file =>
-                      !downloads.some(job => job.source_id === file.id)
-                    )
-                    .map(file => file.id)
+                  ...paginatedResults
+                    .filter(canQueueFile)
+                    .map(resultKey)
                 ]))
               )}
             >
-              Select visible
+              Select page
             </button>
 
             <button
@@ -1175,19 +1371,38 @@ function App() {
           </p>
         )}
 
-        {filteredResults.map((file) => {
+        {sourceWarning && (
+          <p className="nas-source-warning" role="status">
+            {sourceWarning}
+          </p>
+        )}
+
+        <div id="download-result-start">
+          {filteredResults.length > 0 && (
+            <small className="nas-result-count">
+              {filteredResults.length} RESULTS
+            </small>
+          )}
+          {renderFilePagination()}
+        </div>
+
+        {paginatedResults.map((file) => {
+          const key = resultKey(file);
+
           const exists = downloads.some(
-            (d) => d.source_id === file.id
+            d => d.source_id === queueSourceId(file)
           );
 
+          const unavailable = !canQueueFile(file);
+
           const thumbnail =
-            safeThumbnail(file.thumbnail);
+            safeThumbnail(file.thumbnail, file.provider);
 
           return (
             <article
-              key={file.id}
+              key={key}
               className={
-                !exists && selectedIds.includes(file.id)
+                !unavailable && selectedIds.includes(key)
                   ? "result-selected"
                   : ""
               }
@@ -1199,13 +1414,13 @@ function App() {
                     className="file-checkbox"
                     aria-label={`Select ${file.filename}`}
                     checked={
-                      !exists && selectedIds.includes(file.id)
+                      !unavailable && selectedIds.includes(key)
                     }
                     disabled={
-                      exists || batchBusy ||
+                      unavailable || batchBusy ||
                       loading || !connected
                     }
-                    onChange={() => toggleFile(file.id)}
+                    onChange={() => toggleFile(key)}
                   />
                 </label>
                 {thumbnail && (
@@ -1226,22 +1441,35 @@ function App() {
                   <strong>{file.filename}</strong>
 
                   <p>
-                    {file.resolution || "Unknown"} ·{" "}
-                    {formatSize(file.size)} ·{" "}
-                    {file.duration}
+                    <span className={
+                      `nas-provider ${file.provider}`
+                    }>
+                      {PROVIDER_NAMES[file.provider]}
+                    </span>
+                    {" · "}{formatSize(file.size)}
+                    {file.resolution && (
+                      <>{" · "}{file.resolution}</>
+                    )}
+                    {file.duration && (
+                      <>{" · "}{file.duration}</>
+                    )}
                   </p>
                 </div>
               </div>
 
               <button
-                disabled={exists || batchBusy || loading || !connected}
+                disabled={unavailable || batchBusy || loading || !connected}
                 onClick={() => openDownload(file)}
               >
-                {exists ? "Added" : "↓ Download"}
+                {exists ? "Added" :
+                  file.password_protected ? "Locked" :
+                  unavailable ? "Unavailable" : "↓ Download"}
               </button>
             </article>
           );
         })}
+
+        {renderFilePagination(true)}
 
         {searchedQuery &&
           filteredResults.length === 0 && (

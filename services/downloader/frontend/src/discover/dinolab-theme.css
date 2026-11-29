@@ -1261,3 +1261,395 @@ main.cinema-shell {
     display: none;
   }
 }
+
+
+/* DINOCINEMA file pagination */
+
+.cinema-shell .cinema-file-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.cinema-shell .cinema-file-pagination.bottom {
+  margin-top: 12px;
+  border-top: 1px solid #2d3c2c;
+}
+
+.cinema-shell .cinema-file-page-info {
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  color: #8a9984;
+  font-variant-numeric: tabular-nums;
+}
+
+.cinema-shell .cinema-file-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cinema-shell .cinema-file-page-controls button,
+.cinema-shell .cinema-file-page-controls select {
+  min-height: 36px;
+  padding: 8px 12px;
+  background: #192218;
+  border: 1px solid #405332;
+  border-radius: 5px;
+  color: #b4ef22;
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cinema-shell .cinema-file-page-controls button:hover:not(:disabled) {
+  background: #293a1d;
+  border-color: #789b39;
+}
+
+.cinema-shell .cinema-file-page-controls button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.cinema-shell .cinema-file-page-controls select {
+  min-width: 76px;
+  text-align: center;
+}
+
+.cinema-shell .cinema-file-toolbar {
+  scroll-margin-top: 20px;
+}
+
+@media (max-width: 600px) {
+  .cinema-shell .cinema-file-pagination {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+
+/* DINOCINEMA unified release radar */
+
+/* Unified score logos */
+
+.cinema-inline-scores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 15px;
+}
+
+.cinema-inline-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cinema-inline-score > img {
+  width: 30px !important;
+  height: 18px !important;
+  object-fit: contain;
+  border-radius: 0;
+}
+
+.cinema-inline-score > strong {
+  color: #e0e8dc;
+  font: 700 15px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.cinema-inline-score > strong > small {
+  font-size: 10px;
+  color: #8a9984;
+}
+
+.cinema-shell .cinema-detail-ratings {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.cinema-shell .cinema-detail-ratings span {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.cinema-shell .cinema-inline-scores
+.cinema-score-csfd-logo {
+  background: #a52c29;
+  color: white;
+  padding: 3px 4px;
+}
+
+/* Release Radar layout */
+
+.cinema-shell .cinema-release-view {
+  min-width: 0;
+  font-family: system-ui, sans-serif;
+}
+
+.cinema-shell .cinema-release-view
+.discover-media-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fill, minmax(165px, 1fr));
+  gap: 16px;
+}
+
+.cinema-shell .cinema-radar-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid #2d3c2c;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #151d14;
+  color: #e0e8dc;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease;
+}
+
+.cinema-shell .cinema-radar-card:hover,
+.cinema-shell .cinema-radar-card:focus-visible {
+  border-color: #789b39;
+}
+
+.cinema-radar-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: #192218;
+}
+
+.cinema-radar-poster > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cinema-radar-no-poster {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: #8a9984;
+}
+
+.cinema-radar-owned {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  color: #b4ef22;
+  background: #111810e6;
+  font: 600 10px system-ui, sans-serif;
+}
+
+.cinema-radar-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+}
+
+.cinema-radar-title {
+  font: 650 15px/1.4 system-ui, sans-serif;
+  color: #e0e8dc;
+  overflow-wrap: anywhere;
+}
+
+.cinema-radar-year,
+.cinema-radar-date {
+  color: #8a9984;
+  font: 12px system-ui, sans-serif;
+}
+
+.cinema-radar-release {
+  color: #b4ef22;
+  font: 600 10px system-ui, sans-serif;
+  letter-spacing: .4px;
+}
+
+.cinema-radar-release.season {
+  color: #e1bc72;
+}
+
+.cinema-radar-release.streaming {
+  color: #65d5bc;
+}
+
+.cinema-radar-providers {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.cinema-radar-providers img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 5px;
+}
+
+.cinema-radar-body > .cinema-inline-scores {
+  margin-top: auto;
+  padding-top: 5px;
+}
+
+/* Release filters and streaming monitor */
+
+.cinema-shell .cinema-release-view
+:is(select, input[type="search"]) {
+  min-height: 40px;
+  border-radius: 6px;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.cinema-shell .cinema-release-view
+:is(
+  .streaming-monitor,
+  .discover-error,
+  .discover-message,
+  .streaming-empty
+) {
+  border: 1px solid #2d3c2c;
+  border-radius: 9px;
+  background: #151d14;
+  padding: 18px;
+}
+
+.cinema-shell .streaming-metrics {
+  gap: 16px;
+  margin: 12px 0;
+}
+
+.cinema-shell .streaming-metrics > div {
+  padding: 12px;
+  border: 1px solid #2d3c2c;
+  border-radius: 7px;
+  background: #111810;
+}
+
+.cinema-shell .streaming-metrics strong {
+  font: 650 23px system-ui, sans-serif;
+}
+
+.cinema-shell .streaming-metrics span {
+  font: 11px system-ui, sans-serif;
+  color: #8a9984;
+}
+
+.cinema-shell .streaming-platform {
+  padding: 10px;
+  border-radius: 6px;
+}
+
+.cinema-shell .streaming-platform img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.cinema-shell .discover-load-more {
+  border-radius: 7px;
+  min-height: 42px;
+}
+
+@media (max-width: 600px) {
+  .cinema-shell .cinema-release-view
+  .discover-media-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .cinema-radar-body {
+    padding: 10px;
+  }
+
+  .cinema-radar-title {
+    font-size: 13px;
+  }
+
+  .cinema-shell .streaming-metrics {
+    display: grid;
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .cinema-inline-score > strong {
+    font-size: 13px;
+  }
+}
+
+
+/* DINOCINEMA larger release cards */
+
+@media (min-width: 601px) {
+  .cinema-shell .cinema-release-view
+  .discover-media-grid {
+    grid-template-columns:
+      repeat(auto-fill, minmax(210px, 1fr));
+    gap: 18px;
+  }
+}
+
+.cinema-radar-body {
+  padding: 14px;
+}
+
+.cinema-radar-title {
+  font-size: 15px;
+}
+
+@media (max-width: 600px) {
+  .cinema-radar-body {
+    padding: 10px;
+  }
+
+  .cinema-radar-title {
+    font-size: 13px;
+  }
+}
+
+
+/* DINOCINEMA single episode search */
+
+.cinema-shell .cinema-episode-controls {
+  grid-template-columns:
+    repeat(2, minmax(0, 240px));
+  justify-content: start;
+  gap: 12px;
+}
+
+.cinema-shell .cinema-detail .cinema-search button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .cinema-shell .cinema-episode-controls {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+}

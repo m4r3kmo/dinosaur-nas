@@ -1,5 +1,6 @@
 import type { MediaItem } from "./types";
 import useCsfdRating from "./useCsfdRating";
+import RatingLogos from "./RatingLogos";
 
 export default function MediaCard({
   item,
@@ -10,37 +11,30 @@ export default function MediaCard({
   onSelect: (item: MediaItem) => void;
   libraryMatch: boolean | null;
 }) {
-  const rating = item.tmdb_rating;
-
   const { cardRef, result: csfd } =
     useCsfdRating(item.media_type, item.id);
 
-  const rawCsfdRating = csfd?.csfd_rating;
+  const streaming = !!item.streaming_additions?.length;
 
-  const csfdRating =
-    typeof rawCsfdRating === "number" &&
-    rawCsfdRating > 0 &&
-    rawCsfdRating <= 100
-      ? rawCsfdRating
-      : null;
-
-  const ratingClass =
-    rating == null ? "unknown" :
-    rating >= 80 ? "excellent" :
-    rating >= 70 ? "good" :
-    rating >= 50 ? "average" :
-    "poor";
+  const releaseLabel = streaming
+    ? "NEW ON STREAMING"
+    : item.release_kind === "new_season"
+      ? `NEW SEASON / S${String(
+          item.season_number ?? 0
+        ).padStart(2, "0")}`
+      : item.media_type === "movie"
+        ? "NEW MOVIE"
+        : "NEW SERIES";
 
   return (
     <button
       type="button"
       ref={cardRef}
-      className="discover-media-card"
+      className="cinema-radar-card"
       onClick={() => onSelect(item)}
-      aria-label={`Search for ${item.title}`}
+      aria-label={`Open ${item.title}`}
     >
-      <div className="discover-poster">
-
+      <span className="cinema-radar-poster">
         {item.poster ? (
           <img
             src={item.poster}
@@ -49,97 +43,54 @@ export default function MediaCard({
             decoding="async"
           />
         ) : (
-          <div className="discover-no-poster">
+          <span className="cinema-radar-no-poster">
             NO POSTER
-          </div>
+          </span>
         )}
 
-        <span
-          className={`discover-media-type ${item.media_type}`}
-        >
-          {item.media_type === "movie"
-            ? "MOVIE"
-            : "TV SERIES"}
-        </span>
-
-        <span
-          className={`discover-rating ${ratingClass}`}
-          title={`${item.tmdb_votes} TMDB votes`}
-        >
-          {rating == null ? "—" : `${Math.round(rating)}%`}
-        </span>
-
-        <div className="discover-poster-action">
-          SEARCH IN DOWNLOADER
-        </div>
-      </div>
-
-      {libraryMatch !== null && (
-        <div className={
-          `discover-library-status ${
-            libraryMatch
-              ? item.media_type === "movie"
-                ? "owned"
-                : "series"
-              : "missing"
-          }`
-        }>
-          {libraryMatch
-            ? item.media_type === "movie"
+        {libraryMatch === true && (
+          <span className="cinema-radar-owned">
+            {item.media_type === "movie"
               ? "✓ IN LIBRARY"
-              : "✓ SERIES FOUND"
-            : "NO ID MATCH"}
-        </div>
-      )}
+              : "✓ SERIES FOUND"}
+          </span>
+        )}
+      </span>
 
-      <div className="discover-card-body">
-
-        <div
-          className="discover-card-title"
+      <span className="cinema-radar-body">
+        <strong
+          className="cinema-radar-title"
           title={item.title}
         >
           {item.title}
-        </div>
+        </strong>
 
-        <div className={
-          `discover-release-kind ${
-            item.release_kind ?? ""
-          }`
-        }>
-          {item.streaming_additions?.length
-            ? "NEW ON STREAMING"
-            : item.release_kind === "new_season"
-            ? `NEW SEASON / S${String(
-                item.season_number ?? 0
-              ).padStart(2, "0")}`
-            : item.media_type === "movie"
-              ? "NEW MOVIE"
-              : "NEW SERIES"}
-        </div>
+        <span className="cinema-radar-year">
+          {item.year || "—"}
+          {" · "}
+          {item.media_type === "movie"
+            ? "Movie" : "TV Series"}
+        </span>
 
-        <div className="discover-card-year">
-          {item.release_date || item.year || "—"}
-        </div>
+        <span
+          className={`cinema-radar-release ${
+            streaming ? "streaming" :
+            item.release_kind === "new_season"
+              ? "season" : ""
+          }`}
+        >
+          {releaseLabel}
+        </span>
 
-        {!!item.streaming_additions?.length && (
-          <div className="streaming-card-additions">
-            {item.streaming_additions.map(addition => (
-              <span key={addition.provider_id}>
-                + {addition.provider.toUpperCase()}
-              </span>
-            ))}
+        <span className="cinema-radar-date">
+          {streaming && item.detected_at
+            ? `Detected ${new Date(
+                item.detected_at
+              ).toLocaleDateString("sk-SK")}`
+            : item.release_date || item.year || "—"}
+        </span>
 
-            {item.detected_at && (
-              <small>
-                DETECTED: {new Date(
-                  item.detected_at
-                ).toLocaleDateString("sk-SK")}
-              </small>
-            )}
-          </div>
-        )}
-
-        <div className="discover-card-platforms">
+        <span className="cinema-radar-providers">
           {item.providers.map(provider => (
             provider.logo ? (
               <img
@@ -150,31 +101,18 @@ export default function MediaCard({
                 loading="lazy"
               />
             ) : (
-              <span key={provider.id}>
+              <small key={provider.id}>
                 {provider.name}
-              </span>
+              </small>
             )
           ))}
-        </div>
+        </span>
 
-        <div className="discover-card-ratings">
-          <span>
-            TMDB {rating == null
-              ? "—"
-              : `${Math.round(rating)}%`}
-          </span>
-
-          <span
-            className="discover-csfd-rating"
-            title="ČSFD rating provided by CZDB"
-          >
-            ČSFD {csfdRating == null
-              ? "—"
-              : `${csfdRating}%`}
-          </span>
-        </div>
-
-      </div>
+        <RatingLogos
+          tmdb={item.tmdb_rating}
+          csfd={csfd?.csfd_rating ?? item.csfd_rating}
+        />
+      </span>
     </button>
   );
 }
