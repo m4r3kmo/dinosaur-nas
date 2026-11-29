@@ -1,3 +1,6 @@
+import hashlib
+import re
+import subprocess
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -9,9 +12,96 @@ API_URL = "https://webshare.cz/api/"
 TIMEOUT = 15
 
 
+def password_digest(password, salt):
+
+    if not re.fullmatch(r"[./a-zA-Z0-9]{1,8}", salt):
+        raise RuntimeError("Invalid Webshare salt")
+
+    raw = password.encode("utf-8")
+
+    if (
+        not raw
+        or len(raw) > 256
+        or any(c in raw for c in (b"\x00", b"\r", b"\n"))
+    ):
+        raise RuntimeError("Invalid Webshare password")
+
+    try:
+        result = subprocess.run(
+            [
+                "openssl", "passwd",
+                "-1", "-salt", salt,
+                "-stdin",
+            ],
+            input=raw + b"\n",
+            capture_output=True,
+            check=True,
+            timeout=5,
+        )
+
+    except (OSError, subprocess.SubprocessError):
+        raise RuntimeError(
+            "Webshare password hashing failed"
+        ) from None
+
+    digest = result.stdout.strip()
+
+    if not digest.startswith(b"$1$"):
+        raise RuntimeError("Invalid password digest")
+
+    return hashlib.sha1(digest).hexdigest()
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+
+    def redirect_request(
+        self, req, fp, code, msg, headers, newurl
+    ):
+        return None
+
+
 class WebShareProvider:
 
     name = "webshare"
+
+    def __init__(self):
+        self.token = None
+
+    def login(self, username, password):
+
+        self.token = None
+
+        if not username or not password:
+            raise RuntimeError(
+                "Webshare credentials missing"
+            )
+
+        salt_response = self.request(
+            "salt",
+            username_or_email=username,
+        )
+
+        salt = salt_response.findtext("salt") or ""
+
+        digest = password_digest(password, salt)
+
+        response = self.request(
+            "login",
+            username_or_email=username,
+            password=digest,
+            keep_logged_in=0,
+        )
+
+        token = response.findtext("token")
+
+        if not token or not token.strip():
+            raise RuntimeError(
+                "Webshare authentication failed"
+            )
+
+        self.token = token.strip()
+
+        return {"authenticated": True}
 
     def request(self, endpoint, **params):
 
@@ -27,7 +117,9 @@ class WebShareProvider:
             method="POST",
         )
 
-        with urllib.request.urlopen(
+        opener = urllib.request.build_opener(NoRedirect())
+
+        with opener.open(
             request,
             timeout=TIMEOUT,
         ) as response:
@@ -38,6 +130,40 @@ class WebShareProvider:
             raise RuntimeError("Webshare API request failed")
 
         return root
+
+    def file_link(self, ident):
+
+        if not self.token:
+            raise RuntimeError("Authentication required")
+
+        if not re.fullmatch(r"[a-zA-Z0-9]{1,64}", ident):
+            raise RuntimeError("Invalid Webshare file ID")
+
+        response = self.request(
+            "file_link",
+            ident=ident,
+            wst=self.token,
+            download_type="file_download",
+            force_https=1,
+        )
+
+        link = response.findtext("link") or ""
+        parsed = urllib.parse.urlsplit(link)
+
+        if (
+            parsed.scheme != "https"
+            or not re.fullmatch(
+                r"vip[.][0-9]+[.]dl[.]wsfiles[.]cz",
+                parsed.hostname or "",
+            )
+            or parsed.username
+            or parsed.password
+            or parsed.port not in (None, 443)
+            or parsed.fragment
+        ):
+            raise RuntimeError("Unexpected Webshare download URL")
+
+        return link
 
     def search(self, query, limit=100):
 

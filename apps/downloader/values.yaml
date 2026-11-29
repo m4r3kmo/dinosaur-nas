@@ -99,3 +99,7 @@ oidc:
 
 metricsAuth:
   existingSecret: dinosaur-downloader-metrics-auth
+
+webshare:
+  enabled: true
+  existingSecret: dinosaur-downloader-webshare

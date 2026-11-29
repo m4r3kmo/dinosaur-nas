@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 from storage_config import storage_mounted
 import uuid
@@ -9,6 +10,7 @@ from pathlib import Path
 from contextlib import contextmanager
 
 from fastshare import FastShareClient
+from providers.webshare import WebShareProvider
 from download import download_file
 from media_import import migrate, process_import
 
@@ -40,6 +42,22 @@ def database():
         conn.close()
 
 
+def migrate_providers(db):
+    columns = {
+        row["name"]
+        for row in db.execute(
+            "PRAGMA table_info(downloads)"
+        )
+    }
+
+    if "provider" not in columns:
+        db.execute("""
+            ALTER TABLE downloads
+            ADD COLUMN provider TEXT
+            NOT NULL DEFAULT 'fastshare'
+        """)
+
+
 def initialize():
     if not storage_mounted():
         raise RuntimeError("NAS storage is not mounted")
@@ -49,6 +67,7 @@ def initialize():
 
     with database() as db:
         db.execute("PRAGMA journal_mode=WAL")
+        db.execute("BEGIN IMMEDIATE")
 
         db.execute("""
             CREATE TABLE IF NOT EXISTS downloads (
@@ -65,6 +84,7 @@ def initialize():
 
         # Apply media import database migrations.
         migrate(db)
+        migrate_providers(db)
 
         # Recover interrupted jobs after restart.
         db.execute("""
@@ -75,6 +95,28 @@ def initialize():
 
 
 def enqueue(item, destination=None):
+    provider = item.get("provider", "fastshare")
+    ident = str(item["id"])
+
+    if provider not in ("fastshare", "webshare"):
+        raise ValueError("Unsupported provider")
+
+    if provider == "webshare":
+
+        if not re.fullmatch(r"[a-zA-Z0-9]{1,64}", ident):
+            raise ValueError("Invalid Webshare file ID")
+
+        source_id = f"webshare:{ident}"
+        download_url = ""
+
+    else:
+
+        if not re.fullmatch(r"[0-9]{1,64}", ident):
+            raise ValueError("Invalid FastShare file ID")
+
+        source_id = ident
+        download_url = item["download_url"]
+
     filename = item["filename"]
     size = int(item["data"]["value"])
 
@@ -93,6 +135,7 @@ def enqueue(item, destination=None):
         db.execute("""
             INSERT INTO downloads (
                 id,
+                provider,
                 source_id,
                 filename,
                 download_url,
@@ -100,12 +143,13 @@ def enqueue(item, destination=None):
                 destination,
                 import_status
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             job_id,
-            str(item["id"]),
+            provider,
+            source_id,
             filename,
-            item["download_url"],
+            download_url,
             size,
             destination,
             "pending" if destination else "not_requested",
@@ -131,6 +175,7 @@ def list_downloads():
     with database() as db:
         rows = db.execute("""
             SELECT id,
+                   provider,
                    source_id,
                    filename,
                    size,
@@ -270,15 +315,42 @@ def worker():
                 flush=True,
             )
 
-            # Authenticate with FastShare.
-            client = FastShareClient()
+            provider = job["provider"]
 
-            client.login(
-                os.environ["FASTSHARE_USERNAME"],
-                os.environ["FASTSHARE_PASSWORD"],
-            )
+            if provider == "fastshare":
+
+                client = FastShareClient()
+
+                client.login(
+                    os.environ["FASTSHARE_USERNAME"],
+                    os.environ["FASTSHARE_PASSWORD"],
+                )
+
+                ident = job["source_id"]
+
+            elif provider == "webshare":
+
+                username = os.getenv("WEBSHARE_USERNAME")
+                password = os.getenv("WEBSHARE_PASSWORD")
+
+                if not username or not password:
+                    raise RuntimeError(
+                        "Webshare credentials missing"
+                    )
+
+                client = WebShareProvider()
+                client.login(username, password)
+
+                ident = job["source_id"].removeprefix(
+                    "webshare:"
+                )
+
+            else:
+                raise RuntimeError("Unsupported provider")
 
             item = {
+                "provider": provider,
+                "id": ident,
                 "filename": job["filename"],
                 "download_url": job["download_url"],
                 "data": {
@@ -305,6 +377,11 @@ def worker():
 
         except Exception as error:
             safe_messages = {
+                "Unsupported provider",
+                "Webshare credentials missing",
+                "Webshare authentication failed",
+                "Unexpected Webshare download URL",
+                "Invalid Webshare file ID",
                 "Authentication required",
                 "Unexpected download URL",
                 "Invalid filename",
