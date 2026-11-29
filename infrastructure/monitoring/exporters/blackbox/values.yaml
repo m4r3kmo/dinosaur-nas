@@ -54,6 +54,37 @@ config:
           ca_file: /etc/dinosaur-pki/ca.crt
           insecure_skip_verify: false
 
+    https_lan_redirect:
+      prober: http
+      timeout: 10s
+      http:
+        method: GET
+        valid_status_codes: [302]
+        preferred_ip_protocol: ip4
+        follow_redirects: false
+        fail_if_not_ssl: true
+        fail_if_header_not_matches:
+          - header: Location
+            regexp: '^https://(prometheus|alertmanager)\.dinolab\.space/'
+        tls_config:
+          ca_file: /etc/dinosaur-pki/ca.crt
+          insecure_skip_verify: false
+
+    https_sso:
+      prober: http
+      timeout: 10s
+      http:
+        method: GET
+        valid_status_codes: [302]
+        preferred_ip_protocol: ip4
+        follow_redirects: false
+        fail_if_not_ssl: true
+        fail_if_header_not_matches:
+          - header: Location
+            regexp: '^https://auth\.dinolab\.space/'
+        tls_config:
+          insecure_skip_verify: false
+
     internal_http:
       prober: http
       timeout: 10s
@@ -101,11 +132,19 @@ serviceMonitor:
 
     - name: prometheus-https
       url: https://prometheus.dinosaur.lan/
-      module: https_401
+      module: https_lan_redirect
+
+    - name: prometheus-sso
+      url: https://prometheus.dinolab.space/
+      module: https_sso
 
     - name: alertmanager-https
       url: https://alertmanager.dinosaur.lan/
-      module: https_401
+      module: https_lan_redirect
+
+    - name: alertmanager-sso
+      url: https://alertmanager.dinolab.space/
+      module: https_sso
 
     - name: downloader-backend
       url: http://dinosaur-downloader.media.svc.cluster.local:8085/api/health
