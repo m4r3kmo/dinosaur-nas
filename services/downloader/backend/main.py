@@ -36,7 +36,7 @@ from download_queue import (
 )
 
 
-APP_VERSION = os.getenv("DOWNLOADER_VERSION", "0.7.0")
+APP_VERSION = os.getenv("DOWNLOADER_VERSION", "0.7.1")
 
 
 # ==========================================
