@@ -4,6 +4,7 @@ from datetime import date
 
 from .catalog import DiscoverCatalog, PLATFORMS, REGION
 from .genres import GENRES, genre_ids_for
+from .csfd import get_cached_ratings
 
 
 MODES = (
@@ -38,6 +39,7 @@ class BrowseCatalog:
         year_from=0,
         year_to=0,
         original_language="",
+        max_votes=0,
     ):
 
         if media_type not in ("movie", "tv"):
@@ -54,6 +56,18 @@ class BrowseCatalog:
 
         if not 0 <= min_rating <= 100:
             raise ValueError("Invalid rating")
+
+        if not 0 <= max_votes <= 100000:
+            raise ValueError("Invalid maximum vote count")
+
+        effective_min = max(
+            min_votes,
+            (200 if media_type == "movie" else 100)
+            if mode == "top_rated" else 0,
+        )
+
+        if max_votes and max_votes < effective_min:
+            raise ValueError("Invalid vote count range")
 
         if min_votes < 0:
             raise ValueError("Invalid vote count")
@@ -92,6 +106,7 @@ class BrowseCatalog:
             or genres
             or min_rating
             or min_votes
+            or max_votes
             or year_from
             or year_to
             or original_language
@@ -191,6 +206,9 @@ class BrowseCatalog:
             elif min_votes:
                 params["vote_count.gte"] = min_votes
 
+            if max_votes:
+                params["vote_count.lte"] = max_votes
+
             if genres:
                 ids = genre_ids_for(media_type, genres)
 
@@ -263,6 +281,16 @@ class BrowseCatalog:
             item["availability_checked"] = False
 
             items.append(item)
+
+        cached_ratings = get_cached_ratings(
+            media_type,
+            [item.get("id") for item in items],
+        )
+
+        for item in items:
+            item["csfd_rating"] = cached_ratings.get(
+                item.get("id")
+            )
 
         return self.response(
             mode,

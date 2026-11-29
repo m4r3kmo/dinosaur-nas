@@ -297,3 +297,78 @@ def get_rating(
         ))
 
     return result
+
+
+def get_cached_ratings(media_type, tmdb_ids, db_path=None):
+    """Read cached ratings without contacting CZDB."""
+
+    if media_type not in MEDIA_TYPES:
+        return {}
+
+    ids = sorted({
+        value for value in tmdb_ids
+        if type(value) is int and value > 0
+    })
+
+    if not ids:
+        return {}
+
+    path = Path(
+        db_path or Path(
+            os.getenv("DOWNLOADER_STATE_DIR", "/state")
+        ) / "csfd_cache.db"
+    )
+
+    ratings = {}
+    cutoff = int(time.time()) - CACHE_TTL
+
+    try:
+        if not path.is_file():
+            return {}
+
+        uri = path.resolve().as_uri() + "?mode=ro"
+
+        with closing(sqlite3.connect(
+            uri,
+            uri=True,
+            timeout=0.5,
+        )) as db:
+
+            for offset in range(0, len(ids), 200):
+                batch = ids[offset:offset + 200]
+
+                placeholders = ",".join(
+                    "?" for _ in batch
+                )
+
+                rows = db.execute(
+                    "SELECT tmdb_id, payload FROM ratings "
+                    "WHERE media_type = ? "
+                    "AND fetched_at > ? "
+                    f"AND tmdb_id IN ({placeholders})",
+                    (media_type, cutoff, *batch),
+                )
+
+                for tmdb_id, payload in rows:
+                    try:
+                        data = json.loads(payload)
+                    except (ValueError, TypeError):
+                        continue
+
+                    if not isinstance(data, dict):
+                        continue
+
+                    rating = data.get("csfd_rating")
+
+                    if (
+                        data.get("status") == "ok"
+                        and type(rating) is int
+                        and 1 <= rating <= 100
+                    ):
+                        ratings[tmdb_id] = rating
+
+    except (sqlite3.Error, OSError):
+        # A cache failure must not break the movie catalog.
+        return {}
+
+    return ratings

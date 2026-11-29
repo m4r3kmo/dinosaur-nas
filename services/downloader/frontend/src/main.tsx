@@ -932,8 +932,7 @@ function App() {
 
   if (discoverOpen) {
     return (
-      <main>
-        <IdentityPanel />
+      <main className="cinema-shell">
         <DiscoverPage
           onBack={closeDiscover}
           onSearch={searchFromDiscover}

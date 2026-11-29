@@ -1,0 +1,1263 @@
+/* ==================================================
+   DINOLAB visual identity — DinoCinema
+   Based on DINOLAB Hub v0.4.12
+   ================================================== */
+
+body:has(main.cinema-shell) {
+  background: #0b100d;
+  color-scheme: dark;
+}
+
+main.cinema-shell {
+  --accent: #b4ef22;
+  --border: #2d3c2c;
+  --muted: #8a9984;
+  --mono: "Courier New", monospace;
+
+  max-width: 1640px;
+  padding: 28px 32px;
+}
+
+.cinema-shell .cinema-page {
+  --cinema-accent: #b4ef22;
+  --cinema-border: #2d3c2c;
+  --cinema-muted: #8a9984;
+  --cinema-panel: #151d14;
+  --cinema-text: #e0e8dc;
+
+  gap: 18px;
+}
+
+/* Header — DINOLAB branding */
+
+.cinema-shell .cinema-page .cinema-topbar {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 0 20px;
+  min-height: 84px;
+  gap: 24px;
+}
+
+.cinema-shell .cinema-topbar .cinema-brand {
+  font-family: var(--mono);
+  gap: 18px;
+}
+
+.cinema-shell .cinema-topbar .cinema-brand img {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  filter: none;
+}
+
+.cinema-shell .cinema-topbar .cinema-brand h1 {
+  font-size: clamp(26px, 3vw, 42px);
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-shadow: none;
+}
+
+.cinema-shell .cinema-topbar .cinema-brand small {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .5px;
+  color: var(--muted);
+}
+
+.cinema-topbar-navigation button {
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.cinema-shell .cinema-topbar .cinema-downloads {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  border: 2px solid #68813d;
+  background: #23331a;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 3px #00000019;
+}
+
+.cinema-shell .cinema-topbar .cinema-downloads:hover {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.cinema-account,
+.cinema-account-menu {
+  font-family: var(--mono);
+}
+
+.cinema-account-menu {
+  background: #151d14;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.cinema-account-menu button {
+  color: #ef7770;
+  background: #30201c;
+  border: 2px solid #8e4540;
+}
+
+/* DINOLAB section headings */
+
+.cinema-platform-heading h2,
+.cinema-filters > summary,
+.cinema-results-heading h2,
+.cinema-detail-panel h2 {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: var(--accent);
+}
+
+.cinema-platform-heading small,
+.cinema-results-heading span,
+.cinema-brand small {
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+/* Application Centre inspired streaming tiles */
+
+.cinema-shell .cinema-platform-strip {
+  padding: 8px;
+  border: 1px solid #40552e;
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      circle,
+      #34432a .7px,
+      transparent .8px
+    ) 0 0 / 12px 12px,
+    #10180e;
+}
+
+.cinema-shell .cinema-page .cinema-platform {
+  position: relative;
+  border: 2px solid #68813d;
+  border-radius: 8px;
+  min-height: 114px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 3px,
+      rgba(0, 0, 0, .07) 3px,
+      rgba(0, 0, 0, .07) 4px
+    ),
+    linear-gradient(180deg, #26351b, #1b2817);
+
+  box-shadow:
+    inset 0 0 0 3px rgba(0, 0, 0, .16),
+    0 2px 4px rgba(0, 0, 0, .15);
+}
+
+.cinema-platform span {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.cinema-platform::after {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 4px;
+  background: repeating-linear-gradient(
+    125deg,
+    #718e40 0px,
+    #718e40 5px,
+    transparent 5px,
+    transparent 8px
+  );
+  opacity: .55;
+}
+
+.cinema-shell .cinema-page .cinema-platform.active,
+.cinema-shell .cinema-page .cinema-collection.active {
+  border-color: var(--accent);
+}
+
+/* Panels and catalog filters */
+
+.cinema-filters,
+.cinema-detail-panel,
+.cinema-episode-selector,
+.cinema-import-form {
+  background: #151d14;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.cinema-filters > summary {
+  padding: 18px;
+}
+
+.cinema-filters > summary::after {
+  color: var(--accent);
+}
+
+.cinema-categories button,
+.cinema-detail-nav button,
+.cinema-filter-actions button,
+.cinema-search button,
+.cinema-load-more {
+  font-family: var(--mono);
+  letter-spacing: .3px;
+}
+
+.cinema-shell .cinema-page .cinema-primary {
+  color: var(--accent);
+  border: 2px solid #68813d;
+  background: #23331a;
+  font-family: var(--mono);
+  border-radius: 7px;
+  box-shadow: none;
+}
+
+.cinema-shell .cinema-page .cinema-primary:hover:not(:disabled) {
+  color: var(--accent);
+  background: #2b3b19;
+  border-color: var(--accent);
+}
+
+/* Movie artwork remains cinematic */
+
+.cinema-hero,
+.cinema-detail-hero {
+  border: 1px solid #40552e;
+  border-radius: 10px;
+}
+
+.cinema-shell .cinema-page .cinema-movie {
+  background: #151d14;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.cinema-shell .cinema-page .cinema-movie:hover {
+  border-color: #68813d;
+}
+
+.cinema-rating,
+.cinema-detail-ratings span {
+  font-family: var(--mono);
+  background: #10180e;
+  border: 1px solid #40552e;
+  color: var(--accent);
+}
+
+.cinema-attribution {
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+/* Responsive layout */
+
+@media (max-width: 1000px) {
+  .cinema-shell .cinema-topbar .cinema-brand h1 {
+    font-size: 26px;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-brand img {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 700px) {
+  main.cinema-shell {
+    padding: 16px 12px;
+  }
+
+  .cinema-shell .cinema-page .cinema-topbar {
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-brand {
+    gap: 8px;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-brand h1 {
+    font-size: 20px;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-brand img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-brand small {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-downloads {
+    font-size: 10px;
+    padding: 8px;
+    min-height: 36px;
+  }
+
+  .cinema-platform-heading h2,
+  .cinema-results-heading h2,
+  .cinema-detail-panel h2,
+  .cinema-filters > summary {
+    font-size: 13px;
+    letter-spacing: .7px;
+  }
+
+  .cinema-shell .cinema-page .cinema-platform {
+    min-height: 90px;
+  }
+}
+
+@media (max-width: 380px) {
+  .cinema-shell .cinema-topbar .cinema-brand h1 {
+    font-size: 17px;
+    letter-spacing: .5px;
+  }
+}
+
+
+/* DINOCINEMA — Navigation and platform refinement */
+
+/* Animated pixel dinosaur */
+
+.cinema-brand-icon {
+  transform-origin: center bottom;
+  animation: cinema-dino-idle 1.2s steps(1, end) infinite;
+}
+
+.cinema-brand:hover .cinema-brand-icon {
+  animation-duration: .4s;
+}
+
+@keyframes cinema-dino-idle {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-2px); }
+  50% { transform: translateY(-4px); }
+  75% { transform: translateY(-2px); }
+}
+
+/* Main navigation */
+
+.cinema-shell .cinema-page .cinema-topbar {
+  gap: 24px;
+  align-items: center;
+}
+
+.cinema-shell .cinema-topbar-navigation {
+  display: inline-flex;
+  justify-self: center;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid #40552e;
+  border-radius: 9px;
+  background: #10180e;
+  box-shadow: inset 0 0 0 3px #00000020;
+}
+
+.cinema-shell .cinema-topbar-navigation button {
+  min-width: 120px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #a4b29c;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  transition:
+    background .15s ease,
+    border-color .15s ease,
+    color .15s ease;
+}
+
+.cinema-shell .cinema-topbar-navigation button:hover {
+  color: #b4ef22;
+  background: #202d16;
+}
+
+.cinema-shell .cinema-topbar-navigation button.active {
+  color: #b4ef22;
+  border-color: #68813d;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 3px,
+      #00000012 3px,
+      #00000012 4px
+    ),
+    linear-gradient(180deg, #344822, #23331a);
+  box-shadow: inset 0 0 0 2px #00000022;
+}
+
+/* Downloads action */
+
+.cinema-shell .cinema-topbar .cinema-downloads {
+  min-height: 48px;
+  padding: 12px 18px;
+  gap: 10px;
+  border: 2px solid #789b39;
+  border-radius: 7px;
+  background: linear-gradient(
+    180deg, #30431e, #202e17
+  );
+  color: #b4ef22;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cinema-shell .cinema-downloads svg {
+  width: 21px;
+  height: 21px;
+}
+
+.cinema-shell .cinema-topbar .cinema-downloads:hover {
+  border-color: #b4ef22;
+  background: #344822;
+}
+
+.cinema-topbar-actions {
+  gap: 18px;
+}
+
+/* Streaming platform modules */
+
+.cinema-shell .cinema-platform-heading h2 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+}
+
+.cinema-platform-heading small:empty {
+  display: none;
+}
+
+.cinema-shell .cinema-platform-strip {
+  gap: 12px;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.cinema-shell .cinema-page .cinema-platform {
+  flex: 1 0 135px;
+  min-width: 135px;
+  min-height: 142px;
+  padding: 14px 10px;
+  gap: 12px;
+  border: 2px solid #68813d;
+  transition:
+    border-color .15s ease,
+    background .15s ease,
+    box-shadow .15s ease;
+}
+
+.cinema-shell .cinema-platform img,
+.cinema-shell .cinema-platform svg {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.cinema-shell .cinema-platform-all svg {
+  padding: 12px;
+}
+
+.cinema-shell .cinema-platform span {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.cinema-shell .cinema-page .cinema-platform:hover {
+  border-color: #b4ef22;
+  background: linear-gradient(
+    180deg, #30431e, #202d16
+  );
+  box-shadow: inset 0 0 0 3px #00000020;
+}
+
+.cinema-shell .cinema-page .cinema-platform.active {
+  border-color: #b4ef22;
+  box-shadow:
+    inset 0 0 0 2px #b4ef2215,
+    0 0 12px #b4ef2212;
+}
+
+/* Responsive navigation */
+
+@media (max-width: 1100px) {
+  .cinema-shell .cinema-page .cinema-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+
+  .cinema-shell .cinema-topbar-navigation {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: fit-content;
+    justify-self: center;
+  }
+
+  .cinema-shell .cinema-topbar-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .cinema-shell .cinema-topbar-navigation {
+    width: 100%;
+  }
+
+  .cinema-shell .cinema-topbar-navigation button {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-downloads {
+    min-height: 38px;
+    padding: 8px;
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  .cinema-shell .cinema-downloads svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .cinema-shell .cinema-topbar-actions {
+    gap: 8px;
+  }
+
+  .cinema-shell .cinema-platform-heading h2 {
+    font-size: 14px;
+  }
+
+  .cinema-shell .cinema-page .cinema-platform {
+    flex: 0 0 115px;
+    min-width: 115px;
+    min-height: 118px;
+    padding: 10px;
+    gap: 9px;
+  }
+
+  .cinema-shell .cinema-platform img,
+  .cinema-shell .cinema-platform svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .cinema-shell .cinema-platform span {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  .cinema-shell .cinema-downloads span {
+    display: none;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-brand h1 {
+    font-size: 17px;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-brand small {
+    font-size: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-brand-icon {
+    animation: none;
+  }
+}
+
+
+/* DINOCINEMA search button */
+
+.cinema-shell .cinema-search {
+  align-items: stretch;
+  gap: 10px;
+}
+
+.cinema-shell .cinema-search > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 140px;
+  min-height: 46px;
+  padding: 12px 20px;
+  border: 2px solid #789b39;
+  border-radius: 7px;
+  background: linear-gradient(
+    180deg, #30431e, #202e17
+  );
+  color: #b4ef22;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .8px;
+  box-shadow: inset 0 0 0 2px #00000020;
+}
+
+.cinema-shell .cinema-search > button svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.cinema-shell .cinema-search > button:disabled {
+  opacity: 1;
+  color: #91a477;
+  border-color: #50663a;
+  background: #192413;
+  cursor: not-allowed;
+}
+
+.cinema-shell .cinema-search > button:hover:not(:disabled) {
+  color: #b4ef22;
+  border-color: #b4ef22;
+  background: #344822;
+  box-shadow: 0 0 12px #b4ef2220;
+}
+
+.cinema-shell .cinema-search input:focus {
+  outline: none;
+  border-color: #b4ef22;
+  box-shadow: inset 0 0 0 1px #b4ef2240;
+}
+
+@media (max-width: 600px) {
+  .cinema-shell .cinema-search > button {
+    min-width: 95px;
+    padding: 10px;
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  .cinema-shell .cinema-search > button svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* Compact centered catalog search */
+
+.cinema-shell .cinema-page:not(.cinema-detail) > .cinema-search {
+  width: 100%;
+  max-width: 600px;
+  margin: 4px auto;
+  justify-self: center;
+}
+
+.cinema-shell .cinema-page:not(.cinema-detail) > .cinema-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .cinema-shell .cinema-page:not(.cinema-detail) > .cinema-search {
+    max-width: 100%;
+    margin: 0;
+  }
+}
+
+
+/* DINOCINEMA rotating artwork and ratings */
+
+.cinema-rotating-backdrop {
+  animation: cinema-backdrop-reveal .65s ease-out;
+}
+
+@keyframes cinema-backdrop-reveal {
+  from { opacity: .45; }
+  to { opacity: 1; }
+}
+
+.cinema-page .cinema-hero-pause {
+  position: absolute;
+  right: 15px;
+  bottom: 15px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #68813d;
+  border-radius: 6px;
+  background: #10180edb;
+  color: #b4ef22;
+  font-size: 18px;
+}
+
+.cinema-page .cinema-hero-pause:hover {
+  border-color: #b4ef22;
+  background: #23331a;
+}
+
+.cinema-card-ratings {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.cinema-card-ratings .cinema-rating {
+  position: static;
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+  background: #10180ef5;
+}
+
+.cinema-card-ratings .cinema-rating-tmdb {
+  color: #b4ef22;
+  border: 1px solid #68813d;
+}
+
+.cinema-card-ratings .cinema-rating-csfd {
+  color: #ff8179;
+  border: 1px solid #8e4540;
+  background: #241716f5;
+}
+
+@media (max-width: 600px) {
+  .cinema-card-ratings .cinema-rating {
+    font-size: 10px;
+    padding: 5px 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-rotating-backdrop {
+    animation: none;
+  }
+
+  .cinema-page .cinema-hero-pause {
+    display: none;
+  }
+}
+
+
+/* DINOCINEMA premium rating indicators */
+
+.cinema-shell .cinema-card-ratings {
+  top: 9px;
+  right: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 3px 8px;
+  background: rgba(8, 13, 10, .88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 7px;
+  box-shadow: 0 3px 12px #0004;
+  min-width: 82px;
+}
+
+.cinema-shell .cinema-card-ratings .cinema-rating {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 5px 0;
+  font-family: system-ui, "Segoe UI", sans-serif;
+  line-height: 1.15;
+}
+
+.cinema-shell .cinema-card-ratings
+.cinema-rating + .cinema-rating {
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+
+.cinema-score-source {
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .5px;
+}
+
+.cinema-rating-tmdb .cinema-score-source {
+  color: #65d5bc;
+}
+
+.cinema-rating-csfd .cinema-score-source {
+  color: #ed7972;
+}
+
+.cinema-score-value {
+  color: #f1f5ef;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.5px;
+}
+
+.cinema-score-value small {
+  font-size: 10px;
+  font-weight: 500;
+  color: #a4b29c;
+  margin-left: 1px;
+}
+
+@media (max-width: 600px) {
+  .cinema-shell .cinema-card-ratings {
+    top: 6px;
+    right: 6px;
+    min-width: 70px;
+    padding: 2px 6px;
+  }
+
+  .cinema-score-source {
+    font-size: 8px;
+  }
+
+  .cinema-score-value {
+    font-size: 14px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-rating {
+    gap: 6px;
+    padding: 4px 0;
+  }
+}
+
+/* DINOCINEMA final card and result layout */
+
+/* Integrated movie ratings */
+
+.cinema-shell .cinema-card-ratings {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  margin: 9px 0 0;
+  padding: 7px 0 0;
+  gap: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #2d3c2c;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.cinema-shell .cinema-card-ratings:empty {
+  display: none;
+}
+
+.cinema-shell .cinema-card-ratings .cinema-rating {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: 0;
+  padding: 5px 0;
+  box-shadow: none;
+}
+
+.cinema-shell .cinema-card-ratings
+.cinema-rating + .cinema-rating {
+  border-top: 1px solid #263325;
+}
+
+.cinema-shell .cinema-score-source {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .5px;
+}
+
+.cinema-shell .cinema-score-value {
+  font-size: 15px;
+  font-weight: 650;
+  color: #e0e8dc;
+}
+
+/* Compact episode controls */
+
+.cinema-shell .cinema-episode-selector {
+  padding: 14px 16px;
+  gap: 12px;
+  background: #111810;
+}
+
+.cinema-shell .cinema-episode-selector h3 {
+  font-family: var(--mono);
+  font-size: 14px;
+  text-transform: uppercase;
+  color: #b4ef22;
+  letter-spacing: .7px;
+}
+
+.cinema-shell .cinema-episode-controls {
+  grid-template-columns:
+    minmax(0, 240px)
+    minmax(0, 240px)
+    auto;
+  justify-content: start;
+  gap: 12px;
+}
+
+.cinema-shell .cinema-episode-controls select {
+  min-height: 42px;
+  padding: 10px 12px;
+}
+
+.cinema-shell .cinema-detail .cinema-search {
+  width: 100%;
+  max-width: 720px;
+  margin: 4px 0;
+}
+
+.cinema-shell .cinema-detail .cinema-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* File size sorting */
+
+.cinema-file-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid #2d3c2c;
+}
+
+.cinema-file-toolbar .cinema-categories {
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.cinema-file-sort {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cinema-file-sort > span {
+  color: #8a9984;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.cinema-file-sort select {
+  min-width: 165px;
+  min-height: 40px;
+  padding: 9px 12px;
+  background: #192218;
+  color: #e0e8dc;
+  border: 1px solid #50663a;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cinema-file-sort select:focus {
+  outline: 1px solid #b4ef22;
+}
+
+@media (max-width: 700px) {
+  .cinema-shell .cinema-episode-controls {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .cinema-shell .cinema-episode-controls > button {
+    grid-column: 1 / -1;
+  }
+
+  .cinema-file-sort {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .cinema-file-sort select {
+    flex: 1;
+    max-width: 240px;
+  }
+
+  .cinema-shell .cinema-score-value {
+    font-size: 13px;
+  }
+}
+
+
+/* DINOCINEMA final navigation and rating logos */
+
+/* DINOLAB Hub navigation */
+
+.cinema-shell .cinema-topbar .cinema-hub-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  border: 2px solid #68813d;
+  border-radius: 7px;
+  background: linear-gradient(
+    180deg, #26351b, #1b2817
+  );
+  color: #b4ef22;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 2px #00000020;
+}
+
+.cinema-shell .cinema-hub-link svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.cinema-shell .cinema-hub-link:hover,
+.cinema-shell .cinema-hub-link:focus-visible {
+  border-color: #b4ef22;
+  background: #30431e;
+}
+
+.cinema-shell .cinema-topbar-actions {
+  gap: 12px;
+}
+
+/* Movie card ratings with logos */
+
+.cinema-shell .cinema-card-ratings {
+  position: static;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px 14px;
+  width: 100%;
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.cinema-shell .cinema-card-ratings .cinema-rating {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  min-width: 0;
+}
+
+.cinema-shell .cinema-card-ratings
+.cinema-rating + .cinema-rating {
+  border: 0;
+}
+
+.cinema-shell .cinema-card-ratings .cinema-score-logo {
+  display: block;
+  width: 30px;
+  height: 18px;
+  max-width: 30px;
+  aspect-ratio: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 0;
+}
+
+.cinema-shell .cinema-score-csfd-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 4px;
+  border-radius: 3px;
+  background: #a52c29;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: -.2px;
+  line-height: 1;
+}
+
+.cinema-shell .cinema-score-value {
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #e0e8dc;
+  white-space: nowrap;
+  letter-spacing: -.3px;
+}
+
+.cinema-shell .cinema-score-value small {
+  display: inline;
+  font-size: 10px;
+  color: #8a9984;
+}
+
+/* Compact search */
+
+.cinema-shell .cinema-page > .cinema-search {
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+}
+
+.cinema-shell .cinema-detail-panel .cinema-search {
+  width: 100%;
+  max-width: 620px;
+  margin-inline: 0;
+}
+
+.cinema-shell .cinema-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.cinema-shell .cinema-search > button {
+  min-width: 112px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 2px solid #789b39;
+  background: linear-gradient(
+    180deg, #344822, #23331a
+  );
+  color: #b4ef22;
+  font-weight: 700;
+}
+
+.cinema-shell .cinema-search > button:disabled {
+  opacity: 1;
+  color: #91a477;
+  border-color: #50663a;
+  background: #192413;
+}
+
+.cinema-shell .cinema-search > button:hover:not(:disabled) {
+  border-color: #b4ef22;
+  background: #40552e;
+}
+
+/* Responsive layout */
+
+@media (max-width: 1400px) {
+  .cinema-shell .cinema-account-name {
+    display: none;
+  }
+}
+
+@media (max-width: 1250px) {
+  .cinema-shell .cinema-page .cinema-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cinema-shell .cinema-topbar-navigation {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .cinema-shell .cinema-topbar-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .cinema-shell .cinema-topbar .cinema-hub-link {
+    min-height: 38px;
+    padding: 8px;
+    font-size: 10px;
+  }
+
+  .cinema-shell .cinema-hub-link span {
+    display: none;
+  }
+
+  .cinema-shell .cinema-hub-link svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .cinema-shell .cinema-topbar-actions {
+    gap: 6px;
+  }
+
+  .cinema-shell .cinema-card-ratings {
+    gap: 8px;
+  }
+
+  .cinema-shell .cinema-score-value {
+    font-size: 13px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-score-logo {
+    width: 25px;
+    height: 16px;
+  }
+
+  .cinema-shell .cinema-search > button {
+    min-width: 90px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  .cinema-shell .cinema-downloads span {
+    display: none;
+  }
+}

@@ -266,5 +266,30 @@ class BrowseTests(unittest.TestCase):
             self.browse.browse(page=501)
 
 
+
+    def test_hidden_gems_vote_range(self):
+        self.browse.browse(
+            mode="top_rated",
+            min_rating=75,
+            min_votes=200,
+            max_votes=1000,
+        )
+
+        params = self.client.get.call_args.kwargs
+
+        self.assertEqual(params["vote_count.gte"], 200)
+        self.assertEqual(params["vote_count.lte"], 1000)
+        self.assertEqual(params["vote_average.gte"], 7.5)
+
+    def test_invalid_maximum_votes(self):
+        with self.assertRaises(ValueError):
+            self.browse.browse(
+                mode="top_rated",
+                max_votes=50,
+            )
+
+        self.client.get.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

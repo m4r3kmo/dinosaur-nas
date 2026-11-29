@@ -10,6 +10,12 @@ type Details = MediaItem & {
   watch_url?: string;
   number_of_seasons?: number;
   number_of_episodes?: number;
+  seasons?: {
+    number: number;
+    name: string;
+    episodes: number;
+    air_date: string | null;
+  }[];
 };
 
 type Provider = "fastshare" | "webshare";
@@ -47,8 +53,8 @@ type SearchResponse = {
 };
 
 const SOURCE_NAMES: Record<Provider, string> = {
-  fastshare: "SOURCE 01",
-  webshare: "SOURCE 02",
+  fastshare: "FastShare",
+  webshare: "Webshare",
 };
 
 function FilePreview({
@@ -116,11 +122,9 @@ async function request<T>(
 export default function MovieDetail({
   item,
   onBack,
-  onDownloads,
 }: {
   item: MediaItem;
   onBack: () => void;
-  onDownloads: () => void;
 }) {
   const [detail, setDetail] =
     useState<Details | null>(null);
@@ -130,11 +134,22 @@ export default function MovieDetail({
 
   const [detailError, setDetailError] = useState("");
 
+  const [seasonFilter, setSeasonFilter] =
+    useState("");
+
+  const [episodeFilter, setEpisodeFilter] =
+    useState("");
+
   const [searchInput, setSearchInput] =
     useState(item.title);
 
   const [query, setQuery] =
     useState(item.title.trim());
+
+  const [fileSort, setFileSort] =
+    useState<"largest" | "smallest" | "default">(
+      "largest"
+    );
 
   const [source, setSource] =
     useState<"all" | Provider>("all");
@@ -373,11 +388,45 @@ export default function MovieDetail({
     }
   }
 
+  const seasons = (detail?.seasons ?? [])
+    .filter(season => season.number > 0)
+    .sort((a, b) => a.number - b.number);
+
+  const selectedSeason = seasons.find(
+    season => String(season.number) === seasonFilter
+  );
+
+  function searchEpisodes() {
+    if (!selectedSeason) return;
+
+    const seasonCode =
+      `S${String(selectedSeason.number).padStart(2, "0")}`;
+
+    const episodeCode = episodeFilter
+      ? `E${episodeFilter.padStart(2, "0")}`
+      : "";
+
+    search(`${item.title} ${seasonCode}${episodeCode}`);
+  }
+
   const media = detail ?? item;
 
-  const files = (result?.results ?? []).filter(
-    file => source === "all" || file.provider === source
-  );
+  const files = (result?.results ?? [])
+    .filter(
+      file => source === "all" ||
+        file.provider === source
+    )
+    .sort((a, b) => {
+      if (fileSort === "largest") {
+        return b.size - a.size;
+      }
+
+      if (fileSort === "smallest") {
+        return a.size - b.size;
+      }
+
+      return 0;
+    });
 
   const runtime = detail?.runtime;
 
@@ -389,9 +438,7 @@ export default function MovieDetail({
           ← BACK TO CATALOG
         </button>
 
-        <button onClick={onDownloads}>
-          ↓ DOWNLOADS
-        </button>
+
       </nav>
 
       <section className="cinema-detail-hero">
@@ -452,53 +499,26 @@ export default function MovieDetail({
         </div>
       </section>
 
-      <section className="cinema-detail-panel">
-        <h2>Where to watch</h2>
-        <small>Streaming subscriptions · Slovakia</small>
 
-        {!detail ? (
-          <p>Availability not yet confirmed.</p>
-        ) : detail.providers.length ? (
-          <div className="cinema-watch-platforms">
-            {detail.providers.map(platform => (
-              <div key={platform.id}>
-                {platform.logo && (
-                  <img src={platform.logo} alt="" />
-                )}
-                <span>{platform.name}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p>No supported subscription platforms found.</p>
-        )}
-
-        {detail?.watch_url?.startsWith(
-          "https://www.themoviedb.org/"
-        ) && (
-          <a
-            href={detail.watch_url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            View streaming availability ↗
-          </a>
-        )}
-      </section>
 
       {item.media_type === "tv" && (
-        <SeriesLibraryStatus
-          tmdbId={item.id}
-          title={item.title}
-          searchDisabled={loading || !!busy}
-          onEpisodeSearch={(season, episode) => {
-            const code =
-              `S${String(season).padStart(2, "0")}` +
-              `E${String(episode).padStart(2, "0")}`;
+        <details className="cinema-filters cinema-library-status">
+          <summary>
+            <span>JELLYFIN LIBRARY STATUS</span>
+          </summary>
+            <SeriesLibraryStatus
+              tmdbId={item.id}
+              title={item.title}
+              searchDisabled={loading || !!busy}
+              onEpisodeSearch={(season, episode) => {
+                const code =
+                  `S${String(season).padStart(2, "0")}` +
+                  `E${String(episode).padStart(2, "0")}`;
 
-            search(`${item.title} ${code}`);
-          }}
-        />
+                search(`${item.title} ${code}`);
+              }}
+            />
+        </details>
       )}
 
       <section className="cinema-detail-panel">
@@ -507,6 +527,87 @@ export default function MovieDetail({
           <h2>Available media</h2>
           <span>{loading ? "SEARCHING..." : `${files.length} RESULTS`}</span>
         </div>
+
+        {item.media_type === "tv" && (
+          <div className="cinema-episode-selector">
+
+            <h3>Find episodes</h3>
+
+            <div className="cinema-episode-controls">
+
+              <label>
+                Season
+
+                <select
+                  value={seasonFilter}
+                  disabled={!seasons.length || !!busy}
+                  onChange={event => {
+                    setSeasonFilter(event.target.value);
+                    setEpisodeFilter("");
+                  }}
+                >
+                  <option value="">Select season</option>
+
+                  {seasons.map(season => (
+                    <option
+                      key={season.number}
+                      value={season.number}
+                    >
+                      Season {String(season.number)
+                        .padStart(2, "0")}
+                      {" · "}{season.episodes} episodes
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Episode
+
+                <select
+                  value={episodeFilter}
+                  disabled={!selectedSeason || !!busy}
+                  onChange={event =>
+                    setEpisodeFilter(event.target.value)
+                  }
+                >
+                  <option value="">All episodes</option>
+
+                  {Array.from(
+                    {
+                      length: Math.min(
+                        999,
+                        selectedSeason?.episodes ?? 0
+                      ),
+                    },
+                    (_, index) => index + 1
+                  ).map(number => (
+                    <option key={number} value={number}>
+                      Episode {String(number).padStart(2, "0")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button
+                type="button"
+                className="cinema-primary"
+                disabled={!selectedSeason || loading || !!busy}
+                onClick={searchEpisodes}
+              >
+                SEARCH EPISODES
+              </button>
+
+            </div>
+
+            {!seasons.length && (
+              <small>
+                Season information is not available yet.
+              </small>
+            )}
+
+          </div>
+        )}
 
         <form
           className="cinema-search"
@@ -532,6 +633,7 @@ export default function MovieDetail({
           </button>
         </form>
 
+        <div className="cinema-file-toolbar">
         <nav className="cinema-categories">
           {(["all", "fastshare", "webshare"] as const)
             .map(value => (
@@ -546,6 +648,30 @@ export default function MovieDetail({
               </button>
             ))}
         </nav>
+
+          <label className="cinema-file-sort">
+            <span>Sort by</span>
+
+            <select
+              aria-label="Sort files by size"
+              value={fileSort}
+              onChange={event => setFileSort(
+                event.target.value as
+                  "largest" | "smallest" | "default"
+              )}
+            >
+              <option value="largest">
+                Largest first
+              </option>
+              <option value="smallest">
+                Smallest first
+              </option>
+              <option value="default">
+                Default order
+              </option>
+            </select>
+          </label>
+        </div>
 
         {result && Object.entries(result.sources)
           .some(([, status]) => status.status !== "ok") && (

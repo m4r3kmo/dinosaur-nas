@@ -8,7 +8,11 @@ interface UserIdentity {
   role: string;
 }
 
-export default function IdentityPanel() {
+export default function IdentityPanel({
+  compact = false,
+}: {
+  compact?: boolean;
+} = {}) {
   const [identity, setIdentity] = useState<UserIdentity | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -35,6 +39,55 @@ export default function IdentityPanel() {
 
     return () => controller.abort();
   }, []);
+
+  if (compact) {
+    return (
+      <details className="cinema-account">
+        <summary aria-label="Account menu">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="9" r="3" />
+            <path d="M5.5 19c0-4 3-6 6.5-6s6.5 2 6.5 6" />
+          </svg>
+
+          <span className="cinema-account-name">
+            {identity?.display_name ?? "Account"}
+          </span>
+
+          <span aria-hidden="true">⌄</span>
+        </summary>
+
+        <div className="cinema-account-menu">
+          <strong>
+            {identity?.display_name ??
+              (failed ? "Identity unavailable" : "Identifying...")}
+          </strong>
+
+          {identity && (
+            <>
+              <small>
+                {identity.username} · {identity.role}
+              </small>
+
+              <small className="cinema-account-status">
+                ● SSO authenticated
+              </small>
+            </>
+          )}
+
+          <form method="POST" action="/logout">
+            <button type="submit">↪ Sign out</button>
+          </form>
+        </div>
+      </details>
+    );
+  }
 
   return (
     <section className="identity-panel">
