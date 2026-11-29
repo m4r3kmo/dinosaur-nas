@@ -35,7 +35,7 @@ template-monitoring:
 		-f "$(MONITORING_VALUES)"
 
 deploy-monitoring: storage-monitoring
-	kubectl -n "$(MONITORING_NAMESPACE)" get secret grafana-admin
+	kubectl -n "$(MONITORING_NAMESPACE)" get secret grafana-admin grafana-oidc
 	helm upgrade --install "$(MONITORING_RELEASE)" \
 		"$(MONITORING_CHART)" \
 		--version "$(KUBE_PROMETHEUS_STACK_VERSION)" \

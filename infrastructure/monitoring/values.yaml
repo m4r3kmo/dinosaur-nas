@@ -199,7 +199,63 @@ grafana:
       cpu: "1"
       memory: 1Gi
 
+  envValueFrom:
+    GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+      secretKeyRef:
+        name: grafana-oidc
+        key: client-secret
+
   grafana.ini:
+    server:
+      root_url: https://grafana.dinolab.space
+
+    security:
+      cookie_secure: true
+      cookie_samesite: lax
+
+    auth:
+      disable_login_form: false
+
+    auth.basic:
+      enabled: true
+
+    auth.generic_oauth:
+      enabled: true
+      name: DinoLab Identity
+      icon: signin
+      allow_sign_up: true
+      auto_login: true
+
+      client_id: grafana
+      scopes: openid profile email groups
+
+      auth_url: https://auth.dinolab.space/api/oidc/authorization
+      token_url: https://auth.dinolab.space/api/oidc/token
+      api_url: https://auth.dinolab.space/api/oidc/userinfo
+
+      login_attribute_path: preferred_username
+      name_attribute_path: name
+      email_attribute_path: email
+      groups_attribute_path: groups
+
+      auth_style: InHeader
+      use_pkce: true
+      use_refresh_token: false
+
+      validate_id_token: true
+      jwk_set_url: https://auth.dinolab.space/jwks.json
+      tls_skip_verify_insecure: false
+
+      allowed_groups: dinolab-admins,dinolab-monitoring
+
+      role_attribute_path: >-
+        contains(groups[*], 'dinolab-admins') && 'Admin' ||
+        contains(groups[*], 'dinolab-monitoring') && 'Viewer'
+
+      role_attribute_strict: true
+      allow_assign_grafana_admin: false
+      skip_org_role_sync: false
+
     users:
       allow_sign_up: false
 
