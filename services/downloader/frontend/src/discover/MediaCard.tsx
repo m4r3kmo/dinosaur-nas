@@ -15,7 +15,14 @@ export default function MediaCard({
   const { cardRef, result: csfd } =
     useCsfdRating(item.media_type, item.id);
 
-  const csfdRating = csfd?.csfd_rating ?? null;
+  const rawCsfdRating = csfd?.csfd_rating;
+
+  const csfdRating =
+    typeof rawCsfdRating === "number" &&
+    rawCsfdRating > 0 &&
+    rawCsfdRating <= 100
+      ? rawCsfdRating
+      : null;
 
   const ratingClass =
     rating == null ? "unknown" :

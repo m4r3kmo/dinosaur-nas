@@ -144,8 +144,13 @@ def _normalize(data, tmdb_id, imdb_id, media_type):
     if not re.fullmatch(r"(100|[0-9]{1,2})%", raw_rating):
         return _empty("not_rated")
 
+    rating = int(raw_rating[:-1])
+
+    if rating == 0:
+        return _empty("not_rated")
+
     return {
-        "csfd_rating": int(raw_rating[:-1]),
+        "csfd_rating": rating,
         "csfd_id": row.get("csfd_id"),
         "csfd_url": row.get("csfd_url"),
         "status": "ok",
@@ -190,7 +195,14 @@ def get_rating(
 
         if cached:
             _inc(db, "cache_hits")
-            return json.loads(cached["payload"])
+            result = json.loads(cached["payload"])
+
+            # CZDB does not consider zero a verified rating.
+            # Handle legacy cache records without another API call.
+            if result.get("csfd_rating") == 0:
+                return _empty("not_rated")
+
+            return result
 
         _inc(db, "cache_misses")
 
