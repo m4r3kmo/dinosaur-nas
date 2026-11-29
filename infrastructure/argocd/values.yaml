@@ -1,10 +1,40 @@
 fullnameOverride: argocd
 
 global:
-  domain: argocd.dinosaur.lan
+  domain: argocd.dinolab.space
 
 configs:
+  rbac:
+    create: true
+    policy.default: "role:authenticated"
+    policy.matchMode: glob
+    scopes: '[groups]'
+    policy.csv: |
+      g, dinolab-admins, role:admin
+      g, dinolab-monitoring, role:readonly
+
   cm:
+    url: https://argocd.dinolab.space
+    oidc.tls.insecure.skip.verify: "false"
+
+    oidc.config: |
+      name: DinoLab Identity
+      issuer: https://auth.dinolab.space
+      clientID: argocd
+      clientSecret: $argocd-oidc:client-secret
+
+      requestedScopes:
+        - openid
+        - profile
+        - email
+        - groups
+
+      requestedIDTokenClaims:
+        groups:
+          essential: true
+
+      enablePKCEAuthentication: false
+
     create: true
     admin.enabled: true
     users.anonymous.enabled: false

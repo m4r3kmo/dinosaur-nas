@@ -25,6 +25,7 @@ template-argocd:
 		-f $(ARGOCD_DIR)/values.yaml
 
 deploy-argocd:
+	kubectl -n $(ARGOCD_NAMESPACE) get secret argocd-oidc
 	helm upgrade --install $(ARGOCD_RELEASE) argo/argo-cd \
 		--namespace $(ARGOCD_NAMESPACE) \
 		--create-namespace \
