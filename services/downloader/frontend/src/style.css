@@ -1851,3 +1851,92 @@ header.dinosaur-header {
     padding: 8px;
   }
 }
+
+
+/* DINOCINEMA multi-provider file search */
+
+#file-search .nas-source-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 10px;
+}
+
+#file-search .nas-source-toolbar button {
+  padding: 10px 14px;
+  border: 1px solid #405332;
+  border-radius: 6px;
+  background: #192218;
+  color: #e0e8dc;
+}
+
+#file-search .nas-source-toolbar button.selected {
+  border-color: #789b39;
+  background: #293b1c;
+  color: #b4ef22;
+}
+
+#file-search .nas-provider {
+  font-weight: 650;
+}
+
+#file-search .nas-provider.fastshare {
+  color: #b4ef22;
+}
+
+#file-search .nas-provider.webshare {
+  color: #65d5bc;
+}
+
+#file-search .nas-source-warning {
+  color: #e1bc72;
+  font-size: 13px;
+}
+
+#file-search .nas-result-count {
+  color: #8a9984;
+  font-size: 12px;
+}
+
+#download-result-start {
+  scroll-margin-top: 20px;
+}
+
+#file-search .nas-file-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+  color: #8a9984;
+  font: 12px system-ui, sans-serif;
+}
+
+#file-search .nas-file-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#file-search .nas-file-pagination button,
+#file-search .nas-file-pagination select {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #405332;
+  border-radius: 5px;
+  background: #192218;
+  color: #b4ef22;
+  font: 600 12px system-ui, sans-serif;
+}
+
+#file-search .nas-file-pagination button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  #file-search .nas-file-pagination {
+    justify-content: center;
+  }
+}

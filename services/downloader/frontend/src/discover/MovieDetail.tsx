@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { detectQuality } from "../fileQuality";
+import RatingLogos from "./RatingLogos";
+import { useEffect, useRef, useState } from "react";
 import { authFetch } from "../authFetch";
 import { safeThumbnail } from "../safeThumbnail";
 import SeriesLibraryStatus from "./SeriesLibraryStatus";
@@ -52,6 +54,8 @@ type SearchResponse = {
   }>;
 };
 
+const FILE_PAGE_SIZE = 8;
+
 const SOURCE_NAMES: Record<Provider, string> = {
   fastshare: "FastShare",
   webshare: "Webshare",
@@ -91,6 +95,28 @@ function FilePreview({
       </small>
     </div>
   );
+}
+
+function initialSearchQuery(item: MediaItem): string {
+  const title = item.title.trim();
+  const year = String(item.year ?? "");
+
+  if (
+    item.media_type !== "movie" ||
+    !/^[0-9]{4}$/.test(year)
+  ) {
+    return title;
+  }
+
+  const alreadyIncluded = new RegExp(
+    `(?:^|\\D)${year}(?:\\D|$)`
+  ).test(title);
+
+  if (alreadyIncluded) return title;
+
+  const query = `${title} ${year}`;
+
+  return query.length <= 200 ? query : title;
 }
 
 function formatSize(bytes: number) {
@@ -141,10 +167,13 @@ export default function MovieDetail({
     useState("");
 
   const [searchInput, setSearchInput] =
-    useState(item.title);
+    useState(() => initialSearchQuery(item));
 
   const [query, setQuery] =
-    useState(item.title.trim());
+    useState(() => initialSearchQuery(item));
+
+  const [filePage, setFilePage] = useState(1);
+  const fileToolbarRef = useRef<HTMLDivElement>(null);
 
   const [fileSort, setFileSort] =
     useState<"largest" | "smallest" | "default">(
@@ -271,6 +300,7 @@ export default function MovieDetail({
     setSearchInput(value);
     setQuery(value);
     setSource("all");
+    setFilePage(1);
     setResult(null);
     setLoading(true);
     setRevision(previous => previous + 1);
@@ -396,17 +426,24 @@ export default function MovieDetail({
     season => String(season.number) === seasonFilter
   );
 
-  function searchEpisodes() {
-    if (!selectedSeason) return;
+  function updateEpisodeQuery(
+    season: string,
+    episode: string
+  ) {
+    setSeasonFilter(season);
+    setEpisodeFilter(episode);
 
-    const seasonCode =
-      `S${String(selectedSeason.number).padStart(2, "0")}`;
-
-    const episodeCode = episodeFilter
-      ? `E${episodeFilter.padStart(2, "0")}`
+    const seasonCode = season
+      ? `S${season.padStart(2, "0")}`
       : "";
 
-    search(`${item.title} ${seasonCode}${episodeCode}`);
+    const episodeCode = season && episode
+      ? `E${episode.padStart(2, "0")}`
+      : "";
+
+    setSearchInput(
+      `${item.title} ${seasonCode}${episodeCode}`.trim()
+    );
   }
 
   const media = detail ?? item;
@@ -427,6 +464,91 @@ export default function MovieDetail({
 
       return 0;
     });
+
+  const pageCount = Math.max(
+    1,
+    Math.ceil(files.length / FILE_PAGE_SIZE)
+  );
+
+  const currentPage = Math.min(filePage, pageCount);
+
+  const pageStart = (currentPage - 1) * FILE_PAGE_SIZE;
+
+  const paginatedFiles = files.slice(
+    pageStart,
+    pageStart + FILE_PAGE_SIZE
+  );
+
+  function changeFilePage(next: number, scroll = false) {
+    setFilePage(Math.max(1, Math.min(next, pageCount)));
+    setSelection(null);
+    setSelectionError("");
+
+    if (scroll) {
+      fileToolbarRef.current?.scrollIntoView({
+        behavior: "auto",
+        block: "start",
+      });
+    }
+  }
+
+  function renderPagination(position: "top" | "bottom") {
+    if (pageCount <= 1) return null;
+
+    return (
+      <nav
+        className={`cinema-file-pagination ${position}`}
+        aria-label={`File results pagination ${position}`}
+      >
+        <span className="cinema-file-page-info">
+          Showing {pageStart + 1}–{
+            Math.min(pageStart + FILE_PAGE_SIZE, files.length)
+          } of {files.length} results
+        </span>
+
+        <div className="cinema-file-page-controls">
+          <button
+            type="button"
+            disabled={currentPage === 1 || !!busy}
+            onClick={() => changeFilePage(
+              currentPage - 1, position === "bottom"
+            )}
+          >
+            ← Previous
+          </button>
+
+          <select
+            aria-label="Result page"
+            value={currentPage}
+            disabled={!!busy}
+            onChange={event => changeFilePage(
+              Number(event.target.value),
+              position === "bottom"
+            )}
+          >
+            {Array.from(
+              { length: pageCount },
+              (_, index) => index + 1
+            ).map(number => (
+              <option key={number} value={number}>
+                {number} / {pageCount}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            disabled={currentPage === pageCount || !!busy}
+            onClick={() => changeFilePage(
+              currentPage + 1, position === "bottom"
+            )}
+          >
+            Next →
+          </button>
+        </div>
+      </nav>
+    );
+  }
 
   const runtime = detail?.runtime;
 
@@ -478,15 +600,10 @@ export default function MovieDetail({
             </p>
 
             <div className="cinema-detail-ratings">
-              <span>
-                TMDB {media.tmdb_rating == null
-                  ? "—"
-                  : `${Math.round(media.tmdb_rating)}%`}
-              </span>
-
-              <span>
-                ČSFD {csfd == null ? "—" : `${csfd}%`}
-              </span>
+              <RatingLogos
+                tmdb={media.tmdb_rating}
+                csfd={csfd ?? media.csfd_rating}
+              />
             </div>
 
             <p>{media.overview}</p>
@@ -542,8 +659,9 @@ export default function MovieDetail({
                   value={seasonFilter}
                   disabled={!seasons.length || !!busy}
                   onChange={event => {
-                    setSeasonFilter(event.target.value);
-                    setEpisodeFilter("");
+                    updateEpisodeQuery(
+                      event.target.value, ""
+                    );
                   }}
                 >
                   <option value="">Select season</option>
@@ -568,7 +686,10 @@ export default function MovieDetail({
                   value={episodeFilter}
                   disabled={!selectedSeason || !!busy}
                   onChange={event =>
-                    setEpisodeFilter(event.target.value)
+                    updateEpisodeQuery(
+                      seasonFilter,
+                      event.target.value
+                    )
                   }
                 >
                   <option value="">All episodes</option>
@@ -589,14 +710,7 @@ export default function MovieDetail({
                 </select>
               </label>
 
-              <button
-                type="button"
-                className="cinema-primary"
-                disabled={!selectedSeason || loading || !!busy}
-                onClick={searchEpisodes}
-              >
-                SEARCH EPISODES
-              </button>
+
 
             </div>
 
@@ -629,18 +743,34 @@ export default function MovieDetail({
             type="submit"
             disabled={loading || !!busy}
           >
-            SEARCH
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+              width="16"
+              height="16"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m16 16 5 5" />
+            </svg>
+            <span>SEARCH</span>
           </button>
         </form>
 
-        <div className="cinema-file-toolbar">
+        <div className="cinema-file-toolbar" ref={fileToolbarRef}>
         <nav className="cinema-categories">
           {(["all", "fastshare", "webshare"] as const)
             .map(value => (
               <button
                 key={value}
                 className={source === value ? "active" : ""}
-                onClick={() => setSource(value)}
+                onClick={() => {
+                  setSource(value);
+                  setFilePage(1);
+                }}
               >
                 {value === "all"
                   ? "ALL SOURCES"
@@ -655,10 +785,13 @@ export default function MovieDetail({
             <select
               aria-label="Sort files by size"
               value={fileSort}
-              onChange={event => setFileSort(
-                event.target.value as
-                  "largest" | "smallest" | "default"
-              )}
+              onChange={event => {
+                setFileSort(
+                  event.target.value as
+                    "largest" | "smallest" | "default"
+                );
+                setFilePage(1);
+              }}
             >
               <option value="largest">
                 Largest first
@@ -693,9 +826,12 @@ export default function MovieDetail({
           <p>No matching files found.</p>
         )}
 
+        {renderPagination("top")}
+
         <div className="cinema-file-results">
-          {files.map(file => {
+          {paginatedFiles.map(file => {
             const key = `${file.provider}:${file.id}`;
+            const quality = detectQuality(file);
             const selected = selection?.key === key
               ? selection : null;
 
@@ -714,7 +850,11 @@ export default function MovieDetail({
                   <div className="cinema-file-meta">
                     <span>{SOURCE_NAMES[file.provider]}</span>
                     <span>{formatSize(file.size)}</span>
-                    <span>{file.resolution || "Unknown quality"}</span>
+                    {quality && (
+                      <span className="cinema-file-quality">
+                        {quality}
+                      </span>
+                    )}
                     {file.duration && (
                       <span>{file.duration}</span>
                     )}
@@ -862,6 +1002,8 @@ export default function MovieDetail({
             );
           })}
         </div>
+
+        {renderPagination("bottom")}
       </section>
 
     </section>

@@ -353,14 +353,7 @@ export default function DiscoverPage({
           NEW RELEASES
         </button>
 
-        <button
-          type="button"
-          className={mode === "streaming" ? "active" : ""}
-          aria-pressed={mode === "streaming"}
-          onClick={() => setMode("streaming")}
-        >
-          NEW ON STREAMING
-        </button>
+
       </div>
 
       <div className="discover-filters">
