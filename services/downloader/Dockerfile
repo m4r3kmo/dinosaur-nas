@@ -42,6 +42,7 @@ WORKDIR /app/backend
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates \
+        openssl \
         tzdata \
     && rm -rf /var/lib/apt/lists/*
 
@@ -58,6 +59,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/main.py ./
 COPY backend/auth.py ./
 COPY backend/discover/ ./discover/
+COPY backend/providers/ ./providers/
 COPY backend/system_metrics.py ./
 COPY backend/fastshare.py ./
 COPY backend/download.py ./

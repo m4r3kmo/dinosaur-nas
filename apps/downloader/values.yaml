@@ -4,7 +4,7 @@ downloadWorkers: 3
 
 image:
   repository: localhost/dinosaur-downloader
-  tag: "0.7.1"
+  tag: "0.8.0"
   pullPolicy: Never
 
 credentials:
@@ -99,3 +99,7 @@ oidc:
 
 metricsAuth:
   existingSecret: dinosaur-downloader-metrics-auth
+
+webshare:
+  enabled: true
+  existingSecret: dinosaur-downloader-webshare

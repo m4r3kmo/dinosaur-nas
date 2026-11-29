@@ -21,6 +21,8 @@ from pydantic import BaseModel, Field
 from system_metrics import get_system_metrics
 from discover.router import router as discover_router
 from fastshare import FastShareClient
+from providers.search import search_all
+from providers.webshare import WebShareProvider
 from media_import import build_destination
 from storage_config import storage_mounted
 
@@ -156,6 +158,11 @@ class ImportRequest(BaseModel):
 
 class DownloadRequest(ImportRequest):
 
+    provider: Literal[
+        "fastshare", "webshare"
+    ] = "fastshare"
+
+
     query: str = Field(
         min_length=2,
         max_length=200,
@@ -243,6 +250,36 @@ def search(
 
 
 # ==========================================
+# Unified provider search
+# ==========================================
+
+@app.get("/api/search/providers")
+def search_providers(
+    query: str = Query(
+        min_length=2,
+        max_length=200,
+    ),
+    limit: int = Query(
+        default=50,
+        ge=1,
+        le=100,
+    ),
+):
+    result = search_all(query, limit=limit)
+
+    if not any(
+        source["status"] == "ok"
+        for source in result["sources"].values()
+    ):
+        raise HTTPException(
+            status_code=502,
+            detail="All remote search services unavailable",
+        )
+
+    return result
+
+
+# ==========================================
 # Download queue
 # ==========================================
 
@@ -256,26 +293,67 @@ def create_download(request: DownloadRequest):
         )
 
     try:
-        client = FastShareClient()
 
-        results = client.search(
-            request.query,
-            pagination=100,
-        )
+        if request.provider == "fastshare":
+
+            client = FastShareClient()
+
+            results = client.search(
+                request.query,
+                pagination=100,
+            )
+
+            item = next(
+                (
+                    entry for entry in results
+                    if str(entry.get("id")) == request.file_id
+                ),
+                None,
+            )
+
+        else:
+
+            if not (
+                os.getenv("WEBSHARE_USERNAME")
+                and os.getenv("WEBSHARE_PASSWORD")
+            ):
+                raise HTTPException(
+                    status_code=503,
+                    detail="Webshare credentials missing",
+                )
+
+            results = WebShareProvider().search(
+                request.query,
+                limit=100,
+            )
+
+            match = next(
+                (
+                    entry for entry in results
+                    if entry.id == request.file_id
+                    and not entry.password_protected
+                ),
+                None,
+            )
+
+            item = None
+
+            if match:
+                item = {
+                    "provider": "webshare",
+                    "id": match.id,
+                    "filename": match.filename,
+                    "data": {"value": match.size},
+                }
+
+    except HTTPException:
+        raise
 
     except Exception:
         raise HTTPException(
             status_code=502,
             detail="Remote search service unavailable",
         )
-
-    item = next(
-        (
-            entry for entry in results
-            if str(entry.get("id")) == request.file_id
-        ),
-        None,
-    )
 
     if not item:
         raise HTTPException(

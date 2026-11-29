@@ -8,7 +8,7 @@ import urllib.request
 from pathlib import Path
 from getpass import getpass
 
-from fastshare import FastShareClient
+from fastshare import FastShareClient, NoRedirect
 
 
 DOWNLOAD_DIR = Path("/mnt/storage/media/downloads")
@@ -22,7 +22,7 @@ def download_file(client, item, destination):
 
     filename = item["filename"]
     expected_size = int(item["data"]["value"])
-    url = item["download_url"]
+    provider = item.get("provider", "fastshare")
 
     if (
         filename in ("", ".", "..")
@@ -32,23 +32,29 @@ def download_file(client, item, destination):
     ):
         raise RuntimeError("Invalid filename")
 
-    parsed = urllib.parse.urlsplit(url)
+    if provider == "fastshare":
+        url = item["download_url"]
 
-    if (
-        parsed.scheme != "https"
-        or not re.fullmatch(
-            r"(?:data[0-9]*|s[0-9]+)\.fastshare\.cloud",
-            parsed.hostname or "",
-        )
-        or parsed.username
-        or parsed.password
-        or parsed.port not in (None, 443)
-        or parsed.path != "/download.php"
-    ):
-        raise RuntimeError("Unexpected download URL")
+        parsed = urllib.parse.urlsplit(url)
 
-    if any(c in client.token for c in ';\r\n \t,"\\'):
-        raise RuntimeError("Invalid authentication token")
+        if (
+            parsed.scheme != "https"
+            or not re.fullmatch(
+                r"(?:data[0-9]*|s[0-9]+)\.fastshare\.cloud",
+                parsed.hostname or "",
+            )
+            or parsed.username
+            or parsed.password
+            or parsed.port not in (None, 443)
+            or parsed.path != "/download.php"
+        ):
+            raise RuntimeError("Unexpected download URL")
+
+        if any(c in client.token for c in ';\r\n \t,"\\'):
+            raise RuntimeError("Invalid authentication token")
+
+    elif provider != "webshare":
+        raise RuntimeError("Unsupported provider")
 
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
@@ -62,13 +68,32 @@ def download_file(client, item, destination):
     if shutil.disk_usage(destination).free < expected_size:
         raise RuntimeError("Not enough free disk space")
 
-    request = urllib.request.Request(
-        url,
-        headers={
-            "Cookie": f"FASTSHARE={client.token}",
-            "Accept-Encoding": "identity",
-        },
-    )
+    if provider == "fastshare":
+
+        request = urllib.request.Request(
+            url,
+            headers={
+                "Cookie": f"FASTSHARE={client.token}",
+                "Accept-Encoding": "identity",
+            },
+        )
+
+        opener = client.opener
+
+    else:
+
+        url = client.file_link(item["id"])
+
+        request = urllib.request.Request(
+            url,
+            headers={
+                "Accept-Encoding": "identity",
+            },
+        )
+
+        opener = urllib.request.build_opener(
+            NoRedirect()
+        )
 
     downloaded = 0
     started = time.monotonic()
@@ -77,7 +102,7 @@ def download_file(client, item, destination):
     print(f"Downloading: {filename}")
     print(f"Size: {expected_size / 1024**3:.2f} GiB")
 
-    with client.opener.open(request, timeout=60) as response:
+    with opener.open(request, timeout=60) as response:
 
         if response.status != 200:
             raise RuntimeError("Unexpected HTTP status")

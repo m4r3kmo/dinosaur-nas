@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from .catalog import DiscoverCatalog, PLATFORMS, DEFAULT_PAGES, MAX_PAGES
 from .tmdb import TMDBError
+from .browse import BrowseCatalog
 from .genres import GENRES, genre_options
 
 
@@ -35,6 +36,66 @@ def get_providers():
 @router.get("/genres")
 def get_genres():
     return {"genres": genre_options()}
+
+
+@router.get("/browse")
+def browse_catalog(
+    media_type: Literal["movie", "tv"] = "movie",
+    mode: Literal[
+        "trending", "popular", "top_rated",
+        "newest", "oldest", "search"
+    ] = "popular",
+    scope: Literal[
+        "global", "streaming"
+    ] = "global",
+    provider_id: int = Query(default=0, ge=0),
+    page: int = Query(default=1, ge=1, le=500),
+    min_rating: int = Query(default=0, ge=0, le=100),
+    min_votes: int = Query(default=0, ge=0, le=10000),
+    max_votes: int = Query(default=0, ge=0, le=100000),
+    genres: str = Query(default="", max_length=300),
+    query: str = Query(default="", max_length=200),
+    year_from: int = Query(default=0, ge=0, le=2100),
+    year_to: int = Query(default=0, ge=0, le=2100),
+    original_language: str = Query(
+        default="", max_length=2
+    ),
+):
+
+    selected_genres = tuple(dict.fromkeys(
+        key.strip()
+        for key in genres.split(",")
+        if key.strip()
+    ))
+
+    try:
+        return BrowseCatalog().browse(
+            media_type=media_type,
+            mode=mode,
+            scope=scope,
+            provider_id=provider_id,
+            page=page,
+            min_rating=min_rating,
+            min_votes=min_votes,
+            max_votes=max_votes,
+            genres=selected_genres,
+            query=query,
+            year_from=year_from,
+            year_to=year_to,
+            original_language=original_language,
+        )
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from None
+
+    except TMDBError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from None
 
 
 @router.get("/releases")

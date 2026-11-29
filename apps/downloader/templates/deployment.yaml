@@ -96,6 +96,22 @@ spec:
                   optional: true
             {{- end }}
 
+            {{- if .Values.webshare.enabled }}
+            - name: WEBSHARE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.webshare.existingSecret | quote }}
+                  key: username
+                  optional: true
+
+            - name: WEBSHARE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.webshare.existingSecret | quote }}
+                  key: password
+                  optional: true
+            {{- end }}
+
             - name: DOWNLOAD_WORKERS
               value: {{ .Values.downloadWorkers | quote }}
 
