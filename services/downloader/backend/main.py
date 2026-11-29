@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from system_metrics import get_system_metrics
 from discover.router import router as discover_router
 from fastshare import FastShareClient
+from providers.search import search_all
 from media_import import build_destination
 from storage_config import storage_mounted
 
@@ -240,6 +241,36 @@ def search(
             status_code=502,
             detail="Remote search service unavailable",
         )
+
+
+# ==========================================
+# Unified provider search
+# ==========================================
+
+@app.get("/api/search/providers")
+def search_providers(
+    query: str = Query(
+        min_length=2,
+        max_length=200,
+    ),
+    limit: int = Query(
+        default=50,
+        ge=1,
+        le=100,
+    ),
+):
+    result = search_all(query, limit=limit)
+
+    if not any(
+        source["status"] == "ok"
+        for source in result["sources"].values()
+    ):
+        raise HTTPException(
+            status_code=502,
+            detail="All remote search services unavailable",
+        )
+
+    return result
 
 
 # ==========================================
