@@ -3,4 +3,4 @@ name: dinosaur-downloader
 description: Dinosaur NAS Download Manager
 type: application
 version: 0.2.0
-appVersion: "0.7.0"
+appVersion: "0.7.1"
