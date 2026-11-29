@@ -8,3 +8,29 @@ spec:
     secret: monitoring-web-auth
     realm: Dinosaur Monitoring
     removeHeader: true
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: monitoring-sso
+  namespace: monitoring
+spec:
+  forwardAuth:
+    address: https://auth.dinolab.space/api/authz/forward-auth
+    trustForwardHeader: true
+    maxResponseBodySize: 65536
+    tls:
+      insecureSkipVerify: false
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: monitoring-dinolab-redirect
+  namespace: monitoring
+spec:
+  redirectRegex:
+    regex: '^https?://(prometheus|alertmanager)\.dinosaur\.lan(:[0-9]+)?(.*)$'
+    replacement: 'https://${1}.dinolab.space${3}'
+    permanent: false

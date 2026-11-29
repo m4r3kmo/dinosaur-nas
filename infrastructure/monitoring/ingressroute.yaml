@@ -39,10 +39,10 @@ spec:
     - kind: Rule
       match: Host(`prometheus.dinosaur.lan`)
       middlewares:
-        - name: monitoring-auth
+        - name: monitoring-dinolab-redirect
       services:
-        - name: dinosaur-monitoring-prometheus
-          port: 9090
+        - name: noop@internal
+          kind: TraefikService
 
   tls:
     secretName: dinosaur-monitoring-tls
@@ -65,10 +65,10 @@ spec:
     - kind: Rule
       match: Host(`alertmanager.dinosaur.lan`)
       middlewares:
-        - name: monitoring-auth
+        - name: monitoring-dinolab-redirect
       services:
-        - name: dinosaur-monitoring-alertmanager
-          port: 9093
+        - name: noop@internal
+          kind: TraefikService
 
   tls:
     secretName: dinosaur-monitoring-tls
@@ -115,7 +115,7 @@ spec:
     - kind: Rule
       match: Host(`prometheus.dinolab.space`)
       middlewares:
-        - name: monitoring-auth
+        - name: monitoring-sso
       services:
         - name: dinosaur-monitoring-prometheus
           port: 9090
@@ -141,7 +141,7 @@ spec:
     - kind: Rule
       match: Host(`alertmanager.dinolab.space`)
       middlewares:
-        - name: monitoring-auth
+        - name: monitoring-sso
       services:
         - name: dinosaur-monitoring-alertmanager
           port: 9093
