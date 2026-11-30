@@ -1,3 +1,4 @@
+import FileTechnicalMetadata from "./FileTechnicalMetadata";
 import { detectQuality } from "../fileQuality";
 import RatingLogos from "./RatingLogos";
 import { useEffect, useRef, useState } from "react";
@@ -881,14 +882,13 @@ export default function MovieDetail({
                   <div className="cinema-file-meta">
                     <span>{SOURCE_NAMES[file.provider]}</span>
                     <span>{formatSize(file.size)}</span>
-                    {quality && (
-                      <span className="cinema-file-quality">
-                        {quality}
-                      </span>
-                    )}
-                    {file.duration && (
-                      <span>{file.duration}</span>
-                    )}
+                    <FileTechnicalMetadata
+                      provider={file.provider}
+                      fileId={file.id}
+                      locked={file.password_protected}
+                      quality={quality}
+                      duration={file.duration}
+                    />
                   </div>
 
                   {messages[key] && (
@@ -1047,7 +1047,9 @@ export default function MovieDetail({
                       >
                         {busy === key
                           ? "ADDING..."
-                          : "ADD TO QUEUE"}
+                          : (selected.library === "downloads"
+                          ? "DOWNLOAD ONLY"
+                          : "DOWNLOAD & IMPORT")}
                       </button>
                     </div>
                   </form>

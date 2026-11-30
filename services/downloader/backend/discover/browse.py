@@ -285,12 +285,15 @@ class BrowseCatalog:
         cached_ratings = get_cached_ratings(
             media_type,
             [item.get("id") for item in items],
+            include_identity=True,
         )
 
         for item in items:
-            item["csfd_rating"] = cached_ratings.get(
-                item.get("id")
-            )
+            cached = cached_ratings.get(item.get("id"), {})
+
+            item["csfd_rating"] = cached.get("csfd_rating")
+            item["csfd_id"] = cached.get("csfd_id")
+            item["csfd_url"] = cached.get("csfd_url")
 
         return self.response(
             mode,

@@ -1,5 +1,6 @@
 import os
 import sqlite3
+from contextlib import closing
 import tempfile
 import time
 import unittest
@@ -33,7 +34,7 @@ class PermanentCsfdTests(unittest.TestCase):
 
         self.get_rating()
 
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             db.execute(
                 "UPDATE ratings SET fetched_at = ?",
                 (int(time.time()) - 400 * 86400,),
@@ -113,7 +114,7 @@ class PermanentCsfdTests(unittest.TestCase):
     def test_daily_limit_preserves_old_rating(self):
         now = int(time.time())
 
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             db.executemany(
                 """
                 INSERT INTO requests

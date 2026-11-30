@@ -165,6 +165,84 @@ class WebShareProvider:
 
         return link
 
+    def file_info(self, ident):
+
+        if not re.fullmatch(r"[a-zA-Z0-9]{1,64}", ident):
+            raise RuntimeError("Invalid Webshare file ID")
+
+        root = self.request("file_info", ident=ident)
+
+        def number(element, field):
+            try:
+                value = int(element.findtext(field) or "")
+                return value if value > 0 else None
+            except (TypeError, ValueError):
+                return None
+
+        def decimal(element, field):
+            try:
+                value = float(element.findtext(field) or "")
+                return value if 0 < value <= 1000 else None
+            except (TypeError, ValueError):
+                return None
+
+        if (
+            root.findtext("available") == "0"
+            or root.findtext("removed") == "1"
+            or root.findtext("password") == "1"
+        ):
+            return {}
+
+        width = number(root, "width")
+        height = number(root, "height")
+        length = number(root, "length")
+
+        video = []
+
+        for stream in root.findall("video/stream"):
+            video.append({
+                "codec": stream.findtext("format"),
+                "width": number(stream, "width"),
+                "height": number(stream, "height"),
+                "bitrate": number(stream, "bitrate"),
+                "fps": decimal(stream, "fps"),
+            })
+
+        audio = []
+
+        for stream in root.findall("audio/stream"):
+            audio.append({
+                "codec": stream.findtext("format"),
+                "channels": number(stream, "channels"),
+                "bitrate": number(stream, "bitrate"),
+                "language": stream.findtext("language"),
+            })
+
+        duration = None
+
+        if length:
+            hours, remaining = divmod(length, 3600)
+            minutes, seconds = divmod(remaining, 60)
+
+            duration = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+        return {
+            "width": width,
+            "height": height,
+            "resolution": (
+                f"{width}x{height}"
+                if width and height else None
+            ),
+            "duration": duration,
+            "duration_seconds": length,
+            "container": root.findtext("type"),
+            "codec": root.findtext("format"),
+            "bitrate": number(root, "bitrate"),
+            "fps": decimal(root, "fps"),
+            "video": video,
+            "audio": audio,
+        }
+
     def search(self, query, limit=100):
 
         root = self.request(

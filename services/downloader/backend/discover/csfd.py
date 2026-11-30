@@ -141,15 +141,22 @@ def _normalize(data, tmdb_id, imdb_id, media_type):
         )
 
     row = matches[0]
+
+    not_rated = {
+        **_empty("not_rated"),
+        "csfd_id": row.get("csfd_id"),
+        "csfd_url": row.get("csfd_url"),
+    }
+
     raw_rating = str(row.get("hodnoceni", "")).strip()
 
     if not re.fullmatch(r"(100|[0-9]{1,2})%", raw_rating):
-        return _empty("not_rated")
+        return not_rated
 
     rating = int(raw_rating[:-1])
 
     if rating == 0:
-        return _empty("not_rated")
+        return not_rated
 
     return {
         "csfd_rating": rating,
@@ -323,7 +330,9 @@ def get_rating(
     return result
 
 
-def get_cached_ratings(media_type, tmdb_ids, db_path=None):
+def get_cached_ratings(
+    media_type, tmdb_ids, db_path=None, *, include_identity=False
+):
     """Read cached ratings without contacting CZDB."""
 
     if media_type not in MEDIA_TYPES:
@@ -387,7 +396,18 @@ def get_cached_ratings(media_type, tmdb_ids, db_path=None):
                         and type(rating) is int
                         and 1 <= rating <= 100
                     ):
-                        ratings[tmdb_id] = rating
+                        ratings[tmdb_id] = (
+                            data if include_identity else rating
+                        )
+
+                    elif (
+                        include_identity
+                        and data.get("status") == "not_rated"
+                    ):
+                        ratings[tmdb_id] = {
+                            **data,
+                            "csfd_rating": None,
+                        }
 
     except (sqlite3.Error, OSError):
         # A cache failure must not break the movie catalog.

@@ -10,12 +10,14 @@ type CsfdRating = {
 
 const VISIBILITY_DELAY = 1200;
 
-export default function useCsfdRating(
+export default function useCsfdRating<
+  T extends HTMLElement = HTMLButtonElement
+>(
   mediaType: "movie" | "tv",
   tmdbId: number,
   enabled = true,
 ) {
-  const cardRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<T>(null);
 
   const [result, setResult] =
     useState<CsfdRating | null>(null);
