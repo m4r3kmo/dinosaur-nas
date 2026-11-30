@@ -1,4 +1,5 @@
 import json
+import hashlib
 import os
 import re
 import sqlite3
@@ -9,6 +10,10 @@ from contextlib import closing
 from pathlib import Path
 
 from .webshare import WebShareProvider
+from .fastshare_details import (
+    detail_url,
+    fetch_fastshare_metadata,
+)
 
 
 CACHE_TTL = 30 * 24 * 60 * 60
@@ -98,7 +103,9 @@ def write_cache(
         ))
 
 
-def get_metadata(provider, file_id, db_path=None):
+def get_metadata(
+    provider, file_id, db_path=None, *, filename=None
+):
 
     patterns = {
         "fastshare": r"[0-9]{1,20}",
@@ -111,13 +118,26 @@ def get_metadata(provider, file_id, db_path=None):
     if not re.fullmatch(patterns[provider], file_id):
         raise ValueError("Invalid file ID")
 
-    if provider == "fastshare":
-        return {
-            "status": "unsupported",
-            "metadata": None,
-        }
+    cache_id = file_id
 
-    key = (provider, file_id)
+    if provider == "fastshare":
+        if os.getenv(
+            "FASTSHARE_METADATA_ENABLED", "false"
+        ).lower() != "true":
+            return {
+                "status": "unsupported",
+                "metadata": None,
+            }
+
+        detail_url(file_id, filename)
+
+        digest = hashlib.sha256(
+            filename.lower().encode("utf-8")
+        ).hexdigest()
+
+        cache_id = f"{file_id}:{digest}"
+
+    key = (provider, cache_id)
 
     lock = KEY_LOCKS[
         hash(key) % len(KEY_LOCKS)
@@ -126,7 +146,7 @@ def get_metadata(provider, file_id, db_path=None):
     with lock:
 
         cached = read_cache(
-            provider, file_id, db_path
+            provider, cache_id, db_path
         )
 
         if cached is not None:
@@ -139,9 +159,14 @@ def get_metadata(provider, file_id, db_path=None):
             }
 
         try:
-            metadata = WebShareProvider().file_info(
-                file_id
-            )
+            if provider == "fastshare":
+                metadata = fetch_fastshare_metadata(
+                    file_id, filename
+                )
+            else:
+                metadata = WebShareProvider().file_info(
+                    file_id
+                )
 
             available = bool(
                 metadata and any(
@@ -157,11 +182,18 @@ def get_metadata(provider, file_id, db_path=None):
             )
 
             if available:
-                metadata["audio_languages"] = sorted({
-                    stream["language"].upper()
-                    for stream in metadata.get("audio", [])
-                    if stream.get("language")
-                })
+                metadata["audio_languages"] = sorted(
+                    {
+                        language.upper()
+                        for language in
+                        metadata.get("audio_languages", [])
+                        if language
+                    } | {
+                        stream["language"].upper()
+                        for stream in metadata.get("audio", [])
+                        if stream.get("language")
+                    }
+                )
 
                 result = {
                     "status": "ok",
@@ -191,7 +223,7 @@ def get_metadata(provider, file_id, db_path=None):
 
         write_cache(
             provider,
-            file_id,
+            cache_id,
             result,
             ttl,
             db_path,

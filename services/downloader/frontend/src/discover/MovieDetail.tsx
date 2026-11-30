@@ -1,3 +1,4 @@
+import CsfdRatingLink from "./CsfdRatingLink";
 import FileTechnicalMetadata from "./FileTechnicalMetadata";
 import { detectQuality } from "../fileQuality";
 import RatingLogos from "./RatingLogos";
@@ -156,8 +157,17 @@ export default function MovieDetail({
   const [detail, setDetail] =
     useState<Details | null>(null);
 
-  const [csfd, setCsfd] =
-    useState<number | null>(null);
+  const [csfd, setCsfd] = useState<{
+    key: string;
+    csfd_rating: number | null;
+    csfd_id?: number | null;
+    csfd_url?: string | null;
+  } | null>(null);
+
+  const csfdKey = `${item.media_type}:${item.id}`;
+
+  const currentCsfd =
+    csfd?.key === csfdKey ? csfd : null;
 
   const [detailError, setDetailError] = useState("");
 
@@ -229,6 +239,8 @@ export default function MovieDetail({
       try {
         const data = await request<{
           csfd_rating: number | null;
+          csfd_id?: number | null;
+          csfd_url?: string | null;
         }>(
           `/api/discover/ratings/csfd/${item.media_type}/${item.id}?refresh=true`,
           { signal: controller.signal }
@@ -237,12 +249,16 @@ export default function MovieDetail({
         const rating = data.csfd_rating;
 
         if (!controller.signal.aborted) {
-          setCsfd(
-            typeof rating === "number" &&
-            rating > 0 && rating <= 100
-              ? rating
-              : null
-          );
+          setCsfd({
+            key: `${item.media_type}:${item.id}`,
+            csfd_rating:
+              typeof rating === "number" &&
+              rating > 0 && rating <= 100
+                ? rating
+                : null,
+            csfd_id: data.csfd_id,
+            csfd_url: data.csfd_url,
+          });
         }
       } catch {
         // Keep the rating unavailable.
@@ -607,7 +623,23 @@ export default function MovieDetail({
             <div className="cinema-detail-ratings">
               <RatingLogos
                 tmdb={media.tmdb_rating}
-                csfd={csfd ?? media.csfd_rating}
+                csfd={null}
+              />
+
+              <CsfdRatingLink
+                title={media.title}
+                rating={
+                  currentCsfd?.csfd_rating
+                  ?? media.csfd_rating
+                }
+                csfdId={
+                  currentCsfd?.csfd_id
+                  ?? item.csfd_id
+                }
+                csfdUrl={
+                  currentCsfd?.csfd_url
+                  ?? item.csfd_url
+                }
               />
             </div>
 
@@ -850,7 +882,17 @@ export default function MovieDetail({
 
 
             return (
-              <article className="cinema-file" key={key}>
+              <FileTechnicalMetadata
+                key={key}
+                provider={file.provider}
+                fileId={file.id}
+                filename={file.filename}
+                locked={file.password_protected}
+                quality={quality}
+                duration={file.duration}
+              >
+              {(summary, technicalDetails) => (
+              <article className="cinema-file">
 
                 <FilePreview
                   key={`${key}:${file.thumbnail || ""}`}
@@ -882,13 +924,7 @@ export default function MovieDetail({
                   <div className="cinema-file-meta">
                     <span>{SOURCE_NAMES[file.provider]}</span>
                     <span>{formatSize(file.size)}</span>
-                    <FileTechnicalMetadata
-                      provider={file.provider}
-                      fileId={file.id}
-                      locked={file.password_protected}
-                      quality={quality}
-                      duration={file.duration}
-                    />
+                    {summary}
                   </div>
 
                   {messages[key] && (
@@ -938,6 +974,8 @@ export default function MovieDetail({
                   </svg>
                   <span>{downloadLabel}</span>
                 </button>
+
+                {technicalDetails}
 
                 {selected && (
                   <form
@@ -1056,6 +1094,8 @@ export default function MovieDetail({
                 )}
 
               </article>
+              )}
+              </FileTechnicalMetadata>
             );
           })}
         </div>

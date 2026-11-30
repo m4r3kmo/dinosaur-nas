@@ -62,12 +62,44 @@ def bitrate(value):
     return int(match[1]) * 1000 if match else None
 
 
+LANGUAGE_CODES = {
+    "anglicky": "ENG",
+    "česky": "CZE",
+    "slovensky": "SLK",
+    "německy": "GER",
+    "francouzsky": "FRE",
+    "španělsky": "SPA",
+    "italsky": "ITA",
+    "polsky": "POL",
+    "rusky": "RUS",
+    "japonsky": "JPN",
+    "maďarsky": "HUN",
+    "ces": "CZE",
+    "slk": "SLK",
+    "slo": "SLK",
+    "deu": "GER",
+    "fra": "FRE",
+}
+
+
 def languages(value):
-    return list(dict.fromkeys(
-        part.strip()
-        for part in (value or "").split(",")
-        if part.strip()
-    ))
+    result = []
+
+    for part in (value or "").split(","):
+        part = part.strip()
+
+        if not part:
+            continue
+
+        normalized = LANGUAGE_CODES.get(
+            part.lower(),
+            part.upper(),
+        )
+
+        if normalized not in result:
+            result.append(normalized)
+
+    return result
 
 
 def parse_fastshare_metadata(html):
@@ -77,7 +109,7 @@ def parse_fastshare_metadata(html):
 
     general = {}
     video = {}
-    audio = {}
+    audio_tracks = []
 
     for block in parser.blocks:
         target = general
@@ -94,11 +126,12 @@ def parse_fastshare_metadata(html):
             if key == "video":
                 target = video
             elif key == "audio":
-                target = audio
+                target = {}
+                audio_tracks.append(target)
             else:
                 target[key] = value
 
-    if not any((general, video, audio)):
+    if not any((general, video, audio_tracks)):
         return {}
 
     width = None
@@ -152,10 +185,28 @@ def parse_fastshare_metadata(html):
     ):
         codec = "HEVC"
 
-    audio_codec = audio.get("kodek")
+    audio_streams = []
 
-    if audio_codec and "AC-3" in audio_codec.upper():
-        audio_codec = "AC3"
+    for audio in audio_tracks:
+        audio_codec = audio.get("kodek")
+
+        if audio_codec:
+            upper = audio_codec.upper()
+
+            if "E-AC-3" in upper or "E-AC3" in upper:
+                audio_codec = "EAC3"
+            elif "AC-3" in upper:
+                audio_codec = "AC3"
+
+        if audio:
+            audio_streams.append({
+                "codec": audio_codec,
+                "channels": positive_int(
+                    audio.get("počet kanálů")
+                ),
+                "layout": audio.get("layout"),
+                "bitrate": bitrate(audio.get("bitrate")),
+            })
 
     return {
         "width": width,
@@ -175,14 +226,7 @@ def parse_fastshare_metadata(html):
             "bitrate": bitrate(video.get("bitrate")),
             "fps": fps,
         }] if video else [],
-        "audio": [{
-            "codec": audio_codec,
-            "channels": positive_int(
-                audio.get("počet kanálů")
-            ),
-            "layout": audio.get("layout"),
-            "bitrate": bitrate(audio.get("bitrate")),
-        }] if audio else [],
+        "audio": audio_streams,
         "audio_languages": languages(
             general.get("audio stopy")
         ),

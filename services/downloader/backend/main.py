@@ -284,12 +284,23 @@ def search_providers(
 # ==========================================
 
 @app.get("/api/files/metadata/{provider}/{file_id}")
-def file_metadata(provider: str, file_id: str):
+def file_metadata(
+    provider: str,
+    file_id: str,
+    filename: str | None = Query(
+        default=None,
+        max_length=512,
+    ),
+):
 
     from providers.media_metadata import get_metadata
 
     try:
-        return get_metadata(provider, file_id)
+        return get_metadata(
+            provider,
+            file_id,
+            filename=filename,
+        )
 
     except ValueError:
         raise HTTPException(

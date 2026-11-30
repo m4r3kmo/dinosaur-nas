@@ -62,6 +62,8 @@ spec:
                 name: {{ .Values.credentials.existingSecret }}
 
           env:
+            - name: FASTSHARE_METADATA_ENABLED
+              value: {{ .Values.fastshareMetadata.enabled | quote }}
             - name: METRICS_TOKEN
               valueFrom:
                 secretKeyRef:

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { authFetch } from "../authFetch";
 
@@ -38,8 +39,13 @@ type MetadataResponse = {
 };
 
 type Props = {
+  children: (
+    summary: ReactNode,
+    technicalDetails: ReactNode,
+  ) => ReactNode;
   provider: string;
   fileId: string;
+  filename: string;
   locked: boolean;
   quality?: string | null;
   duration?: string | null;
@@ -119,9 +125,11 @@ function TechnicalField({
 export default function FileTechnicalMetadata({
   provider,
   fileId,
+  filename,
   locked,
   quality,
   duration,
+  children,
 }: Props) {
   const [metadata, setMetadata] =
     useState<Metadata | null>(null);
@@ -129,7 +137,14 @@ export default function FileTechnicalMetadata({
   useEffect(() => {
     setMetadata(null);
 
-    if (provider !== "webshare" || locked) return;
+    if (
+      locked ||
+      !["fastshare", "webshare"].includes(provider)
+    ) return;
+
+    const query = provider === "fastshare"
+      ? `?filename=${encodeURIComponent(filename)}`
+      : "";
 
     let mounted = true;
 
@@ -139,7 +154,7 @@ export default function FileTechnicalMetadata({
       try {
         for (let attempt = 0; attempt < 2; attempt++) {
           const response = await authFetch(
-            `/api/files/metadata/${provider}/${encodeURIComponent(fileId)}`,
+            `/api/files/metadata/${provider}/${encodeURIComponent(fileId)}${query}`,
             { cache: "no-store" },
           );
 
@@ -174,7 +189,7 @@ export default function FileTechnicalMetadata({
       mounted = false;
       cancel();
     };
-  }, [provider, fileId, locked]);
+  }, [provider, fileId, filename, locked]);
 
   const resolution =
     metadataQuality(metadata) || quality;
@@ -184,20 +199,10 @@ export default function FileTechnicalMetadata({
 
   const tags = Array.from(new Set([
     metadata?.codec,
-    metadata?.fps
-      ? `${metadata.fps} FPS`
-      : null,
     ...(metadata?.audio_languages ?? []),
-    ...(metadata?.audio ?? []).flatMap(stream => [
-      stream.codec,
-      stream.layout ||
-        (stream.channels
-          ? `${stream.channels} CH`
-          : null),
-    ]),
   ].filter(Boolean))) as string[];
 
-  return (
+  const summary = (
     <>
       {resolution && (
         <span
@@ -223,7 +228,10 @@ export default function FileTechnicalMetadata({
         </span>
       ))}
 
-      {metadata && (
+    </>
+  );
+
+  const technicalDetails = metadata && (
         <details className="cinema-technical-details">
           <summary>TECHNICAL DETAILS</summary>
 
@@ -253,7 +261,7 @@ export default function FileTechnicalMetadata({
             <TechnicalField
               label="Frame rate"
               value={metadata.fps
-                ? `${metadata.fps} FPS`
+                ? `${Number(metadata.fps.toFixed(3))} FPS`
                 : null}
             />
             <TechnicalField
@@ -262,37 +270,39 @@ export default function FileTechnicalMetadata({
             />
           </div>
 
-          {metadata.audio?.map((stream, index) => (
-            <div
-              className="cinema-technical-audio"
-              key={index}
-            >
-              <h4>AUDIO {index + 1}</h4>
+          {!!metadata.audio?.length && (
+            <div className="cinema-technical-audio">
+              <h4>AUDIO TRACKS</h4>
 
-              <div className="cinema-technical-grid">
-                <TechnicalField
-                  label="Codec"
-                  value={stream.codec}
-                />
-                <TechnicalField
-                  label="Language"
-                  value={stream.language?.toUpperCase()}
-                />
-                <TechnicalField
-                  label="Channels"
-                  value={stream.channels}
-                />
-                <TechnicalField
-                  label="Layout"
-                  value={stream.layout}
-                />
-                <TechnicalField
-                  label="Bitrate"
-                  value={formatBitrate(stream.bitrate)}
-                />
-              </div>
+              {metadata.audio.map((stream, index) => (
+                <div
+                  className="cinema-audio-row"
+                  key={index}
+                >
+                  <small>
+                    {String(index + 1).padStart(2, "0")}
+                  </small>
+
+                  <strong>
+                    {stream.language?.toUpperCase() || "—"}
+                  </strong>
+
+                  <span>{stream.codec || "—"}</span>
+
+                  <span>
+                    {stream.layout ||
+                      (stream.channels
+                        ? `${stream.channels} CH`
+                        : "—")}
+                  </span>
+
+                  <small>
+                    {formatBitrate(stream.bitrate)}
+                  </small>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
 
           {!!metadata.subtitles?.length && (
             <TechnicalField
@@ -301,7 +311,9 @@ export default function FileTechnicalMetadata({
             />
           )}
         </details>
-      )}
-    </>
+  );
+
+  return (
+    <>{children(summary, technicalDetails)}</>
   );
 }

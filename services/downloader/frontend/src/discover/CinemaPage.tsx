@@ -1,3 +1,4 @@
+import CsfdRatingLink from "./CsfdRatingLink";
 import {
   useLayoutEffect as useCinemaLayoutEffect,
   useRef as useCinemaHistoryRef,
@@ -1021,7 +1022,7 @@ export default function CinemaPage({
       </div>
     </header>
 
-      {showBackToTop && (
+      {showBackToTop && !selected && (
         <button
           type="button"
           className="cinema-back-to-top"
@@ -1645,39 +1646,6 @@ function CinemaCatalogCard({
     ? item.csfd_rating
     : result?.csfd_rating ?? null;
 
-  const rawId = result?.csfd_id ?? item.csfd_id;
-  const rawUrl = result?.csfd_url ?? item.csfd_url;
-
-  let csfdId = /^[1-9][0-9]*$/.test(String(rawId ?? ""))
-    ? String(rawId)
-    : null;
-
-  if (!csfdId && rawUrl) {
-    try {
-      const url = new URL(rawUrl);
-
-      if (
-        url.protocol === "https:" &&
-        ["www.csfd.cz", "csfd.cz"].includes(url.hostname)
-      ) {
-        csfdId = url.pathname.match(
-          /^\/film\/([1-9][0-9]*)(?:[-/]|$)/
-        )?.[1] ?? null;
-      }
-    } catch {
-      // Invalid cached URL: use search fallback.
-    }
-  }
-
-  const csfdHref = csfdId
-    ? `https://www.csfd.cz/film/${csfdId}/`
-    : `https://www.csfd.cz/hledat/?q=${encodeURIComponent(item.title)}`;
-
-  const hasCsfdRating =
-    typeof csfdRating === "number" &&
-    csfdRating > 0 &&
-    csfdRating <= 100;
-
   return (
     <div
       className="cinema-movie cinema-linked-card"
@@ -1740,35 +1708,12 @@ function CinemaCatalogCard({
                   </strong>
                 )}
 
-                <a
-                  className="cinema-rating cinema-rating-csfd cinema-csfd-link"
-                  href={csfdHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={csfdId ? "View on ČSFD" : "Search on ČSFD"}
-                  aria-label={`${csfdId ? "View" : "Search"} ${item.title} on ČSFD`}
-                  onClick={event => event.stopPropagation()}
-                >
-                  <span className="cinema-score-csfd-logo">ČSFD</span>
-
-                  {hasCsfdRating && (
-                    <span className="cinema-score-value">
-                      {Math.round(csfdRating!)}<small>%</small>
-                    </span>
-                  )}
-
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden="true"
-                    className="cinema-csfd-external"
-                  >
-                    <path d="M13 5h6v6M19 5l-9 9" />
-                    <path d="M19 13v6H5V5h6" />
-                  </svg>
-                </a>
+                <CsfdRatingLink
+                  title={item.title}
+                  rating={csfdRating}
+                  csfdId={result?.csfd_id ?? item.csfd_id}
+                  csfdUrl={result?.csfd_url ?? item.csfd_url}
+                />
               </span>
 </div>
           </div>
