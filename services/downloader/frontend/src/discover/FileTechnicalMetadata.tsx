@@ -134,8 +134,16 @@ export default function FileTechnicalMetadata({
   const [metadata, setMetadata] =
     useState<Metadata | null>(null);
 
+  const [showAllAudio, setShowAllAudio] = useState(false);
+  const [showAllSubtitles, setShowAllSubtitles] = useState(false);
+
+  const audioTracks = metadata?.audio ?? [];
+  const subtitles = metadata?.subtitles ?? [];
+
   useEffect(() => {
     setMetadata(null);
+    setShowAllAudio(false);
+    setShowAllSubtitles(false);
 
     if (
       locked ||
@@ -199,7 +207,10 @@ export default function FileTechnicalMetadata({
 
   const tags = Array.from(new Set([
     metadata?.codec,
-    ...(metadata?.audio_languages ?? []),
+    ...(metadata?.audio_languages ?? []).slice(0, 4),
+    ...((metadata?.audio_languages?.length ?? 0) > 4
+      ? [`+${metadata!.audio_languages!.length - 4}`]
+      : []),
   ].filter(Boolean))) as string[];
 
   const summary = (
@@ -235,7 +246,10 @@ export default function FileTechnicalMetadata({
         <details className="cinema-technical-details">
           <summary>TECHNICAL DETAILS</summary>
 
-          <div className="cinema-technical-grid">
+          <div className="cinema-technical-body">
+          <div className="cinema-technical-video">
+            <h4>VIDEO</h4>
+            <div className="cinema-technical-grid">
             <TechnicalField
               label="Resolution"
               value={metadata.resolution}
@@ -264,51 +278,110 @@ export default function FileTechnicalMetadata({
                 ? `${Number(metadata.fps.toFixed(3))} FPS`
                 : null}
             />
-            <TechnicalField
-              label="Duration"
-              value={metadata.duration}
-            />
+          </div>
+
           </div>
 
           {!!metadata.audio?.length && (
             <div className="cinema-technical-audio">
-              <h4>AUDIO TRACKS</h4>
 
-              {metadata.audio.map((stream, index) => (
-                <div
-                  className="cinema-audio-row"
-                  key={index}
+              <div className="cinema-technical-heading">
+                <h4>AUDIO TRACKS</h4>
+              </div>
+
+              <table className="cinema-audio-table">
+                <thead>
+                  <tr>
+                    <th scope="col">LANG</th>
+                    <th scope="col">CODEC</th>
+                    <th scope="col">CH</th>
+                    <th scope="col">BITRATE</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {audioTracks
+                    .slice(0, showAllAudio ? undefined : 4)
+                    .map((stream, index) => (
+                    <tr key={index}>
+                      <td className="cinema-audio-language">
+                        {stream.language?.toUpperCase() || "—"}
+                      </td>
+                      <td>{stream.codec || "—"}</td>
+                      <td>
+                        {stream.layout ||
+                          (stream.channels
+                            ? `${stream.channels} CH`
+                            : "—")}
+                      </td>
+                      <td>
+                        {formatBitrate(stream.bitrate) || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {audioTracks.length > 4 && (
+                <button
+                  type="button"
+                  className="cinema-technical-expand"
+                  aria-expanded={showAllAudio}
+                  onClick={() => setShowAllAudio(v => !v)}
                 >
-                  <small>
-                    {String(index + 1).padStart(2, "0")}
-                  </small>
-
-                  <strong>
-                    {stream.language?.toUpperCase() || "—"}
-                  </strong>
-
-                  <span>{stream.codec || "—"}</span>
-
-                  <span>
-                    {stream.layout ||
-                      (stream.channels
-                        ? `${stream.channels} CH`
-                        : "—")}
+                  {showAllAudio
+                    ? "SHOW LESS"
+                    : "SHOW ALL TRACKS"}
+                  <span aria-hidden="true">
+                    {showAllAudio ? "▴" : "▾"}
                   </span>
+                </button>
+              )}
 
-                  <small>
-                    {formatBitrate(stream.bitrate)}
-                  </small>
-                </div>
-              ))}
             </div>
           )}
 
-          {!!metadata.subtitles?.length && (
-            <TechnicalField
-              label="Subtitles"
-              value={metadata.subtitles.join(", ")}
-            />
+          </div>
+
+          {!!metadata.audio_languages?.length && (
+            <div className="cinema-technical-languages">
+              <h4>AUDIO LANGUAGES</h4>
+              <div className="cinema-technical-language-list">
+                {metadata.audio_languages.map(language => (
+                  <span key={language}>{language}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!!subtitles.length && (
+            <div className="cinema-technical-languages">
+              <h4>SUBTITLES</h4>
+
+              <div className="cinema-technical-language-list">
+                {subtitles
+                  .slice(0, showAllSubtitles ? undefined : 8)
+                  .map(language => (
+                    <span key={language}>{language}</span>
+                  ))}
+              </div>
+
+              {subtitles.length > 8 && (
+                <button
+                  type="button"
+                  className="cinema-technical-expand"
+                  aria-expanded={showAllSubtitles}
+                  onClick={() => setShowAllSubtitles(v => !v)}
+                >
+                  {showAllSubtitles
+                    ? "SHOW LESS"
+                    : "SHOW ALL SUBTITLES"}
+                  <span aria-hidden="true">
+                    {showAllSubtitles ? "▴" : "▾"}
+                  </span>
+                </button>
+              )}
+            </div>
           )}
         </details>
   );
