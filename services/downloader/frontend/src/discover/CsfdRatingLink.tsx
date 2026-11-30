@@ -43,7 +43,7 @@ export default function CsfdRatingLink({
 
   return (
     <a
-      className="cinema-rating cinema-rating-csfd cinema-csfd-link"
+      className="cinema-inline-score cinema-unified-score cinema-csfd-link"
       href={href}
       target="_blank"
       rel="noopener noreferrer"
@@ -56,9 +56,9 @@ export default function CsfdRatingLink({
       </span>
 
       {validRating && (
-        <span className="cinema-score-value">
+        <strong>
           {Math.round(rating!)}<small>%</small>
-        </span>
+        </strong>
       )}
 
       <svg

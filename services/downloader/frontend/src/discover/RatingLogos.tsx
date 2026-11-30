@@ -18,7 +18,7 @@ export default function RatingLogos({
   return (
     <span className="cinema-inline-scores">
       {valid(tmdb) && (
-        <span className="cinema-inline-score">
+        <span className="cinema-inline-score cinema-unified-score">
           <img src={tmdbLogo} alt="TMDB" />
           <strong>{Math.round(tmdb!)}<small>%</small></strong>
         </span>
@@ -26,7 +26,7 @@ export default function RatingLogos({
 
       {valid(csfd) && (
         <span
-          className="cinema-inline-score"
+          className="cinema-inline-score cinema-unified-score"
           title="ČSFD rating provided by CZDB"
         >
           <span className="cinema-score-csfd-logo">

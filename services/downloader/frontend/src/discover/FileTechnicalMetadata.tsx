@@ -91,8 +91,8 @@ function metadataQuality(metadata: Metadata | null) {
 
   if (width >= 3840 || height >= 2160) return "4K UHD";
   if (width >= 2560 || height >= 1440) return "1440p";
-  if (width >= 1920 || height >= 1080) return "Full HD";
-  if (width >= 1280 || height >= 720) return "HD";
+  if (width >= 1920 || height >= 1080) return "1080p";
+  if (width >= 1280 || height >= 720) return "720p";
 
   return metadata.resolution ?? null;
 }
@@ -199,8 +199,22 @@ export default function FileTechnicalMetadata({
     };
   }, [provider, fileId, filename, locked]);
 
-  const resolution =
+  const rawResolution =
     metadataQuality(metadata) || quality;
+
+  const qualityLabels: Record<string, string> = {
+    "2160p": "4K UHD",
+    "4k": "4K UHD",
+    "4k uhd": "4K UHD",
+    "full hd": "1080p",
+    "fhd": "1080p",
+    "hd": "720p",
+  };
+
+  const resolution = rawResolution
+    ? qualityLabels[rawResolution.trim().toLowerCase()]
+      || rawResolution
+    : null;
 
   const runtime =
     metadata?.duration || duration;
@@ -215,9 +229,11 @@ export default function FileTechnicalMetadata({
 
   const summary = (
     <>
+      {runtime && <span>{runtime}</span>}
+
       {resolution && (
         <span
-          className="cinema-file-quality"
+          className="cinema-file-tech-tag cinema-file-quality-tag"
           title={
             metadata?.resolution
               ? `Provider metadata: ${metadata.resolution}`
@@ -228,7 +244,7 @@ export default function FileTechnicalMetadata({
         </span>
       )}
 
-      {runtime && <span>{runtime}</span>}
+
 
       {tags.map(tag => (
         <span
@@ -244,7 +260,7 @@ export default function FileTechnicalMetadata({
 
   const technicalDetails = metadata && (
         <details className="cinema-technical-details">
-          <summary>TECHNICAL DETAILS</summary>
+          <summary>Details</summary>
 
           <div className="cinema-technical-body">
           <div className="cinema-technical-video">

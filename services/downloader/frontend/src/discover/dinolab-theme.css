@@ -3097,3 +3097,190 @@ main.cinema-shell,
     min-height: 44px;
   }
 }
+
+/* DinoCinema test.9 - unified rating components */
+
+.cinema-shell .cinema-card-ratings,
+.cinema-shell .cinema-detail-ratings {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.cinema-shell .cinema-movie-info > .cinema-card-ratings {
+  gap: 8px 12px;
+}
+
+.cinema-shell :is(
+  .cinema-card-ratings,
+  .cinema-detail-ratings
+) .cinema-inline-scores {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: 1;
+}
+
+.cinema-shell :is(
+  .cinema-card-ratings,
+  .cinema-detail-ratings
+) .cinema-unified-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  align-self: center;
+  flex: 0 0 auto;
+  position: relative;
+  inset: auto;
+  transform: none;
+  height: 28px;
+  min-height: 28px;
+  width: auto;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  box-sizing: border-box;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.cinema-shell :is(
+  .cinema-card-ratings,
+  .cinema-detail-ratings
+) .cinema-unified-score > img {
+  display: block;
+  width: 32px;
+  height: 18px;
+  max-width: 32px;
+  flex-shrink: 0;
+  object-fit: contain;
+  aspect-ratio: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.cinema-shell :is(
+  .cinema-card-ratings,
+  .cinema-detail-ratings
+) .cinema-unified-score > .cinema-score-csfd-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  background: #a52c29;
+  color: #fff;
+  box-sizing: border-box;
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.cinema-shell :is(
+  .cinema-card-ratings,
+  .cinema-detail-ratings
+) .cinema-unified-score > strong {
+  display: inline-flex;
+  align-items: baseline;
+  position: static;
+  margin: 0;
+  padding: 0;
+  color: #e0e8dc;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.3px;
+  line-height: 1;
+}
+
+.cinema-shell .cinema-unified-score > strong > small {
+  margin: 0 0 0 1px;
+  padding: 0;
+  color: #a4b29c;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 500;
+}
+
+.cinema-shell .cinema-unified-score > .cinema-csfd-external {
+  display: block;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+@media (max-width: 700px) {
+  .cinema-shell .cinema-movie-info > .cinema-card-ratings {
+    gap: 4px 8px;
+  }
+
+  .cinema-shell :is(
+    .cinema-card-ratings,
+    .cinema-detail-ratings
+  ) .cinema-unified-score {
+    gap: 4px;
+    height: 26px;
+    min-height: 26px;
+  }
+
+  .cinema-shell :is(
+    .cinema-card-ratings,
+    .cinema-detail-ratings
+  ) .cinema-unified-score > img {
+    width: 26px;
+    height: 16px;
+  }
+
+  .cinema-shell :is(
+    .cinema-card-ratings,
+    .cinema-detail-ratings
+  ) .cinema-unified-score > .cinema-score-csfd-logo {
+    height: 16px;
+    min-height: 16px;
+    font-size: 10px;
+  }
+
+  .cinema-shell :is(
+    .cinema-card-ratings,
+    .cinema-detail-ratings
+  ) .cinema-unified-score > strong {
+    font-size: 13px;
+  }
+}
+
+/* Highlighted video quality badge */
+
+.cinema-shell .cinema-file-meta .cinema-file-quality-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #35451c;
+  border: 1px solid #759234;
+  color: #c5f442;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
