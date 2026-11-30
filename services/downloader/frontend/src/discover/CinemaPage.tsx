@@ -1,3 +1,5 @@
+import useCsfdRating from "./useCsfdRating";
+import type { MediaItem as CinemaCardItem } from "./types";
 import cinemaRatingTmdbLogo from "./tmdb-logo.svg";
 import { useEffect, useRef, useState } from "react";
 import { authFetch } from "../authFetch";
@@ -791,10 +793,9 @@ export default function CinemaPage({
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <rect x="3" y="3" width="7" height="7" rx="1" />
-            <rect x="14" y="3" width="7" height="7" rx="1" />
-            <rect x="3" y="14" width="7" height="7" rx="1" />
-            <rect x="14" y="14" width="7" height="7" rx="1" />
+            <path d="m3 10 9-7 9 7" />
+            <path d="M5 9v12h14V9" />
+            <path d="M9 21v-8h6v8" />
           </svg>
           <span>DINOLAB HUB</span>
         </a>
@@ -1229,9 +1230,7 @@ export default function CinemaPage({
                   </select>
                 </label>
 
-              </div>
 
-              <div className="cinema-filter-grid">
                 <label>
                   Maximum votes
                   <select
@@ -1250,8 +1249,6 @@ export default function CinemaPage({
                     ))}
                   </select>
                 </label>
-              </div>
-
               <label className="cinema-rating-control">
                 <span>
                   Minimum TMDB rating
@@ -1271,6 +1268,7 @@ export default function CinemaPage({
                   }
                 />
               </label>
+              </div>
             </>
           ) : (
             <p className="cinema-note">
@@ -1342,76 +1340,13 @@ export default function CinemaPage({
       <div className="cinema-movie-grid">
 
         {visibleItems.map(item => (
-          <button
-            type="button"
-            className="cinema-movie"
+          <CinemaCatalogCard
             key={item.key}
-            onClick={() => openTitle(item)}
-          >
-            <div className="cinema-poster">
-
-              {item.poster ? (
-                <img
-                  src={item.poster}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
-                <span>NO POSTER</span>
-              )}
-
-
-
-              {library?.has(item.key) && (
-                <span className="cinema-owned">
-                  ✓ IN LIBRARY
-                </span>
-              )}
-
-              <span className="cinema-poster-action">
-                EXPLORE TITLE →
-              </span>
-            </div>
-
-            <div className="cinema-movie-info">
-              <strong title={item.title}>
-                {item.title}
-              </strong>
-              <small>{item.year || "—"}</small>
-
-
-
-
-
-<span className="cinema-card-ratings">
-                {item.tmdb_rating != null && (
-                  <strong className="cinema-rating cinema-rating-tmdb">
-                    <img
-                    className="cinema-score-logo"
-                    src={cinemaRatingTmdbLogo}
-                    alt="TMDB"
-                    loading="lazy"
-                  />
-                  <span className="cinema-score-value">
-                    {Math.round(item.tmdb_rating)}<small>%</small>
-                  </span>
-                  </strong>
-                )}
-
-                {typeof item.csfd_rating === "number" &&
-                  item.csfd_rating > 0 &&
-                  item.csfd_rating <= 100 && (
-                    <strong className="cinema-rating cinema-rating-csfd">
-                      <span className="cinema-score-csfd-logo">ČSFD</span>
-                      <span className="cinema-score-value">
-                        {Math.round(item.csfd_rating)}<small>%</small>
-                      </span>
-                    </strong>
-                  )}
-              </span>
-</div>
-          </button>
+            item={item}
+            owned={Boolean(library?.has(item.key))}
+            ratingLogo={cinemaRatingTmdbLogo}
+            onOpen={() => openTitle(item)}
+          />
         ))}
 
       </div>
@@ -1453,5 +1388,105 @@ export default function CinemaPage({
       </footer>
 
     </section>
+  );
+}
+
+function CinemaCatalogCard({
+  item,
+  owned,
+  ratingLogo,
+  onOpen,
+}: {
+  item: CinemaCardItem;
+  owned: boolean;
+  ratingLogo: string;
+  onOpen: () => void;
+}) {
+  const hasCachedRating =
+    typeof item.csfd_rating === "number" &&
+    item.csfd_rating > 0 &&
+    item.csfd_rating <= 100;
+
+  const { cardRef, result } = useCsfdRating(
+    item.media_type,
+    item.id,
+    !hasCachedRating,
+  );
+
+  const csfdRating = hasCachedRating
+    ? item.csfd_rating
+    : result?.csfd_rating ?? null;
+
+  return (
+    <button
+            type="button"
+            className="cinema-movie"
+            ref={cardRef}
+            onClick={onOpen}
+          >
+            <div className="cinema-poster">
+
+              {item.poster ? (
+                <img
+                  src={item.poster}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span>NO POSTER</span>
+              )}
+
+
+
+              {owned && (
+                <span className="cinema-owned">
+                  ✓ IN LIBRARY
+                </span>
+              )}
+
+              <span className="cinema-poster-action">
+                EXPLORE TITLE →
+              </span>
+            </div>
+
+            <div className="cinema-movie-info">
+              <strong title={item.title}>
+                {item.title}
+              </strong>
+              <small>{item.year || "—"}</small>
+
+
+
+
+
+<span className="cinema-card-ratings">
+                {item.tmdb_rating != null && (
+                  <strong className="cinema-rating cinema-rating-tmdb">
+                    <img
+                    className="cinema-score-logo"
+                    src={ratingLogo}
+                    alt="TMDB"
+                    loading="lazy"
+                  />
+                  <span className="cinema-score-value">
+                    {Math.round(item.tmdb_rating)}<small>%</small>
+                  </span>
+                  </strong>
+                )}
+
+                {typeof csfdRating === "number" &&
+                  csfdRating > 0 &&
+                  csfdRating <= 100 && (
+                    <strong className="cinema-rating cinema-rating-csfd">
+                      <span className="cinema-score-csfd-logo">ČSFD</span>
+                      <span className="cinema-score-value">
+                        {Math.round(csfdRating)}<small>%</small>
+                      </span>
+                    </strong>
+                  )}
+              </span>
+</div>
+          </button>
   );
 }

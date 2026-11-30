@@ -13,6 +13,7 @@ const VISIBILITY_DELAY = 1200;
 export default function useCsfdRating(
   mediaType: "movie" | "tv",
   tmdbId: number,
+  enabled = true,
 ) {
   const cardRef = useRef<HTMLButtonElement>(null);
 
@@ -21,6 +22,8 @@ export default function useCsfdRating(
 
   useEffect(() => {
     setResult(null);
+
+    if (!enabled) return;
 
     const element = cardRef.current;
 
@@ -126,7 +129,7 @@ export default function useCsfdRating(
         "visibilitychange", schedule
       );
     };
-  }, [mediaType, tmdbId]);
+  }, [mediaType, tmdbId, enabled]);
 
   return { cardRef, result };
 }

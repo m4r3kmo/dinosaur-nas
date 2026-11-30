@@ -1653,3 +1653,265 @@ main.cinema-shell {
       repeat(2, minmax(0, 1fr));
   }
 }
+
+/* DinoCinema 0.8.2 compact catalog */
+
+.cinema-page .cinema-filter-content {
+  padding: 12px;
+}
+
+.cinema-page .cinema-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-items: end;
+}
+
+.cinema-page .cinema-filter-grid > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.cinema-page .cinema-filter-grid > label,
+.cinema-page .cinema-filter-grid > .cinema-genre-field {
+  gap: 4px;
+}
+
+.cinema-page .cinema-filter-grid select,
+.cinema-page .cinema-filter-grid input[type="number"] {
+  min-height: 32px;
+  height: 32px;
+  padding: 5px 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cinema-page .cinema-rating-control {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  grid-column: auto;
+}
+
+.cinema-page .cinema-rating-control input[type="range"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.cinema-page .cinema-filter-actions {
+  margin-top: 10px;
+  gap: 6px;
+}
+
+@media (max-width: 1000px) {
+  .cinema-page .cinema-filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .cinema-page .cinema-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .cinema-page .cinema-filter-content {
+    padding: 10px;
+  }
+
+  .cinema-page .cinema-filter-grid select,
+  .cinema-page .cinema-filter-grid input[type="number"] {
+    height: 38px;
+    min-height: 38px;
+  }
+}
+
+/* DinoCinema 0.8.2 - download button alignment + larger mobile preview */
+
+.cinema-page .cinema-file > button.cinema-file-download {
+  display: inline-grid;
+  place-items: center;
+  align-self: center;
+  justify-self: end;
+  line-height: 1;
+}
+
+.cinema-page .cinema-file-download svg {
+  display: block;
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .cinema-page .cinema-file {
+    grid-template-columns: 104px minmax(0, 1fr) 44px;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .cinema-page .cinema-file-preview {
+    min-height: 58px;
+  }
+
+  .cinema-page .cinema-file > button.cinema-file-download {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+  }
+
+  .cinema-page .cinema-file-download svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (max-width: 380px) {
+  .cinema-page .cinema-file {
+    grid-template-columns: 88px minmax(0, 1fr) 44px;
+  }
+
+  .cinema-page .cinema-file-preview {
+    min-height: 50px;
+  }
+}
+
+/* DinoCinema 0.8.2 - compact file results final */
+
+.cinema-page .cinema-file-results {
+  gap: 6px;
+}
+
+.cinema-page .cinema-file {
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 6px;
+}
+
+.cinema-page .cinema-file-preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  align-self: center;
+  box-sizing: border-box;
+}
+
+.cinema-page .cinema-file-preview small {
+  padding: 2px 4px;
+  font-size: 8px;
+}
+
+.cinema-page .cinema-file-info {
+  gap: 5px;
+  min-width: 0;
+}
+
+.cinema-page .cinema-file-info > strong {
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.cinema-page .cinema-file-meta {
+  gap: 4px 8px;
+  font-size: 11px;
+}
+
+.cinema-page .cinema-file > button.cinema-file-download {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  justify-self: end;
+  grid-column: 3;
+  gap: 7px;
+  width: auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 11px;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+.cinema-page .cinema-file-download svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.cinema-page .cinema-file > .cinema-import-form {
+  grid-column: 1 / -1;
+}
+
+.cinema-page .cinema-filter-content {
+  gap: 8px;
+}
+
+.cinema-page .cinema-filter-grid
+.cinema-genre-select > summary {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  min-height: 32px;
+  padding: 5px 8px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+  .cinema-page .cinema-file {
+    grid-template-columns: 104px minmax(0, 1fr) 44px;
+    gap: 8px;
+    padding: 6px;
+  }
+
+  .cinema-page .cinema-file-info > strong {
+    font-size: 12px;
+  }
+
+  .cinema-page .cinema-file-meta {
+    font-size: 10px;
+    gap: 3px 6px;
+  }
+
+  .cinema-page .cinema-file > button.cinema-file-download {
+    display: grid;
+    place-items: center;
+    grid-column: 3;
+    grid-row: 1;
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+  }
+
+  .cinema-page .cinema-file-download > span {
+    display: none;
+  }
+
+  .cinema-page .cinema-file-download svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .cinema-page .cinema-filter-grid
+  .cinema-genre-select > summary {
+    height: 38px;
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 380px) {
+  .cinema-page .cinema-file {
+    grid-template-columns: 88px minmax(0, 1fr) 44px;
+  }
+}
