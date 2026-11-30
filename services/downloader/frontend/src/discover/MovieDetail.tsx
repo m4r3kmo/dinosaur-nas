@@ -858,7 +858,25 @@ export default function MovieDetail({
                 />
 
                 <div className="cinema-file-info">
-                  <strong>{file.filename}</strong>
+                  <details
+                  className="cinema-filename"
+                  key={file.filename}
+                >
+                  <summary title={file.filename}>
+                    <strong>{file.filename}</strong>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </summary>
+                </details>
 
                   <div className="cinema-file-meta">
                     <span>{SOURCE_NAMES[file.provider]}</span>

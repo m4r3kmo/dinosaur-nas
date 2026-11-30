@@ -2190,3 +2190,81 @@ main.cinema-shell,
     gap: 5px 8px;
   }
 }
+
+/* DinoCinema compact expandable filenames */
+
+.cinema-shell .cinema-file-info {
+  min-width: 0;
+}
+
+.cinema-shell .cinema-filename {
+  min-width: 0;
+  width: 100%;
+}
+
+.cinema-shell .cinema-filename > summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.cinema-shell .cinema-filename
+> summary::-webkit-details-marker {
+  display: none;
+}
+
+.cinema-shell .cinema-filename > summary::after {
+  content: none;
+}
+
+.cinema-shell .cinema-filename > summary > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+
+  flex: 1;
+  min-width: 0;
+
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: normal;
+
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.cinema-shell .cinema-filename > summary > svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  color: #8da36c;
+}
+
+.cinema-shell .cinema-filename[open]
+> summary > strong {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.cinema-shell .cinema-filename[open]
+> summary > svg {
+  transform: rotate(180deg);
+}
+
+.cinema-shell .cinema-filename
+> summary:hover > strong {
+  color: #b4ef22;
+}
+
+@media (max-width: 700px) {
+  .cinema-shell .cinema-filename
+  > summary > strong {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+}
