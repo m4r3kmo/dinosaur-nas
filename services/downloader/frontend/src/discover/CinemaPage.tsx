@@ -850,7 +850,22 @@ export default function CinemaPage({
 
   useEffect(() => {
     function updateScrollPosition() {
-      setShowBackToTop(window.scrollY > 500);
+      const paginationNearby = Array.from(
+        document.querySelectorAll(
+          ".cinema-file-pagination"
+        )
+      ).some(element => {
+        const rect = element.getBoundingClientRect();
+
+        return (
+          rect.top < window.innerHeight &&
+          rect.bottom > window.innerHeight - 100
+        );
+      });
+
+      setShowBackToTop(
+        window.scrollY > 500 && !paginationNearby
+      );
     }
 
     updateScrollPosition();
@@ -861,13 +876,35 @@ export default function CinemaPage({
       { passive: true },
     );
 
+    window.addEventListener(
+      "resize",
+      updateScrollPosition,
+    );
+
+    const observer = new ResizeObserver(
+      updateScrollPosition
+    );
+
+    const page = document.querySelector(
+      ".cinema-shell > .cinema-page"
+    );
+
+    if (page) observer.observe(page);
+
     return () => {
+      observer.disconnect();
+
       window.removeEventListener(
         "scroll",
         updateScrollPosition,
       );
+
+      window.removeEventListener(
+        "resize",
+        updateScrollPosition,
+      );
     };
-  }, []);
+  }, [selected]);
 
   const navigation = (
     <>
