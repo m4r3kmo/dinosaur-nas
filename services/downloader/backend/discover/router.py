@@ -187,6 +187,7 @@ def get_details(
 def get_csfd_rating(
     media_type: Literal["movie", "tv"],
     tmdb_id: int,
+    refresh: bool = False,
 ):
     import sqlite3
 
@@ -207,6 +208,7 @@ def get_csfd_rating(
             tmdb_id=tmdb_id,
             imdb_id=details.get("imdb_id"),
             media_type=media_type,
+            refresh=refresh,
         )
 
     except TMDBError as exc:

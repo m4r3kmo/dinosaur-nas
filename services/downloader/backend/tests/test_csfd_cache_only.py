@@ -84,7 +84,7 @@ class CsfdCacheOnlyTests(unittest.TestCase):
             {100: 71},
         )
 
-    def test_expired_and_invalid_ratings(self):
+    def test_old_valid_and_invalid_ratings(self):
         self.insert(100, 0)
         self.insert(101, 101)
         self.insert(102, 80, age=CACHE_TTL + 1)
@@ -97,7 +97,7 @@ class CsfdCacheOnlyTests(unittest.TestCase):
             get_cached_ratings(
                 "movie", list(range(100, 107))
             ),
-            {104: 75},
+            {102: 80, 104: 75},
         )
 
     def test_missing_database_is_not_created(self):

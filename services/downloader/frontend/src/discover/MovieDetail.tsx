@@ -229,7 +229,7 @@ export default function MovieDetail({
         const data = await request<{
           csfd_rating: number | null;
         }>(
-          `/api/discover/ratings/csfd/${item.media_type}/${item.id}`,
+          `/api/discover/ratings/csfd/${item.media_type}/${item.id}?refresh=true`,
           { signal: controller.signal }
         );
 

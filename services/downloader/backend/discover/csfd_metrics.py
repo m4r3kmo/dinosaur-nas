@@ -5,7 +5,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-from .csfd import CACHE_TTL, DAILY_LIMIT, REQUEST_WINDOW
+from .csfd import DAILY_LIMIT, REQUEST_WINDOW
 
 
 def get_csfd_metrics(db_path=None):
@@ -50,7 +50,7 @@ def get_csfd_metrics(db_path=None):
             "gauge", "Internal CZDB request limit"
         ),
         "cache_entries": (
-            "gauge", "Unexpired CSFD cache records"
+            "gauge", "Stored CSFD cache records"
         ),
     }
 
@@ -97,9 +97,7 @@ def get_csfd_metrics(db_path=None):
                 if "ratings" in tables:
                     values["cache_entries"] = (
                         db.execute(
-                            "SELECT COUNT(*) FROM ratings "
-                            "WHERE fetched_at > ?",
-                            (now - CACHE_TTL,),
+                            "SELECT COUNT(*) FROM ratings",
                         ).fetchone()[0]
                     )
 

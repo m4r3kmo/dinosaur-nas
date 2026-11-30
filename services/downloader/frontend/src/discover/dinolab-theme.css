@@ -2071,3 +2071,122 @@ main.cinema-shell {
     --cinema-avatar-size: 32px;
   }
 }
+
+/* DinoCinema 0.8.2 - sticky navigation */
+
+main.cinema-shell,
+.cinema-shell > .cinema-page {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.cinema-shell .cinema-page .cinema-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  align-self: start;
+  background: #101710;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .35);
+}
+
+.cinema-shell .cinema-file-toolbar {
+  scroll-margin-top: 130px;
+}
+
+/* Back to top */
+
+.cinema-shell .cinema-back-to-top {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 110;
+
+  display: grid;
+  place-items: center;
+
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+
+  color: #b4ef22;
+  background: #293b1c;
+  border: 2px solid #789b39;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px #0006;
+
+  cursor: pointer;
+}
+
+.cinema-shell .cinema-back-to-top svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.cinema-shell .cinema-back-to-top:hover {
+  background: #40552e;
+  border-color: #b4ef22;
+}
+
+/* Align movie card ratings */
+
+.cinema-shell .cinema-movie-grid {
+  align-items: stretch;
+}
+
+.cinema-shell .cinema-movie-grid > .cinema-movie {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.cinema-shell .cinema-movie > .cinema-poster {
+  flex-shrink: 0;
+}
+
+.cinema-shell .cinema-movie > .cinema-movie-info {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+}
+
+.cinema-shell .cinema-movie-info > .cinema-card-ratings {
+  margin-top: auto;
+  padding-top: 8px;
+  min-height: 24px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+
+  .cinema-shell .cinema-page .cinema-topbar {
+    padding-block: 6px;
+    row-gap: 6px;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-brand small {
+    display: none;
+  }
+
+  .cinema-shell .cinema-topbar-navigation button {
+    min-height: 34px;
+    padding-block: 6px;
+  }
+
+  .cinema-shell .cinema-back-to-top {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  .cinema-shell .cinema-movie-info
+  > .cinema-card-ratings {
+    padding-top: 6px;
+    gap: 5px 8px;
+  }
+}

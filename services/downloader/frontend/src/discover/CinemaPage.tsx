@@ -845,7 +845,32 @@ export default function CinemaPage({
       </nav>
   );
 
+  const [showBackToTop, setShowBackToTop] =
+    useState(false);
+
+  useEffect(() => {
+    function updateScrollPosition() {
+      setShowBackToTop(window.scrollY > 500);
+    }
+
+    updateScrollPosition();
+
+    window.addEventListener(
+      "scroll",
+      updateScrollPosition,
+      { passive: true },
+    );
+
+    return () => {
+      window.removeEventListener(
+        "scroll",
+        updateScrollPosition,
+      );
+    };
+  }, []);
+
   const navigation = (
+    <>
     <header className="cinema-header cinema-topbar">
 
       <button
@@ -945,6 +970,35 @@ export default function CinemaPage({
         <IdentityPanel compact />
       </div>
     </header>
+
+      {showBackToTop && (
+        <button
+          type="button"
+          className="cinema-back-to-top"
+          aria-label="Back to top"
+          title="Back to top"
+          onClick={() => window.scrollTo({
+            top: 0,
+            behavior: window.matchMedia(
+              "(prefers-reduced-motion: reduce)"
+            ).matches ? "instant" : "smooth",
+          })}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 19V5" />
+            <path d="m5 12 7-7 7 7" />
+          </svg>
+        </button>
+      )}
+    </>
   );
 
   if (selected) {
