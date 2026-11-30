@@ -1,3 +1,7 @@
+import {
+  useLayoutEffect as useCinemaLayoutEffect,
+  useRef as useCinemaHistoryRef,
+} from "react";
 import useCsfdRating from "./useCsfdRating";
 import type { MediaItem as CinemaCardItem } from "./types";
 import cinemaRatingTmdbLogo from "./tmdb-logo.svg";
@@ -190,11 +194,128 @@ export default function CinemaPage({
   onSearch: (item: MediaItem) => void;
 }) {
   const [selected, setSelected] =
-    useState<MediaItem | null>(null);
+    useState<MediaItem | null>(
+      () => readCinemaHistory()?.item ?? null
+    );
+
+  const catalogScroll = useCinemaHistoryRef(
+    readCinemaHistory()?.scrollY ?? 0
+  );
+
+  const catalogHref = useCinemaHistoryRef(
+    window.location.href
+  );
+
+  const scrollTarget = useCinemaHistoryRef<number | null>(
+    selected ? 0 : null
+  );
+
+  const pendingBack = useCinemaHistoryRef<{
+    restore: boolean;
+    after?: () => void;
+  } | null>(null);
+
+  useCinemaLayoutEffect(() => {
+    const previousRestoration =
+      window.history.scrollRestoration;
+
+    window.history.scrollRestoration = "manual";
+
+    function onPopState() {
+      if (window.location.href !== catalogHref.current) {
+        return;
+      }
+
+      const entry = readCinemaHistory();
+      const pending = pendingBack.current;
+
+      pendingBack.current = null;
+
+      if (entry) {
+        catalogScroll.current = entry.scrollY;
+        scrollTarget.current = 0;
+        setSelected(entry.item);
+        return;
+      }
+
+      scrollTarget.current =
+        pending?.restore === false
+          ? null
+          : catalogScroll.current;
+
+      setSelected(null);
+
+      pending?.after?.();
+    }
+
+    window.addEventListener("popstate", onPopState);
+
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+
+      window.history.scrollRestoration =
+        previousRestoration;
+    };
+  }, []);
+
+  useCinemaLayoutEffect(() => {
+    const target = scrollTarget.current;
+
+    if (target === null) return;
+
+    scrollTarget.current = null;
+
+    window.scrollTo({
+      top: target,
+      left: 0,
+      behavior: "instant",
+    });
+  }, [selected]);
 
   function openTitle(item: MediaItem) {
+    if (pendingBack.current) return;
+
+    const current = readCinemaHistory();
+
+    catalogHref.current = window.location.href;
+
+    if (!current) {
+      catalogScroll.current = window.scrollY;
+    }
+
+    const state = {
+      ...window.history.state,
+      dinocinemaDetail: {
+        item,
+        href: window.location.href,
+        scrollY: catalogScroll.current,
+      },
+    };
+
+    if (current) {
+      window.history.replaceState(state, "");
+    } else {
+      window.history.pushState(state, "");
+    }
+
+    scrollTarget.current = 0;
     setSelected(item);
-    window.scrollTo(0, 0);
+  }
+
+  function dismissTitle(
+    restore = false,
+    after?: () => void,
+  ) {
+    if (pendingBack.current) return;
+
+    if (readCinemaHistory()) {
+      pendingBack.current = { restore, after };
+      window.history.back();
+      return;
+    }
+
+    setSelected(null);
+    after?.();
   }
 
   const [kind, setKind] =
@@ -463,7 +584,7 @@ export default function CinemaPage({
 
   function chooseMode(next: Mode) {
     setLegacy(null);
-    setSelected(null);
+    dismissTitle();
     setMode(next);
     setQuery("");
     setSearchInput("");
@@ -472,7 +593,7 @@ export default function CinemaPage({
 
   function chooseKind(next: "movie" | "tv") {
     setLegacy(null);
-    setSelected(null);
+    dismissTitle();
 
     if (next === kind) return;
 
@@ -602,7 +723,7 @@ export default function CinemaPage({
 
   function classics() {
     setLegacy(null);
-    setSelected(null);
+    dismissTitle();
     const filters = {
       ...applied,
       yearFrom: "1980",
@@ -731,7 +852,7 @@ export default function CinemaPage({
         type="button"
         className="cinema-brand"
         onClick={() => {
-          setSelected(null);
+          dismissTitle();
           setLegacy(null);
           chooseKind("movie");
           chooseMode("popular");
@@ -754,7 +875,7 @@ export default function CinemaPage({
           className={kind === "movie" ? "active" : ""}
           aria-pressed={kind === "movie"}
           onClick={() => {
-            setSelected(null);
+            dismissTitle();
             setLegacy(null);
             chooseKind("movie");
           }}
@@ -766,7 +887,7 @@ export default function CinemaPage({
           className={kind === "tv" ? "active" : ""}
           aria-pressed={kind === "tv"}
           onClick={() => {
-            setSelected(null);
+            dismissTitle();
             setLegacy(null);
             chooseKind("tv");
           }}
@@ -803,7 +924,7 @@ export default function CinemaPage({
         <button
           className="cinema-downloads"
           aria-label="Downloads"
-          onClick={onBack}
+          onClick={() => dismissTitle(false, onBack)}
         >
           <svg
             viewBox="0 0 24 24"
@@ -834,7 +955,7 @@ export default function CinemaPage({
         <MovieDetail
           key={selected.key}
           item={selected}
-          onBack={() => setSelected(null)}
+          onBack={() => dismissTitle(true)}
         />
       </section>
     );
@@ -1489,4 +1610,25 @@ function CinemaCatalogCard({
 </div>
           </button>
   );
+}
+
+type CinemaHistoryEntry = {
+  item: MediaItem;
+  href: string;
+  scrollY: number;
+};
+
+function readCinemaHistory(): CinemaHistoryEntry | null {
+  const entry = window.history.state
+    ?.dinocinemaDetail as CinemaHistoryEntry | undefined;
+
+  if (
+    !entry?.item ||
+    entry.href !== window.location.href ||
+    typeof entry.scrollY !== "number"
+  ) {
+    return null;
+  }
+
+  return entry;
 }

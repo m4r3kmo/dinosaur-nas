@@ -500,21 +500,21 @@ export default function MovieDetail({
         className={`cinema-file-pagination ${position}`}
         aria-label={`File results pagination ${position}`}
       >
-        <span className="cinema-file-page-info">
-          Showing {pageStart + 1}–{
-            Math.min(pageStart + FILE_PAGE_SIZE, files.length)
-          } of {files.length} results
-        </span>
+        <span className="cinema-file-page-info">{files.length} RESULTS</span>
 
         <div className="cinema-file-page-controls">
           <button
             type="button"
+            aria-label="Previous page"
             disabled={currentPage === 1 || !!busy}
             onClick={() => changeFilePage(
               currentPage - 1, position === "bottom"
             )}
           >
-            ← Previous
+            <span aria-hidden="true">←</span>
+            <span className="cinema-page-direction-label">
+              Previous
+            </span>
           </button>
 
           <select
@@ -538,12 +538,16 @@ export default function MovieDetail({
 
           <button
             type="button"
+            aria-label="Next page"
             disabled={currentPage === pageCount || !!busy}
             onClick={() => changeFilePage(
               currentPage + 1, position === "bottom"
             )}
           >
-            Next →
+            <span className="cinema-page-direction-label">
+              Next
+            </span>
+            <span aria-hidden="true">→</span>
           </button>
         </div>
       </nav>

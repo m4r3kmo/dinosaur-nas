@@ -4,7 +4,9 @@ import { authFetch } from "./authFetch";
 
 function BinarySpyAvatar({ compact = false }: { compact?: boolean }) {
   const patternId = useId();
-  const size = compact ? 32 : 42;
+  const size = compact
+    ? "var(--cinema-avatar-size, 32px)"
+    : 42;
 
   return (
     <svg
@@ -114,11 +116,24 @@ export default function IdentityPanel({
         <summary aria-label="Account menu">
           <BinarySpyAvatar compact />
 
-          <span className="cinema-account-name">
-            {identity?.display_name ?? "Account"}
-          </span>
+          <div className="cinema-account-details">
+            <span className="cinema-account-name">
+              {identity?.display_name ?? "Account"}
+            </span>
 
-          <span aria-hidden="true">⌄</span>
+            {identity && (
+              <small className="cinema-account-auth">
+                {identity.authentication.toUpperCase() === "OIDC"
+                  ? "● SSO AUTHENTICATED"
+                  : "● LOCAL ACCESS"}
+              </small>
+            )}
+          </div>
+
+          <span
+            className="cinema-account-chevron"
+            aria-hidden="true"
+          />
         </summary>
 
         <div className="cinema-account-menu">
