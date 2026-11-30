@@ -283,6 +283,38 @@ def search_providers(
 # Download queue
 # ==========================================
 
+@app.get("/api/files/metadata/{provider}/{file_id}")
+def file_metadata(
+    provider: str,
+    file_id: str,
+    filename: str | None = Query(
+        default=None,
+        max_length=512,
+    ),
+):
+
+    from providers.media_metadata import get_metadata
+
+    try:
+        return get_metadata(
+            provider,
+            file_id,
+            filename=filename,
+        )
+
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid provider or file ID",
+        )
+
+    except sqlite3.Error:
+        raise HTTPException(
+            status_code=503,
+            detail="Metadata cache unavailable",
+        )
+
+
 @app.post("/api/downloads", status_code=202)
 def create_download(request: DownloadRequest):
 

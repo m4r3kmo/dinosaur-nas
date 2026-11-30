@@ -26,6 +26,8 @@ export type MediaItem = {
   genre_ids?: number[];
   tmdb_votes: number;
   csfd_rating: number | null;
+  csfd_id?: number | null;
+  csfd_url?: string | null;
   popularity: number;
   providers: Platform[];
 };

@@ -1,3 +1,5 @@
+import CsfdRatingLink from "./CsfdRatingLink";
+import FileTechnicalMetadata from "./FileTechnicalMetadata";
 import { detectQuality } from "../fileQuality";
 import RatingLogos from "./RatingLogos";
 import { useEffect, useRef, useState } from "react";
@@ -155,8 +157,17 @@ export default function MovieDetail({
   const [detail, setDetail] =
     useState<Details | null>(null);
 
-  const [csfd, setCsfd] =
-    useState<number | null>(null);
+  const [csfd, setCsfd] = useState<{
+    key: string;
+    csfd_rating: number | null;
+    csfd_id?: number | null;
+    csfd_url?: string | null;
+  } | null>(null);
+
+  const csfdKey = `${item.media_type}:${item.id}`;
+
+  const currentCsfd =
+    csfd?.key === csfdKey ? csfd : null;
 
   const [detailError, setDetailError] = useState("");
 
@@ -228,20 +239,26 @@ export default function MovieDetail({
       try {
         const data = await request<{
           csfd_rating: number | null;
+          csfd_id?: number | null;
+          csfd_url?: string | null;
         }>(
-          `/api/discover/ratings/csfd/${item.media_type}/${item.id}`,
+          `/api/discover/ratings/csfd/${item.media_type}/${item.id}?refresh=true`,
           { signal: controller.signal }
         );
 
         const rating = data.csfd_rating;
 
         if (!controller.signal.aborted) {
-          setCsfd(
-            typeof rating === "number" &&
-            rating > 0 && rating <= 100
-              ? rating
-              : null
-          );
+          setCsfd({
+            key: `${item.media_type}:${item.id}`,
+            csfd_rating:
+              typeof rating === "number" &&
+              rating > 0 && rating <= 100
+                ? rating
+                : null,
+            csfd_id: data.csfd_id,
+            csfd_url: data.csfd_url,
+          });
         }
       } catch {
         // Keep the rating unavailable.
@@ -500,21 +517,21 @@ export default function MovieDetail({
         className={`cinema-file-pagination ${position}`}
         aria-label={`File results pagination ${position}`}
       >
-        <span className="cinema-file-page-info">
-          Showing {pageStart + 1}–{
-            Math.min(pageStart + FILE_PAGE_SIZE, files.length)
-          } of {files.length} results
-        </span>
+        <span className="cinema-file-page-info">{files.length} RESULTS</span>
 
         <div className="cinema-file-page-controls">
           <button
             type="button"
+            aria-label="Previous page"
             disabled={currentPage === 1 || !!busy}
             onClick={() => changeFilePage(
               currentPage - 1, position === "bottom"
             )}
           >
-            ← Previous
+            <span aria-hidden="true">←</span>
+            <span className="cinema-page-direction-label">
+              Previous
+            </span>
           </button>
 
           <select
@@ -538,12 +555,16 @@ export default function MovieDetail({
 
           <button
             type="button"
+            aria-label="Next page"
             disabled={currentPage === pageCount || !!busy}
             onClick={() => changeFilePage(
               currentPage + 1, position === "bottom"
             )}
           >
-            Next →
+            <span className="cinema-page-direction-label">
+              Next
+            </span>
+            <span aria-hidden="true">→</span>
           </button>
         </div>
       </nav>
@@ -602,7 +623,23 @@ export default function MovieDetail({
             <div className="cinema-detail-ratings">
               <RatingLogos
                 tmdb={media.tmdb_rating}
-                csfd={csfd ?? media.csfd_rating}
+                csfd={null}
+              />
+
+              <CsfdRatingLink
+                title={media.title}
+                rating={
+                  currentCsfd?.csfd_rating
+                  ?? media.csfd_rating
+                }
+                csfdId={
+                  currentCsfd?.csfd_id
+                  ?? item.csfd_id
+                }
+                csfdUrl={
+                  currentCsfd?.csfd_url
+                  ?? item.csfd_url
+                }
               />
             </div>
 
@@ -835,8 +872,27 @@ export default function MovieDetail({
             const selected = selection?.key === key
               ? selection : null;
 
+            const downloadLabel = queued.has(key)
+              ? "QUEUED"
+              : file.password_protected
+                ? "LOCKED"
+                : busy === key
+                  ? "ADDING..."
+                  : "DOWNLOAD";
+
+
             return (
-              <article className="cinema-file" key={key}>
+              <FileTechnicalMetadata
+                key={key}
+                provider={file.provider}
+                fileId={file.id}
+                filename={file.filename}
+                locked={file.password_protected}
+                quality={quality}
+                duration={file.duration}
+              >
+              {(summary, technicalDetails) => (
+              <article className="cinema-file">
 
                 <FilePreview
                   key={`${key}:${file.thumbnail || ""}`}
@@ -845,19 +901,30 @@ export default function MovieDetail({
                 />
 
                 <div className="cinema-file-info">
-                  <strong>{file.filename}</strong>
+                  <details
+                  className="cinema-filename"
+                  key={file.filename}
+                >
+                  <summary title={file.filename}>
+                    <strong>{file.filename}</strong>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </summary>
+                </details>
 
                   <div className="cinema-file-meta">
                     <span>{SOURCE_NAMES[file.provider]}</span>
                     <span>{formatSize(file.size)}</span>
-                    {quality && (
-                      <span className="cinema-file-quality">
-                        {quality}
-                      </span>
-                    )}
-                    {file.duration && (
-                      <span>{file.duration}</span>
-                    )}
+                    {summary}
                   </div>
 
                   {messages[key] && (
@@ -866,7 +933,10 @@ export default function MovieDetail({
                 </div>
 
                 <button
-                  className="cinema-primary"
+                  type="button"
+                  className="cinema-primary cinema-file-download"
+                  aria-label={downloadLabel}
+                  title={downloadLabel}
                   disabled={
                     !!busy ||
                     queued.has(key) ||
@@ -875,14 +945,37 @@ export default function MovieDetail({
                   }
                   onClick={() => chooseDownload(file)}
                 >
-                  {queued.has(key)
-                    ? "QUEUED"
-                    : file.password_protected
-                      ? "LOCKED"
-                      : busy === key
-                        ? "ADDING..."
-                        : "↓ DOWNLOAD"}
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    {queued.has(key) ? (
+                      <path d="m5 12 4 4L19 6" />
+                    ) : file.password_protected ? (
+                      <>
+                        <rect x="5" y="10"
+                          width="14" height="11" rx="2" />
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                      </>
+                    ) : busy === key ? (
+                      <path d="M5 12h1m6 0h1m6 0h1" />
+                    ) : (
+                      <>
+                        <path d="M12 3v12" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M4 16v5h16v-5" />
+                      </>
+                    )}
+                  </svg>
+                  <span>{downloadLabel}</span>
                 </button>
+
+                {technicalDetails}
 
                 {selected && (
                   <form
@@ -992,13 +1085,17 @@ export default function MovieDetail({
                       >
                         {busy === key
                           ? "ADDING..."
-                          : "ADD TO QUEUE"}
+                          : (selected.library === "downloads"
+                          ? "DOWNLOAD ONLY"
+                          : "DOWNLOAD & IMPORT")}
                       </button>
                     </div>
                   </form>
                 )}
 
               </article>
+              )}
+              </FileTechnicalMetadata>
             );
           })}
         </div>

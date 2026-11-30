@@ -13,7 +13,9 @@ from urllib.request import Request, urlopen
 
 API_URL = "https://api.czdb.cz/search"
 CACHE_TTL = 7 * 24 * 60 * 60
+RATING_REFRESH_TTL = 90 * 24 * 60 * 60
 DAILY_LIMIT = 90
+BACKGROUND_LIMIT = 70
 REQUEST_WINDOW = 24 * 60 * 60
 RETRY_DELAY = 300
 TIMEOUT = 10
@@ -139,15 +141,22 @@ def _normalize(data, tmdb_id, imdb_id, media_type):
         )
 
     row = matches[0]
+
+    not_rated = {
+        **_empty("not_rated"),
+        "csfd_id": row.get("csfd_id"),
+        "csfd_url": row.get("csfd_url"),
+    }
+
     raw_rating = str(row.get("hodnoceni", "")).strip()
 
     if not re.fullmatch(r"(100|[0-9]{1,2})%", raw_rating):
-        return _empty("not_rated")
+        return not_rated
 
     rating = int(raw_rating[:-1])
 
     if rating == 0:
-        return _empty("not_rated")
+        return not_rated
 
     return {
         "csfd_rating": rating,
@@ -162,6 +171,9 @@ def get_rating(
     imdb_id,
     media_type="movie",
     db_path=None,
+    *,
+    refresh=False,
+    background=False,
 ):
     if media_type not in MEDIA_TYPES:
         return _empty("unsupported")
@@ -172,14 +184,13 @@ def get_rating(
     now = int(time.time())
     key = (media_type, tmdb_id)
     api_key = os.getenv("CZDB_API_KEY", "").strip()
+    previous_rating = None
+
+    def unavailable(status):
+        return previous_rating or _empty(status)
 
     with closing(_connect(db_path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
-
-        db.execute(
-            "DELETE FROM ratings WHERE fetched_at <= ?",
-            (now - CACHE_TTL,),
-        )
 
         db.execute(
             "DELETE FROM requests WHERE requested_at <= ?",
@@ -187,27 +198,42 @@ def get_rating(
         )
 
         cached = db.execute("""
-            SELECT payload FROM ratings
+            SELECT payload, fetched_at FROM ratings
             WHERE media_type = ?
               AND tmdb_id = ?
               AND imdb_id = ?
         """, (*key, imdb_id)).fetchone()
 
         if cached:
-            _inc(db, "cache_hits")
             result = json.loads(cached["payload"])
+            rating = result.get("csfd_rating")
+            age = now - cached["fetched_at"]
 
-            # CZDB does not consider zero a verified rating.
-            # Handle legacy cache records without another API call.
-            if result.get("csfd_rating") == 0:
-                return _empty("not_rated")
+            valid = (
+                result.get("status") == "ok"
+                and type(rating) is int
+                and 1 <= rating <= 100
+            )
 
-            return result
+            if valid:
+                previous_rating = result
+
+                if background or not refresh or age < RATING_REFRESH_TTL:
+                    _inc(db, "cache_hits")
+                    return result
+
+            elif background or age < CACHE_TTL:
+                _inc(db, "cache_hits")
+
+                if rating == 0:
+                    return _empty("not_rated")
+
+                return result
 
         _inc(db, "cache_misses")
 
         if not api_key:
-            return _empty("disabled")
+            return unavailable("disabled")
 
         paused = db.execute("""
             SELECT value FROM settings
@@ -215,14 +241,16 @@ def get_rating(
         """).fetchone()
 
         if paused and paused["value"] > now:
-            return _empty("rate_limited")
+            return unavailable("rate_limited")
 
         used = db.execute(
             "SELECT COUNT(*) FROM requests"
         ).fetchone()[0]
 
-        if used >= DAILY_LIMIT:
-            return _empty("rate_limited")
+        limit = BACKGROUND_LIMIT if background else DAILY_LIMIT
+
+        if used >= limit:
+            return unavailable("rate_limited")
 
         recent = db.execute("""
             SELECT 1 FROM requests
@@ -233,7 +261,7 @@ def get_rating(
         """, (*key, now - RETRY_DELAY)).fetchone()
 
         if recent:
-            return _empty("retry_later")
+            return unavailable("retry_later")
 
         db.execute("""
             INSERT INTO requests
@@ -262,22 +290,25 @@ def get_rating(
                         value = excluded.value
                 """, (int(time.time()) + REQUEST_WINDOW,))
 
-            return _empty("rate_limited")
+            return unavailable("rate_limited")
 
         if exc.code in (401, 403):
-            return _empty("auth_error")
+            return unavailable("auth_error")
 
-        return _empty("api_error")
+        return unavailable("api_error")
 
     except (URLError, OSError, ValueError):
         _record_error(db_path)
-        return _empty("api_error")
+        return unavailable("api_error")
 
     with closing(_connect(db_path)) as db, db:
         if result["status"] in (
             "ok", "not_found", "not_rated", "ambiguous"
         ):
             _inc(db, result["status"])
+
+        if previous_rating and result["status"] != "ok":
+            return previous_rating
 
         db.execute("""
             INSERT INTO ratings
@@ -299,7 +330,9 @@ def get_rating(
     return result
 
 
-def get_cached_ratings(media_type, tmdb_ids, db_path=None):
+def get_cached_ratings(
+    media_type, tmdb_ids, db_path=None, *, include_identity=False
+):
     """Read cached ratings without contacting CZDB."""
 
     if media_type not in MEDIA_TYPES:
@@ -320,7 +353,6 @@ def get_cached_ratings(media_type, tmdb_ids, db_path=None):
     )
 
     ratings = {}
-    cutoff = int(time.time()) - CACHE_TTL
 
     try:
         if not path.is_file():
@@ -344,9 +376,8 @@ def get_cached_ratings(media_type, tmdb_ids, db_path=None):
                 rows = db.execute(
                     "SELECT tmdb_id, payload FROM ratings "
                     "WHERE media_type = ? "
-                    "AND fetched_at > ? "
                     f"AND tmdb_id IN ({placeholders})",
-                    (media_type, cutoff, *batch),
+                    (media_type, *batch),
                 )
 
                 for tmdb_id, payload in rows:
@@ -365,7 +396,18 @@ def get_cached_ratings(media_type, tmdb_ids, db_path=None):
                         and type(rating) is int
                         and 1 <= rating <= 100
                     ):
-                        ratings[tmdb_id] = rating
+                        ratings[tmdb_id] = (
+                            data if include_identity else rating
+                        )
+
+                    elif (
+                        include_identity
+                        and data.get("status") == "not_rated"
+                    ):
+                        ratings[tmdb_id] = {
+                            **data,
+                            "csfd_rating": None,
+                        }
 
     except (sqlite3.Error, OSError):
         # A cache failure must not break the movie catalog.

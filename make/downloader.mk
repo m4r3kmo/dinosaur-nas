@@ -154,3 +154,46 @@ port-forward-downloader:
 		svc/"$(DOWNLOADER_RELEASE)" \
 		$(DOWNLOADER_LOCAL_PORT):8085 \
 		--address 127.0.0.1
+
+# ---------------------------------------------------------------------------
+# Feature branch test deployment
+# ---------------------------------------------------------------------------
+
+.PHONY: deploy-downloader-test
+
+deploy-downloader-test: storage-verify lint-downloader check-downloader-image check-downloader-idle
+	@set -eu; \
+	branch=$$(git branch --show-current); \
+	case "$$branch" in \
+		feature/*) ;; \
+		*) echo "ERROR: Test deployment requires a feature branch."; exit 1 ;; \
+	esac; \
+	case "$(DOWNLOADER_VERSION)" in \
+		*-test|*-test.*) ;; \
+		*) echo "ERROR: Test image version required."; exit 1 ;; \
+	esac; \
+	test -z "$$(git status --porcelain -- apps/downloader services/downloader versions.mk)" || { \
+		echo "ERROR: Commit downloader changes first."; exit 1; \
+	}; \
+	git fetch origin "$$branch"; \
+	revision=$$(git rev-parse FETCH_HEAD); \
+	test "$$revision" = "$$(git rev-parse HEAD)" || { \
+		echo "ERROR: Push feature branch first."; exit 1; \
+	}; \
+	kubectl -n argocd get application "$(DOWNLOADER_RELEASE)" -o json | \
+		python3 -c 'import json,sys; p=json.load(sys.stdin)["spec"].get("syncPolicy") or {}; a=p.get("automated"); sys.exit("ERROR: Automated sync is enabled") if a is not None and a.get("enabled") is not False else None'; \
+	manifest=$$(helm template "$(DOWNLOADER_RELEASE)" \
+		"$(DOWNLOADER_CHART)" \
+		--namespace "$(DOWNLOADER_NAMESPACE)" \
+		--show-only templates/deployment.yaml); \
+	image=$$(printf '%s\n' "$$manifest" | kubectl create \
+		--dry-run=client -f - \
+		-o jsonpath='{.spec.template.spec.containers[0].image}'); \
+	test "$$image" = "$(DOWNLOADER_IMAGE)" || { \
+		echo "ERROR: Test image version mismatch."; exit 1; \
+	}; \
+	echo "Deploying test revision $$revision"; \
+	$(ARGOCD) app sync "$(DOWNLOADER_RELEASE)" --revision "$$revision"
+	$(ARGOCD) app wait "$(DOWNLOADER_RELEASE)" --operation --health --timeout 300
+	kubectl -n "$(DOWNLOADER_NAMESPACE)" rollout status \
+		deployment/"$(DOWNLOADER_RELEASE)" --timeout=180s

@@ -1,3 +1,10 @@
+import CsfdRatingLink from "./CsfdRatingLink";
+import {
+  useLayoutEffect as useCinemaLayoutEffect,
+  useRef as useCinemaHistoryRef,
+} from "react";
+import useCsfdRating from "./useCsfdRating";
+import type { MediaItem as CinemaCardItem } from "./types";
 import cinemaRatingTmdbLogo from "./tmdb-logo.svg";
 import { useEffect, useRef, useState } from "react";
 import { authFetch } from "../authFetch";
@@ -188,11 +195,128 @@ export default function CinemaPage({
   onSearch: (item: MediaItem) => void;
 }) {
   const [selected, setSelected] =
-    useState<MediaItem | null>(null);
+    useState<MediaItem | null>(
+      () => readCinemaHistory()?.item ?? null
+    );
+
+  const catalogScroll = useCinemaHistoryRef(
+    readCinemaHistory()?.scrollY ?? 0
+  );
+
+  const catalogHref = useCinemaHistoryRef(
+    window.location.href
+  );
+
+  const scrollTarget = useCinemaHistoryRef<number | null>(
+    selected ? 0 : null
+  );
+
+  const pendingBack = useCinemaHistoryRef<{
+    restore: boolean;
+    after?: () => void;
+  } | null>(null);
+
+  useCinemaLayoutEffect(() => {
+    const previousRestoration =
+      window.history.scrollRestoration;
+
+    window.history.scrollRestoration = "manual";
+
+    function onPopState() {
+      if (window.location.href !== catalogHref.current) {
+        return;
+      }
+
+      const entry = readCinemaHistory();
+      const pending = pendingBack.current;
+
+      pendingBack.current = null;
+
+      if (entry) {
+        catalogScroll.current = entry.scrollY;
+        scrollTarget.current = 0;
+        setSelected(entry.item);
+        return;
+      }
+
+      scrollTarget.current =
+        pending?.restore === false
+          ? null
+          : catalogScroll.current;
+
+      setSelected(null);
+
+      pending?.after?.();
+    }
+
+    window.addEventListener("popstate", onPopState);
+
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+
+      window.history.scrollRestoration =
+        previousRestoration;
+    };
+  }, []);
+
+  useCinemaLayoutEffect(() => {
+    const target = scrollTarget.current;
+
+    if (target === null) return;
+
+    scrollTarget.current = null;
+
+    window.scrollTo({
+      top: target,
+      left: 0,
+      behavior: "instant",
+    });
+  }, [selected]);
 
   function openTitle(item: MediaItem) {
+    if (pendingBack.current) return;
+
+    const current = readCinemaHistory();
+
+    catalogHref.current = window.location.href;
+
+    if (!current) {
+      catalogScroll.current = window.scrollY;
+    }
+
+    const state = {
+      ...window.history.state,
+      dinocinemaDetail: {
+        item,
+        href: window.location.href,
+        scrollY: catalogScroll.current,
+      },
+    };
+
+    if (current) {
+      window.history.replaceState(state, "");
+    } else {
+      window.history.pushState(state, "");
+    }
+
+    scrollTarget.current = 0;
     setSelected(item);
-    window.scrollTo(0, 0);
+  }
+
+  function dismissTitle(
+    restore = false,
+    after?: () => void,
+  ) {
+    if (pendingBack.current) return;
+
+    if (readCinemaHistory()) {
+      pendingBack.current = { restore, after };
+      window.history.back();
+      return;
+    }
+
+    setSelected(null);
+    after?.();
   }
 
   const [kind, setKind] =
@@ -461,7 +585,7 @@ export default function CinemaPage({
 
   function chooseMode(next: Mode) {
     setLegacy(null);
-    setSelected(null);
+    dismissTitle();
     setMode(next);
     setQuery("");
     setSearchInput("");
@@ -470,7 +594,7 @@ export default function CinemaPage({
 
   function chooseKind(next: "movie" | "tv") {
     setLegacy(null);
-    setSelected(null);
+    dismissTitle();
 
     if (next === kind) return;
 
@@ -600,7 +724,7 @@ export default function CinemaPage({
 
   function classics() {
     setLegacy(null);
-    setSelected(null);
+    dismissTitle();
     const filters = {
       ...applied,
       yearFrom: "1980",
@@ -722,14 +846,76 @@ export default function CinemaPage({
       </nav>
   );
 
+  const [showBackToTop, setShowBackToTop] =
+    useState(false);
+
+  useEffect(() => {
+    function updateScrollPosition() {
+      const paginationNearby = Array.from(
+        document.querySelectorAll(
+          ".cinema-file-pagination"
+        )
+      ).some(element => {
+        const rect = element.getBoundingClientRect();
+
+        return (
+          rect.top < window.innerHeight &&
+          rect.bottom > window.innerHeight - 100
+        );
+      });
+
+      setShowBackToTop(
+        window.scrollY > 500 && !paginationNearby
+      );
+    }
+
+    updateScrollPosition();
+
+    window.addEventListener(
+      "scroll",
+      updateScrollPosition,
+      { passive: true },
+    );
+
+    window.addEventListener(
+      "resize",
+      updateScrollPosition,
+    );
+
+    const observer = new ResizeObserver(
+      updateScrollPosition
+    );
+
+    const page = document.querySelector(
+      ".cinema-shell > .cinema-page"
+    );
+
+    if (page) observer.observe(page);
+
+    return () => {
+      observer.disconnect();
+
+      window.removeEventListener(
+        "scroll",
+        updateScrollPosition,
+      );
+
+      window.removeEventListener(
+        "resize",
+        updateScrollPosition,
+      );
+    };
+  }, [selected]);
+
   const navigation = (
+    <>
     <header className="cinema-header cinema-topbar">
 
       <button
         type="button"
         className="cinema-brand"
         onClick={() => {
-          setSelected(null);
+          dismissTitle();
           setLegacy(null);
           chooseKind("movie");
           chooseMode("popular");
@@ -739,7 +925,20 @@ export default function CinemaPage({
         <img src={dinosaurLogo} alt="" className="cinema-brand-icon" />
 
         <div>
-          <h1>DINOCINEMA_</h1>
+          <h1 className="cinema-typewriter">
+            <span className="cinema-brand-reserve">
+              DINOCINEMA_
+            </span>
+            <span
+              className="cinema-typewriter-line"
+              aria-hidden="true"
+            >
+              <span className="cinema-typed">
+                DINOCINEMA
+              </span>
+              <span className="cinema-cursor">_</span>
+            </span>
+          </h1>
           <small>DINOSAUR NAS CINEMA</small>
         </div>
       </button>
@@ -752,7 +951,7 @@ export default function CinemaPage({
           className={kind === "movie" ? "active" : ""}
           aria-pressed={kind === "movie"}
           onClick={() => {
-            setSelected(null);
+            dismissTitle();
             setLegacy(null);
             chooseKind("movie");
           }}
@@ -764,7 +963,7 @@ export default function CinemaPage({
           className={kind === "tv" ? "active" : ""}
           aria-pressed={kind === "tv"}
           onClick={() => {
-            setSelected(null);
+            dismissTitle();
             setLegacy(null);
             chooseKind("tv");
           }}
@@ -791,10 +990,9 @@ export default function CinemaPage({
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <rect x="3" y="3" width="7" height="7" rx="1" />
-            <rect x="14" y="3" width="7" height="7" rx="1" />
-            <rect x="3" y="14" width="7" height="7" rx="1" />
-            <rect x="14" y="14" width="7" height="7" rx="1" />
+            <path d="m3 10 9-7 9 7" />
+            <path d="M5 9v12h14V9" />
+            <path d="M9 21v-8h6v8" />
           </svg>
           <span>DINOLAB HUB</span>
         </a>
@@ -802,7 +1000,7 @@ export default function CinemaPage({
         <button
           className="cinema-downloads"
           aria-label="Downloads"
-          onClick={onBack}
+          onClick={() => dismissTitle(false, onBack)}
         >
           <svg
             viewBox="0 0 24 24"
@@ -823,6 +1021,35 @@ export default function CinemaPage({
         <IdentityPanel compact />
       </div>
     </header>
+
+      {showBackToTop && !selected && (
+        <button
+          type="button"
+          className="cinema-back-to-top"
+          aria-label="Back to top"
+          title="Back to top"
+          onClick={() => window.scrollTo({
+            top: 0,
+            behavior: window.matchMedia(
+              "(prefers-reduced-motion: reduce)"
+            ).matches ? "instant" : "smooth",
+          })}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 19V5" />
+            <path d="m5 12 7-7 7 7" />
+          </svg>
+        </button>
+      )}
+    </>
   );
 
   if (selected) {
@@ -833,7 +1060,7 @@ export default function CinemaPage({
         <MovieDetail
           key={selected.key}
           item={selected}
-          onBack={() => setSelected(null)}
+          onBack={() => dismissTitle(true)}
         />
       </section>
     );
@@ -1229,9 +1456,7 @@ export default function CinemaPage({
                   </select>
                 </label>
 
-              </div>
 
-              <div className="cinema-filter-grid">
                 <label>
                   Maximum votes
                   <select
@@ -1250,8 +1475,6 @@ export default function CinemaPage({
                     ))}
                   </select>
                 </label>
-              </div>
-
               <label className="cinema-rating-control">
                 <span>
                   Minimum TMDB rating
@@ -1271,6 +1494,7 @@ export default function CinemaPage({
                   }
                 />
               </label>
+              </div>
             </>
           ) : (
             <p className="cinema-note">
@@ -1342,76 +1566,13 @@ export default function CinemaPage({
       <div className="cinema-movie-grid">
 
         {visibleItems.map(item => (
-          <button
-            type="button"
-            className="cinema-movie"
+          <CinemaCatalogCard
             key={item.key}
-            onClick={() => openTitle(item)}
-          >
-            <div className="cinema-poster">
-
-              {item.poster ? (
-                <img
-                  src={item.poster}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
-                <span>NO POSTER</span>
-              )}
-
-
-
-              {library?.has(item.key) && (
-                <span className="cinema-owned">
-                  ✓ IN LIBRARY
-                </span>
-              )}
-
-              <span className="cinema-poster-action">
-                EXPLORE TITLE →
-              </span>
-            </div>
-
-            <div className="cinema-movie-info">
-              <strong title={item.title}>
-                {item.title}
-              </strong>
-              <small>{item.year || "—"}</small>
-
-
-
-
-
-<span className="cinema-card-ratings">
-                {item.tmdb_rating != null && (
-                  <strong className="cinema-rating cinema-rating-tmdb">
-                    <img
-                    className="cinema-score-logo"
-                    src={cinemaRatingTmdbLogo}
-                    alt="TMDB"
-                    loading="lazy"
-                  />
-                  <span className="cinema-score-value">
-                    {Math.round(item.tmdb_rating)}<small>%</small>
-                  </span>
-                  </strong>
-                )}
-
-                {typeof item.csfd_rating === "number" &&
-                  item.csfd_rating > 0 &&
-                  item.csfd_rating <= 100 && (
-                    <strong className="cinema-rating cinema-rating-csfd">
-                      <span className="cinema-score-csfd-logo">ČSFD</span>
-                      <span className="cinema-score-value">
-                        {Math.round(item.csfd_rating)}<small>%</small>
-                      </span>
-                    </strong>
-                  )}
-              </span>
-</div>
-          </button>
+            item={item}
+            owned={Boolean(library?.has(item.key))}
+            ratingLogo={cinemaRatingTmdbLogo}
+            onOpen={() => openTitle(item)}
+          />
         ))}
 
       </div>
@@ -1454,4 +1615,128 @@ export default function CinemaPage({
 
     </section>
   );
+}
+
+function CinemaCatalogCard({
+  item,
+  owned,
+  ratingLogo,
+  onOpen,
+}: {
+  item: CinemaCardItem & {
+    csfd_id?: number | null;
+    csfd_url?: string | null;
+  };
+  owned: boolean;
+  ratingLogo: string;
+  onOpen: () => void;
+}) {
+  const hasCachedRating =
+    typeof item.csfd_rating === "number" &&
+    item.csfd_rating > 0 &&
+    item.csfd_rating <= 100;
+
+  const { cardRef, result } = useCsfdRating<HTMLDivElement>(
+    item.media_type,
+    item.id,
+    !hasCachedRating,
+  );
+
+  const csfdRating = hasCachedRating
+    ? item.csfd_rating
+    : result?.csfd_rating ?? null;
+
+  return (
+    <div
+      className="cinema-movie cinema-linked-card"
+      ref={cardRef}
+    >
+      <button
+        type="button"
+        className="cinema-card-open"
+        aria-label={`Explore ${item.title}`}
+        onClick={onOpen}
+      />
+            <div className="cinema-poster">
+
+              {item.poster ? (
+                <img
+                  src={item.poster}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span>NO POSTER</span>
+              )}
+
+
+
+              {owned && (
+                <span className="cinema-owned">
+                  ✓ IN LIBRARY
+                </span>
+              )}
+
+              <span className="cinema-poster-action">
+                EXPLORE TITLE →
+              </span>
+            </div>
+
+            <div className="cinema-movie-info">
+              <strong title={item.title}>
+                {item.title}
+              </strong>
+              <small>{item.year || "—"}</small>
+
+
+
+
+
+<span className="cinema-card-ratings">
+                {item.tmdb_rating != null && (
+                  <strong className="cinema-rating cinema-rating-tmdb">
+                    <img
+                    className="cinema-score-logo"
+                    src={ratingLogo}
+                    alt="TMDB"
+                    loading="lazy"
+                  />
+                  <span className="cinema-score-value">
+                    {Math.round(item.tmdb_rating)}<small>%</small>
+                  </span>
+                  </strong>
+                )}
+
+                <CsfdRatingLink
+                  title={item.title}
+                  rating={csfdRating}
+                  csfdId={result?.csfd_id ?? item.csfd_id}
+                  csfdUrl={result?.csfd_url ?? item.csfd_url}
+                />
+              </span>
+</div>
+          </div>
+  );
+}
+
+type CinemaHistoryEntry = {
+  item: MediaItem;
+  href: string;
+  scrollY: number;
+};
+
+function readCinemaHistory(): CinemaHistoryEntry | null {
+  const entry = window.history.state
+    ?.dinocinemaDetail as CinemaHistoryEntry | undefined;
+
+  if (
+    !entry?.item ||
+    entry.href !== window.location.href ||
+    typeof entry.scrollY !== "number"
+  ) {
+    return null;
+  }
+
+  return entry;
 }
