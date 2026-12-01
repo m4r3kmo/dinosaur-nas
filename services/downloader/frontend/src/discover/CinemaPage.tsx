@@ -1092,6 +1092,7 @@ export default function CinemaPage({
 <DiscoverPage
           key={legacy}
           initialMode={legacy}
+          embedded
           onBack={() => chooseMode("discover")}
           onSearch={openTitle}
         />

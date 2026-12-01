@@ -1111,8 +1111,8 @@ function App() {
   }
 
   return (
-    <main>
-      <header className="dinosaur-header">
+    <main className="downloader-shell">
+      <header className="downloader-command-bar cinema-shell">
         <div className="dino-brand">
           <h1 className="brand">
             <button
@@ -1130,35 +1130,40 @@ function App() {
             </button>
             <span>DINOCINEMA_</span>
           </h1>
-          <p className="brand-subtitle">FILE TRANSFER SYSTEM // DINOSAUR-NAS</p>
+          <p className="brand-subtitle">
+            FILE TRANSFER SYSTEM // DINOSAUR-NAS
+          </p>
         </div>
 
-        <SystemTelemetry connected={connected} />
+        <div className="downloader-command-actions">
+          <button
+            type="button"
+            className="downloader-catalog-link"
+            onClick={openDiscover}
+            disabled={loading || batchBusy}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4" />
+            </svg>
+            <span>CATALOG</span>
+          </button>
+
+          <IdentityPanel compact />
+        </div>
       </header>
 
-      <IdentityPanel />
-
-      <nav
-        className="discover-navigation"
-        aria-label="Main navigation"
-      >
-        <button
-          type="button"
-          className="active"
-          aria-current="page"
-        >
-          DOWNLOADS
-        </button>
-
-        <button
-          type="button"
-          className="discover-link"
-          onClick={openDiscover}
-          disabled={loading || batchBusy}
-        >
-          DISCOVER
-        </button>
-      </nav>
+      <div className="downloader-telemetry-panel">
+        <SystemTelemetry connected={connected} />
+      </div>
 
       {discoverSeries && (
         <SeriesLibraryStatus

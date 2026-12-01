@@ -61,10 +61,12 @@ export default function DiscoverPage({
   onBack,
   onSearch,
   initialMode = "releases",
+  embedded = false,
 }: {
   onBack: () => void;
   onSearch: (item: MediaItem) => void;
   initialMode?: "releases" | "streaming";
+  embedded?: boolean;
 }) {
 
   const [mediaType, setMediaType] =
@@ -311,6 +313,15 @@ export default function DiscoverPage({
   return (
     <section className="discover-page">
 
+      {embedded ? (
+        <div className="release-view-heading">
+          <h2>{mode === "releases"
+            ? "New Releases"
+            : "Streaming Catalog"}</h2>
+          <small>STREAMING RELEASE RADAR // SK REGION</small>
+        </div>
+      ) : (
+        <>
       <div className="discover-heading">
         <div>
           <h1 className="brand discover-brand">
@@ -355,6 +366,9 @@ export default function DiscoverPage({
 
 
       </div>
+
+        </>
+      )}
 
       <div className="discover-filters">
 
