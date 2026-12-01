@@ -154,13 +154,30 @@ export default function SystemTelemetry({
         >
           <span className="dino-status-dot" />
           <span>
-            DINOSAUR {connected ? "ONLINE" : "OFFLINE"}
+            <span className="dino-status-label">
+              <small>SYS://NODE_STATUS</small>
+              <strong>DINOSAUR</strong>
+              <span
+                className="dino-status-state"
+                data-state={connected ? "online" : "offline"}
+              >
+                {connected ? "ONLINE" : "OFFLINE"}
+              </span>
+            </span>
           </span>
         </div>
 
-        <div className="dino-clock">
+        <div className="dino-clock dino-terminal-clock">
+          <span className="dino-clock-label">
+            SYS://LOCAL_TIME
+          </span>
+
           <time className="dino-clock-time">
             {timeFormatter.format(now)}
+            <span
+              className="dino-clock-cursor"
+              aria-hidden="true"
+            />
           </time>
 
           <span className="dino-clock-date">

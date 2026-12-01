@@ -2089,3 +2089,172 @@ main.downloader-shell {
     padding: 10px;
   }
 }
+
+/* DinoCinema - Compact Retro System Terminal */
+
+.downloader-shell .dino-status-label {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  line-height: 1.2;
+  text-shadow: none;
+}
+
+.downloader-shell .dino-status-label > small {
+  color: #829b65;
+  font-size: 10px;
+  letter-spacing: .5px;
+}
+
+.downloader-shell .dino-status-label > strong {
+  color: #dce8d3;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 1px;
+}
+
+.downloader-shell .dino-status-state {
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.downloader-shell .dino-status-state[data-state="online"] {
+  color: #b4ef22;
+}
+
+.downloader-shell .dino-status-state[data-state="offline"] {
+  color: #ef7373;
+}
+
+/* Compact clock enclosure */
+
+.downloader-shell .dino-clock.dino-terminal-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+
+  width: 170px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+
+  gap: 4px;
+  padding: 10px 12px;
+
+  background: #0a1108;
+  border: 1px solid #35452e;
+  border-radius: 7px;
+
+  text-align: left;
+  text-shadow: none;
+  box-shadow: inset 0 1px 5px rgba(0, 0, 0, .2);
+
+  font-family: "Share Tech Mono", monospace;
+}
+
+.downloader-shell .dino-terminal-clock .dino-clock-label {
+  color: #829b65;
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: .3px;
+  white-space: nowrap;
+}
+
+.downloader-shell .dino-terminal-clock .dino-clock-time {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 3px;
+
+  color: #b4ef22;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.1;
+
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+/* Small blinking underscore */
+
+.downloader-shell .dino-clock-cursor {
+  display: inline-block;
+  align-self: flex-end;
+  flex: 0 0 auto;
+
+  width: 8px;
+  height: 2px;
+  margin-bottom: 3px;
+
+  background: #b4ef22;
+
+  animation: dino-terminal-blink 1.2s step-end infinite;
+}
+
+@keyframes dino-terminal-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.downloader-shell .dino-terminal-clock .dino-clock-date {
+  display: block;
+  margin: 0;
+  color: #899a7d;
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* Mobile terminal */
+
+@media (max-width: 700px) {
+  .downloader-shell .dino-clock.dino-terminal-clock {
+    width: 145px;
+    padding: 8px;
+    gap: 3px;
+    border-radius: 6px;
+  }
+
+  .downloader-shell .dino-terminal-clock .dino-clock-time {
+    font-size: 22px;
+  }
+
+  .downloader-shell .dino-terminal-clock .dino-clock-label {
+    font-size: 9px;
+  }
+
+  .downloader-shell .dino-terminal-clock .dino-clock-date {
+    font-size: 9px;
+  }
+
+  .downloader-shell .dino-clock-cursor {
+    width: 6px;
+    height: 2px;
+    margin-bottom: 2px;
+  }
+
+  .downloader-shell .dino-status-label > strong {
+    font-size: 18px;
+  }
+
+  .downloader-shell .dino-status-label > small {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .downloader-shell .dino-clock-cursor {
+    animation: none;
+  }
+}
