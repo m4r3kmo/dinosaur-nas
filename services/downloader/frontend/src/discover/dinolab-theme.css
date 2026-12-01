@@ -3477,3 +3477,103 @@ main.cinema-shell,
 .cinema-shell .cinema-file-toolbar {
   scroll-margin-top: 160px;
 }
+
+/* DinoCinema 0.8.3 - file metadata overflow fix */
+
+.cinema-shell .cinema-page .cinema-file {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.cinema-shell .cinema-page .cinema-file-info {
+  min-width: 0;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cinema-shell .cinema-file-meta {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.cinema-shell .cinema-filename,
+.cinema-shell .cinema-filename > summary {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cinema-shell .cinema-filename > summary > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cinema-shell .cinema-filename strong {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.cinema-shell .cinema-file-tech-tag {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cinema-shell .cinema-technical-details,
+.cinema-shell .cinema-technical-body,
+.cinema-shell .cinema-technical-video,
+.cinema-shell .cinema-technical-audio,
+.cinema-shell .cinema-technical-field {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.cinema-shell .cinema-technical-field strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .cinema-shell .cinema-page .cinema-file {
+    grid-template-columns: 88px minmax(0, 1fr) 44px;
+    align-items: start;
+    gap: 8px;
+  }
+
+  .cinema-shell .cinema-page .cinema-file-preview {
+    align-self: start;
+  }
+
+  .cinema-shell .cinema-page .cinema-file-download {
+    align-self: start;
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .cinema-shell .cinema-technical-details {
+    grid-column: 1 / -1;
+  }
+
+  .cinema-shell .cinema-technical-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cinema-shell .cinema-technical-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cinema-shell .cinema-audio-table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .cinema-shell .cinema-audio-table :is(th, td) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
