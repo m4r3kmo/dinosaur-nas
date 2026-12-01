@@ -1,4 +1,5 @@
 import re
+import unicodedata
 import urllib.request
 
 from urllib.parse import quote
@@ -9,6 +10,28 @@ from .fastshare_metadata import parse_fastshare_metadata
 
 MAX_HTML_SIZE = 2 * 1024 * 1024
 TIMEOUT = 15
+
+
+def slugify_filename(filename):
+    normalized = unicodedata.normalize(
+        "NFKD", filename.lower()
+    )
+
+    normalized = "".join(
+        char for char in normalized
+        if not unicodedata.combining(char)
+    )
+
+    slug = re.sub(
+        r"[^a-z0-9._-]+", "-", normalized
+    )
+
+    slug = re.sub(r"-+", "-", slug).strip("-")
+
+    if not slug or slug in (".", ".."):
+        raise ValueError("Invalid FastShare slug")
+
+    return slug
 
 
 def detail_url(file_id, filename):
@@ -27,7 +50,7 @@ def detail_url(file_id, filename):
 
     return (
         f"https://fastshare.cloud/{file_id}/"
-        + quote(filename.lower(), safe="")
+        + quote(slugify_filename(filename), safe="")
     )
 
 
