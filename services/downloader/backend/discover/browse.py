@@ -5,9 +5,15 @@ from datetime import date
 from .catalog import DiscoverCatalog, PLATFORMS, REGION
 from .genres import GENRES, genre_ids_for
 from .csfd import get_cached_ratings
+from .local_catalog import (
+    query_local_catalog,
+    PAGE_SIZE,
+    MAX_LOCAL_PAGES,
+)
 
 
 MODES = (
+    "discover",
     "trending",
     "popular",
     "top_rated",
@@ -40,6 +46,7 @@ class BrowseCatalog:
         year_to=0,
         original_language="",
         max_votes=0,
+        seed=0,
     ):
 
         if media_type not in ("movie", "tv"):
@@ -51,8 +58,17 @@ class BrowseCatalog:
         if scope not in ("global", "streaming"):
             raise ValueError("Invalid catalog scope")
 
-        if not 1 <= page <= MAX_BROWSE_PAGE:
+        max_pages = (
+            MAX_LOCAL_PAGES
+            if mode == "discover"
+            else MAX_BROWSE_PAGE
+        )
+
+        if not 1 <= page <= max_pages:
             raise ValueError("Invalid page")
+
+        if not 0 <= seed <= 2147483647:
+            raise ValueError("Invalid catalog seed")
 
         if not 0 <= min_rating <= 100:
             raise ValueError("Invalid rating")
@@ -114,6 +130,79 @@ class BrowseCatalog:
             raise ValueError(
                 "Filters require a discover catalog mode"
             )
+
+        if mode == "discover":
+            ids = genre_ids_for(media_type, genres)
+
+            if genres and not ids:
+                return self.response(
+                    mode, media_type, scope, page,
+                    [], 0, 0,
+                )
+
+            raws, total, indexed, catalog_total = (
+                query_local_catalog(
+                    media_type=media_type,
+                    provider_id=provider_id,
+                    page=page,
+                    seed=seed,
+                    min_rating=min_rating,
+                    min_votes=min_votes,
+                    max_votes=max_votes,
+                    genre_ids=ids,
+                    year_from=year_from,
+                    year_to=year_to,
+                    original_language=original_language,
+                )
+            )
+
+            provider = (
+                {
+                    "id": provider_id,
+                    "name": PLATFORMS[provider_id],
+                    "logo": None,
+                }
+                if provider_id else None
+            )
+
+            items = []
+
+            for raw in raws:
+                item = self.catalog.normalize(
+                    raw, media_type, provider
+                )
+
+                item["providers"] = (
+                    [provider] if provider else []
+                )
+
+                item["poster"] = self.client.poster_url(
+                    raw.get("poster_path"), "w500"
+                )
+
+                item["availability_checked"] = False
+                items.append(item)
+
+            self.attach_cached_ratings(media_type, items)
+
+            response = self.response(
+                mode,
+                media_type,
+                scope,
+                page,
+                items,
+                (total + PAGE_SIZE - 1) // PAGE_SIZE,
+                total,
+            )
+
+            response.update({
+                "catalog_source": "local",
+                "indexed_titles": indexed,
+                "catalog_titles": catalog_total,
+                "seed": seed,
+            })
+
+            return response
 
         params = {
             "language": "en-US",
@@ -282,6 +371,21 @@ class BrowseCatalog:
 
             items.append(item)
 
+        self.attach_cached_ratings(media_type, items)
+
+        return self.response(
+            mode,
+            media_type,
+            scope,
+            page,
+            items,
+            int(payload.get("total_pages") or 0),
+            int(payload.get("total_results") or 0),
+        )
+
+    @staticmethod
+    def attach_cached_ratings(media_type, items):
+
         cached_ratings = get_cached_ratings(
             media_type,
             [item.get("id") for item in items],
@@ -294,16 +398,6 @@ class BrowseCatalog:
             item["csfd_rating"] = cached.get("csfd_rating")
             item["csfd_id"] = cached.get("csfd_id")
             item["csfd_url"] = cached.get("csfd_url")
-
-        return self.response(
-            mode,
-            media_type,
-            scope,
-            page,
-            items,
-            int(payload.get("total_pages") or 0),
-            int(payload.get("total_results") or 0),
-        )
 
     @staticmethod
     def response(
@@ -322,9 +416,14 @@ class BrowseCatalog:
             "count": len(items),
             "total_results": total_results,
             "total_pages": total_pages,
-            "max_pages": MAX_BROWSE_PAGE,
+            "max_pages": (
+                MAX_LOCAL_PAGES if mode == "discover"
+                else MAX_BROWSE_PAGE
+            ),
             "has_more": page < min(
-                total_pages, MAX_BROWSE_PAGE
+                total_pages,
+                MAX_LOCAL_PAGES if mode == "discover"
+                else MAX_BROWSE_PAGE
             ),
             "items": items,
         }

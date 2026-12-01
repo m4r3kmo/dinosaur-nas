@@ -3284,3 +3284,51 @@ main.cinema-shell,
   white-space: nowrap;
 }
 
+
+/* DinoCinema 0.8.3 - catalog shuffle */
+
+.cinema-shell button.cinema-shuffle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid #68813d;
+  border-radius: 5px;
+  background: #29391d;
+  color: #b4ef22;
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cinema-shell button.cinema-shuffle svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.cinema-shell button.cinema-shuffle:hover:not(:disabled) {
+  background: #35451c;
+  border-color: #b4ef22;
+}
+
+.cinema-shell button.cinema-shuffle:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.cinema-shell .cinema-results-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 700px) {
+  .cinema-shell button.cinema-shuffle {
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+}
