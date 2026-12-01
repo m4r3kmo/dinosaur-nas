@@ -4,6 +4,7 @@ import shutil
 import time
 import urllib.parse
 import urllib.request
+import urllib.error
 
 from pathlib import Path
 from getpass import getpass
@@ -15,7 +16,24 @@ DOWNLOAD_DIR = Path("/mnt/storage/media/downloads")
 CHUNK_SIZE = 1024 * 1024
 
 
-def download_file(client, item, destination):
+class DownloadPaused(Exception):
+    pass
+
+
+class ResumeNotSupported(Exception):
+    pass
+
+
+def download_file(
+    client, item, destination,
+    should_pause=None,
+    allow_resume=False,
+):
+    def check_pause():
+        if should_pause and should_pause():
+            raise DownloadPaused()
+
+    check_pause()
 
     if not client.token:
         raise RuntimeError("Authentication required")
@@ -62,10 +80,26 @@ def download_file(client, item, destination):
     target = destination / filename
     partial = destination / f"{filename}.part"
 
-    if target.exists() or partial.exists():
+    if target.is_symlink() or partial.is_symlink():
+        raise RuntimeError("Unexpected symbolic link")
+
+    if target.exists():
         raise RuntimeError("File already exists")
 
-    if shutil.disk_usage(destination).free < expected_size:
+    partial_exists = partial.exists()
+
+    if partial_exists and not allow_resume:
+        raise RuntimeError("File already exists")
+
+    if partial_exists and not partial.is_file():
+        raise RuntimeError("Invalid partial file")
+
+    offset = partial.stat().st_size if partial_exists else 0
+
+    if offset > expected_size:
+        raise RuntimeError("File exceeds expected size")
+
+    if shutil.disk_usage(destination).free < expected_size - offset:
         raise RuntimeError("Not enough free disk space")
 
     if provider == "fastshare":
@@ -95,77 +129,163 @@ def download_file(client, item, destination):
             NoRedirect()
         )
 
-    downloaded = 0
+    # Validate overlapping bytes before appending.
+    overlap = min(offset, 65536)
+    range_start = offset - overlap
+
+    if offset:
+        request.add_header(
+            "Range",
+            f"bytes={range_start}-",
+        )
+
+    downloaded = offset
     started = time.monotonic()
     last_update = started
 
-    print(f"Downloading: {filename}")
-    print(f"Size: {expected_size / 1024**3:.2f} GiB")
+    check_pause()
 
-    with opener.open(request, timeout=60) as response:
+    try:
+        response = opener.open(request, timeout=60)
+    except urllib.error.HTTPError as error:
+        if offset and error.code in (400, 405, 416, 501):
+            error.close()
+            raise ResumeNotSupported(
+                "Provider rejected resume; partial file preserved"
+            ) from None
+        raise
 
-        if response.status != 200:
+    with response:
+
+        check_pause()
+
+        if offset:
+            if response.status != 206:
+                raise ResumeNotSupported(
+                    "Provider does not support resume; partial file preserved"
+                )
+
+            match = re.fullmatch(
+                r"bytes ([0-9]+)-([0-9]+)/([0-9]+)",
+                response.headers.get("Content-Range", ""),
+            )
+
+            if not match or tuple(map(int, match.groups())) != (
+                range_start,
+                expected_size - 1,
+                expected_size,
+            ):
+                raise ResumeNotSupported(
+                    "Invalid Content-Range; partial file preserved"
+                )
+
+        elif response.status != 200:
             raise RuntimeError("Unexpected HTTP status")
 
-        content_type = response.headers.get("Content-Type", "")
+        content_type = response.headers.get(
+            "Content-Type", ""
+        )
 
         if content_type.lower().startswith(
             ("text/", "application/json")
         ):
             raise RuntimeError("Unexpected response type")
 
-        content_length = response.headers.get("Content-Length")
+        encoding = response.headers.get(
+            "Content-Encoding", "identity"
+        ).lower()
 
-        if content_length and int(content_length) != expected_size:
+        if encoding not in ("", "identity"):
+            raise RuntimeError("Unexpected response type")
+
+        content_length = response.headers.get(
+            "Content-Length"
+        )
+
+        response_size = expected_size - range_start
+
+        if content_length and int(content_length) != response_size:
             raise RuntimeError("Unexpected file size")
 
-        with partial.open("xb") as output:
+        if overlap:
+            with partial.open("rb") as previous:
+                previous.seek(range_start)
+                expected_bytes = previous.read(overlap)
 
-            while True:
-                chunk = response.read(CHUNK_SIZE)
+            actual_bytes = response.read(overlap)
 
-                if not chunk:
-                    break
+            if actual_bytes != expected_bytes or len(actual_bytes) != overlap:
+                raise ResumeNotSupported(
+                    "Remote file differs; partial file preserved"
+                )
 
-                if downloaded + len(chunk) > expected_size:
-                    raise RuntimeError("File exceeds expected size")
+        check_pause()
 
-                output.write(chunk)
-                downloaded += len(chunk)
+        flags = os.O_WRONLY | os.O_NOFOLLOW
 
-                now = time.monotonic()
-                elapsed = now - started
+        if partial_exists:
+            flags |= os.O_APPEND
+        else:
+            flags |= os.O_CREAT | os.O_EXCL
 
-                if now - last_update >= 2:
-                    speed = downloaded / max(elapsed, 0.001)
-                    percent = downloaded / expected_size * 100
-                    remaining = (expected_size - downloaded) / speed
+        fd = os.open(partial, flags, 0o600)
 
-                    print(
-                        f"\r{percent:6.2f}% | "
-                        f"{speed / 1024**2:.2f} MiB/s | "
-                        f"ETA: {remaining:.0f}s",
-                        end="",
-                        flush=True,
-                    )
+        with os.fdopen(fd, "ab") as output:
 
-                    last_update = now
+            if os.fstat(output.fileno()).st_size != offset:
+                raise RuntimeError("Partial file size changed")
 
-            output.flush()
-            os.fsync(output.fileno())
+            try:
+                while True:
+
+                    check_pause()
+
+                    chunk = response.read(CHUNK_SIZE)
+
+                    check_pause()
+
+                    if not chunk:
+                        break
+
+                    if downloaded + len(chunk) > expected_size:
+                        raise RuntimeError(
+                            "File exceeds expected size"
+                        )
+
+                    output.write(chunk)
+                    downloaded += len(chunk)
+
+                    now = time.monotonic()
+
+                    if now - last_update >= 2:
+                        speed = (
+                            downloaded - offset
+                        ) / max(now - started, 0.001)
+
+                        percent = downloaded / expected_size * 100
+
+                        print(
+                            f"{percent:.2f}% | "
+                            f"{speed / 1024**2:.2f} MiB/s",
+                            flush=True,
+                        )
+
+                        last_update = now
+
+            finally:
+                output.flush()
+                os.fsync(output.fileno())
+
+    check_pause()
 
     if downloaded != expected_size:
         raise RuntimeError("Incomplete download")
 
-    # Publish completed file without overwriting an existing file.
+    # Publish without overwriting existing files.
     os.link(partial, target)
     partial.unlink()
 
-    elapsed = time.monotonic() - started
-
-    print("\nDownload completed successfully")
-    print(f"File: {target}")
-    print(f"Duration: {elapsed:.1f}s")
+    print("Download completed successfully", flush=True)
 
     return target
 

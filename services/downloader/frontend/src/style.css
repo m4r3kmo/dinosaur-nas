@@ -2659,3 +2659,91 @@ main.downloader-shell {
     font-size: 14px;
   }
 }
+
+/* ==================================================
+   DINOCINEMA - TRANSFER CONTROL
+   ================================================== */
+
+.downloader-shell .transfer-monitor .status.paused,
+.downloader-shell .transfer-monitor .status.pausing,
+.downloader-shell .transfer-pausing {
+  color: #d4ad55;
+}
+
+.downloader-shell .transfer-job-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.downloader-shell #transfer-monitor button.transfer-control-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+  gap: 6px;
+  width: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid #68813d;
+  border-radius: 6px;
+  background: #202c19;
+  color: #b4ef22;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.downloader-shell .transfer-control-button svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.downloader-shell #transfer-monitor button.pause {
+  color: #d4ad55;
+  border-color: #79653d;
+  background: #282317;
+}
+
+.downloader-shell #transfer-monitor button.resume {
+  background: #b4ef22;
+  color: #101610;
+}
+
+.downloader-shell .transfer-import-notice {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  margin-top: 8px;
+  border: 1px solid #665632;
+  border-radius: 6px;
+  background: #211e14;
+}
+
+.downloader-shell .transfer-import-notice .error {
+  color: #d4ad55;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.downloader-shell .transfer-import-notice small {
+  color: #a4b596;
+  line-height: 1.5;
+}
+
+.downloader-shell .transfer-pausing {
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .downloader-shell #transfer-monitor button.transfer-control-button {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}

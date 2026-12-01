@@ -84,7 +84,7 @@ function formatSize(bytes: number) {
 }
 
 type TransferFilter =
-  "all" | "active" | "queued" | "completed" | "failed";
+  "all" | "active" | "queued" | "paused" | "completed" | "failed";
 
 type TransferSample = {
   at: number;
@@ -139,6 +139,8 @@ function canClearTransfer(job: Download) {
 }
 
 function transferCategory(job: Download): TransferFilter {
+  if (job.status === "paused") return "paused";
+  if (job.status === "pausing") return "active";
   if (
     ["failed", "interrupted", "cancelled", "canceled"]
       .includes(job.status) ||
@@ -947,6 +949,34 @@ function App() {
     );
   }
 
+  async function controlTransfer(
+    job: Download,
+    action: "pause" | "resume" | "retry-import"
+  ) {
+    if (!connected || historyBusy) return;
+
+    setHistoryBusy(true);
+    setHistoryError("");
+
+    try {
+      const endpoint = action === "retry-import"
+        ? "retry-import"
+        : `control?action=${action}`;
+
+      await api(
+        `downloads/${encodeURIComponent(job.id)}/${endpoint}`,
+        { method: "POST" }
+      );
+
+      await refresh();
+
+    } catch (err) {
+      setHistoryError(String(err));
+    } finally {
+      setHistoryBusy(false);
+    }
+  }
+
   async function removeTransfer(job: Download) {
     if (historyBusy || !canRemoveTransfer(job)) return;
 
@@ -1012,6 +1042,9 @@ function App() {
     queued: downloads.filter(
       job => transferCategory(job) === "queued"
     ).length,
+    paused: downloads.filter(
+      job => transferCategory(job) === "paused"
+    ).length,
     completed: downloads.filter(
       job => transferCategory(job) === "completed"
     ).length,
@@ -1021,7 +1054,7 @@ function App() {
   };
 
   const transferTabs: TransferFilter[] = [
-    "all", "active", "queued", "completed", "failed"
+    "all", "active", "queued", "paused", "completed", "failed"
   ];
 
   const visibleDownloads = downloads
@@ -1031,7 +1064,7 @@ function App() {
     )
     .sort((a, b) => {
       const order: TransferFilter[] = [
-        "active", "queued", "failed", "completed", "all"
+        "active", "queued", "paused", "failed", "completed", "all"
       ];
 
       return order.indexOf(transferCategory(a)) -
@@ -1653,14 +1686,102 @@ function App() {
                 </button>
               )}
 
+            {["running", "queued", "paused", "pausing", "interrupted"]
+              .includes(job.status) && (
+                <div className="transfer-job-actions">
+
+                  {job.status === "pausing" && (
+                    <span className="transfer-pausing">
+                      Pausing transfer...
+                    </span>
+                  )}
+
+                  {["running", "queued"].includes(job.status) && (
+                    <button
+                      type="button"
+                      className="transfer-control-button pause"
+                      disabled={!connected || historyBusy}
+                      onClick={() => controlTransfer(job, "pause")}
+                    >
+                      <svg viewBox="0 0 24 24" fill="currentColor"
+                        aria-hidden="true">
+                        <rect x="6" y="4" width="4" height="16" />
+                        <rect x="14" y="4" width="4" height="16" />
+                      </svg>
+                      Pause
+                    </button>
+                  )}
+
+                  {["paused", "interrupted"].includes(job.status) && (
+                    <button
+                      type="button"
+                      className="transfer-control-button resume"
+                      disabled={!connected || historyBusy}
+                      onClick={() => controlTransfer(job, "resume")}
+                    >
+                      <svg viewBox="0 0 24 24" fill="currentColor"
+                        aria-hidden="true">
+                        <path d="M7 4L20 12L7 20Z" />
+                      </svg>
+                      Resume
+                    </button>
+                  )}
+
+                </div>
+            )}
+
             {job.error && (
-              <p className="error">{publicError(job.error)}</p>
+              <p className="error">
+                {[
+                  "Provider rejected resume; partial file preserved",
+                  "Provider does not support resume; partial file preserved",
+                  "Invalid Content-Range; partial file preserved",
+                  "Remote file differs; partial file preserved"
+                ].includes(job.error)
+                  ? job.error
+                  : publicError(job.error)}
+              </p>
             )}
 
             {job.import_error && (
-              <p className="error">
-                Import error: {publicError(job.import_error)}
-              </p>
+              <div className="transfer-import-notice">
+                <p className="error">
+                  {job.import_error === "FileExistsError"
+                    ? "Destination file already exists"
+                    : `Import error: ${publicError(job.import_error)}`}
+                </p>
+
+                {job.status === "completed" &&
+                  job.import_status === "failed" && (
+                    <>
+                      <small>
+                        The downloaded file may still be available.
+                        Existing library files will not be overwritten.
+                      </small>
+
+                      <div className="transfer-job-actions">
+                        <button
+                          type="button"
+                          className="transfer-control-button"
+                          disabled={!connected || historyBusy}
+                          onClick={() =>
+                            controlTransfer(job, "retry-import")}
+                        >
+                          Retry import
+                        </button>
+
+                        <button
+                          type="button"
+                          className="transfer-control-button"
+                          disabled={!connected || historyBusy}
+                          onClick={() => openImport(job)}
+                        >
+                          Change destination
+                        </button>
+                      </div>
+                    </>
+                )}
+              </div>
             )}
           </div>
         ))}

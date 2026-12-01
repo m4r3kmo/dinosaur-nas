@@ -2,5 +2,5 @@ apiVersion: v2
 name: dinosaur-downloader
 description: Dinosaur NAS Download Manager
 type: application
-version: 0.8.3-test.7
-appVersion: "0.8.3-test.7"
+version: 0.8.3-test.8
+appVersion: "0.8.3-test.8"
