@@ -11,7 +11,11 @@ from contextlib import contextmanager
 
 from fastshare import FastShareClient
 from providers.webshare import WebShareProvider
-from download import download_file
+from download import (
+    download_file,
+    DownloadPaused,
+    ResumeNotSupported,
+)
 from media_import import migrate, process_import
 
 
@@ -93,6 +97,12 @@ def initialize():
             WHERE status = 'running'
         """)
 
+        db.execute("""
+            UPDATE downloads
+            SET status = 'paused'
+            WHERE status = 'pausing'
+        """)
+
 
 def enqueue(item, destination=None):
     provider = item.get("provider", "fastshare")
@@ -169,6 +179,91 @@ def set_status(job_id, status, error=None):
             error,
             job_id,
         ))
+
+
+def control_transfer(job_id, action):
+
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+
+        job = db.execute("""
+            SELECT status
+            FROM downloads
+            WHERE id = ?
+        """, (job_id,)).fetchone()
+
+        if not job:
+            raise LookupError("Transfer not found")
+
+        status = job["status"]
+
+        if action == "pause":
+            if status == "running":
+                new_status = "pausing"
+            elif status == "queued":
+                new_status = "paused"
+            elif status in ("paused", "pausing"):
+                return status
+            else:
+                raise ValueError("Transfer cannot be paused")
+
+        elif action == "resume":
+            if status not in ("paused", "interrupted"):
+                raise ValueError("Transfer cannot be resumed")
+
+            new_status = "queued"
+
+        else:
+            raise ValueError("Unknown transfer action")
+
+        db.execute("""
+            UPDATE downloads
+            SET status = ?, error = NULL
+            WHERE id = ?
+        """, (new_status, job_id))
+
+        return new_status
+
+
+def should_pause_transfer(job_id):
+
+    if STOP_EVENT.is_set():
+        return True
+
+    with database() as db:
+        row = db.execute("""
+            SELECT status FROM downloads WHERE id = ?
+        """, (job_id,)).fetchone()
+
+    return not row or row["status"] != "running"
+
+
+def finish_transfer(job_id, status, error=None):
+
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+
+        row = db.execute("""
+            SELECT status FROM downloads WHERE id = ?
+        """, (job_id,)).fetchone()
+
+        if not row or row["status"] not in (
+            "running", "pausing"
+        ):
+            return
+
+        if status != "completed":
+            if row["status"] == "pausing":
+                status = "paused"
+            elif STOP_EVENT.is_set():
+                status = "queued"
+                error = None
+
+        db.execute("""
+            UPDATE downloads
+            SET status = ?, error = ?
+            WHERE id = ?
+        """, (status, error, job_id))
 
 
 def list_downloads():
@@ -248,7 +343,10 @@ def worker():
                 LIMIT 1
             """).fetchone()
 
-            if row and storage_mounted():
+            if row and not storage_mounted():
+                row = None
+
+            if row:
                 reserved = db.execute(
                     "SELECT COALESCE(SUM(size), 0) "
                     "FROM downloads WHERE status = 'running'"
@@ -291,23 +389,14 @@ def worker():
             # Recover completed downloads after restart.
             if target.exists():
                 if target.stat().st_size == job["size"]:
-                    set_status(job["id"], "completed")
+                    finish_transfer(job["id"], "completed")
                 else:
-                    set_status(
+                    finish_transfer(
                         job["id"],
                         "failed",
                         "File size mismatch",
                     )
 
-                continue
-
-            # Preserve interrupted downloads.
-            if partial.exists():
-                set_status(
-                    job["id"],
-                    "interrupted",
-                    "Partial download preserved",
-                )
                 continue
 
             print(
@@ -363,9 +452,13 @@ def worker():
                 client,
                 item,
                 destination,
+                should_pause=lambda: should_pause_transfer(
+                    job["id"]
+                ),
+                allow_resume=True,
             )
 
-            set_status(
+            finish_transfer(
                 job["id"],
                 "completed",
             )
@@ -373,6 +466,18 @@ def worker():
             print(
                 f"Download completed: {job['id']}",
                 flush=True,
+            )
+
+        except DownloadPaused:
+
+            finish_transfer(job["id"], "paused")
+
+        except ResumeNotSupported as error:
+
+            finish_transfer(
+                job["id"],
+                "paused",
+                str(error),
             )
 
         except Exception as error:
@@ -406,7 +511,7 @@ def worker():
                 elif str(error) == "FastShare authentication failed":
                     reason = "Remote authentication failed"
 
-            set_status(
+            finish_transfer(
                 job["id"],
                 "failed",
                 reason,

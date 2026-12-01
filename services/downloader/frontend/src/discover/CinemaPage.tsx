@@ -27,6 +27,7 @@ import "./cinema.css";
 import "./dinolab-theme.css";
 
 type Mode =
+  | "discover"
   | "popular"
   | "trending"
   | "top_rated"
@@ -54,6 +55,10 @@ type BrowseResponse = {
   total_results: number;
   total_pages: number;
   has_more: boolean;
+  catalog_source?: string;
+  indexed_titles?: number;
+  catalog_titles?: number;
+  seed?: number;
 };
 
 const DEFAULT_FILTERS: Filters = {
@@ -69,6 +74,7 @@ const DEFAULT_FILTERS: Filters = {
 };
 
 const CATEGORIES: { value: Mode; label: string }[] = [
+  { value: "discover", label: "Discover" },
   { value: "popular", label: "Popular" },
   { value: "trending", label: "Trending" },
   { value: "top_rated", label: "Top Rated" },
@@ -323,7 +329,7 @@ export default function CinemaPage({
     useState<"movie" | "tv">("movie");
 
   const [mode, setMode] =
-    useState<Mode>("popular");
+    useState<Mode>("discover");
 
   const [legacy, setLegacy] =
     useState<LegacyMode | null>(null);
@@ -348,6 +354,10 @@ export default function CinemaPage({
 
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
+
+  const [seed, setSeed] = useState(
+    () => Math.floor(Math.random() * 2147483648)
+  );
 
   const [items, setItems] = useState<MediaItem[]>([]);
   const [result, setResult] =
@@ -449,6 +459,10 @@ export default function CinemaPage({
     if (applied.language) {
       params.set("original_language", applied.language);
     }
+  }
+
+  if (mode === "discover") {
+    params.set("seed", String(seed));
   }
 
   const requestKey = params.toString();
@@ -574,6 +588,7 @@ export default function CinemaPage({
   }
 
   function restartCatalog() {
+    setSeed(Math.floor(Math.random() * 2147483648));
     setCollectionName("");
     setPage(1);
     setItems([]);
@@ -680,7 +695,7 @@ export default function CinemaPage({
 
     setApplied(filters);
     setDraft(filters);
-    setMode("popular");
+    setMode("discover");
     setQuery("");
     setSearchInput("");
     setFilterError("");
@@ -918,7 +933,7 @@ export default function CinemaPage({
           dismissTitle();
           setLegacy(null);
           chooseKind("movie");
-          chooseMode("popular");
+          chooseMode("discover");
         }}
         aria-label="DinoCinema home"
       >
@@ -1022,7 +1037,7 @@ export default function CinemaPage({
       </div>
     </header>
 
-      {showBackToTop && !selected && (
+      {showBackToTop && (
         <button
           type="button"
           className="cinema-back-to-top"
@@ -1077,7 +1092,8 @@ export default function CinemaPage({
 <DiscoverPage
           key={legacy}
           initialMode={legacy}
-          onBack={() => chooseMode("popular")}
+          embedded
+          onBack={() => chooseMode("discover")}
           onSearch={openTitle}
         />
         </div>
@@ -1328,7 +1344,9 @@ export default function CinemaPage({
                     }
                   >
                     <option value="global">
-                      Entire movie database
+                      {mode === "discover"
+                        ? "All indexed titles"
+                        : "Entire movie database"}
                     </option>
 
                     <option value="streaming">
@@ -1538,6 +1556,29 @@ export default function CinemaPage({
       <div className="cinema-results-heading">
         <h2>{collectionName || heading}</h2>
 
+        {mode === "discover" && (
+          <button
+            type="button"
+            className="cinema-shuffle"
+            disabled={loading}
+            onClick={restartCatalog}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 7h3l12 10h3M17 13l4 4-4 4" />
+              <path d="M3 17h3l12-10h3M17 3l4 4-4 4" />
+            </svg>
+            SHUFFLE
+          </button>
+        )}
+
         <span>
           {loading
             ? "LOADING..."
@@ -1556,7 +1597,19 @@ export default function CinemaPage({
         </div>
       )}
 
-      {!loading && !error && !visibleItems.length && (
+      {mode === "discover" &&
+        !loading && !error &&
+        result?.indexed_titles === 0 && (
+          <p className="cinema-note">
+            The local catalog is being prepared.
+            Select Popular to browse while the index
+            is unavailable.
+          </p>
+        )}
+
+      {!loading && !error && !visibleItems.length &&
+        !(mode === "discover" &&
+          result?.indexed_titles === 0) && (
         <p className="cinema-note">
           No matching titles on the loaded pages.
           Try different filters or load more.

@@ -97,6 +97,24 @@ function metadataQuality(metadata: Metadata | null) {
   return metadata.resolution ?? null;
 }
 
+function compactVideoCodec(codec?: string | null) {
+  if (!codec) return null;
+
+  if (/HEVC|H[. ]?265/i.test(codec)) {
+    return "H.265 / HEVC";
+  }
+
+  if (/H[. ]?264|AVC|MPEG-4 part 10/i.test(codec)) {
+    return "H.264 / AVC";
+  }
+
+  if (/MPEG-4 part 2$/i.test(codec)) {
+    return "MPEG-4 Part 2";
+  }
+
+  return codec;
+}
+
 function formatBitrate(value?: number | null) {
   if (!value || value <= 0) return null;
 
@@ -220,7 +238,7 @@ export default function FileTechnicalMetadata({
     metadata?.duration || duration;
 
   const tags = Array.from(new Set([
-    metadata?.codec,
+    compactVideoCodec(metadata?.codec),
     ...(metadata?.audio_languages ?? []).slice(0, 4),
     ...((metadata?.audio_languages?.length ?? 0) > 4
       ? [`+${metadata!.audio_languages!.length - 4}`]
@@ -276,7 +294,7 @@ export default function FileTechnicalMetadata({
             />
             <TechnicalField
               label="Video codec"
-              value={metadata.codec}
+              value={compactVideoCodec(metadata.codec)}
             />
             <TechnicalField
               label="Video bitrate"

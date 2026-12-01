@@ -15,7 +15,7 @@ API_URL = "https://api.czdb.cz/search"
 CACHE_TTL = 7 * 24 * 60 * 60
 RATING_REFRESH_TTL = 90 * 24 * 60 * 60
 DAILY_LIMIT = 90
-BACKGROUND_LIMIT = 70
+BACKGROUND_LIMIT = 60
 REQUEST_WINDOW = 24 * 60 * 60
 RETRY_DELAY = 300
 TIMEOUT = 10
@@ -174,6 +174,7 @@ def get_rating(
     *,
     refresh=False,
     background=False,
+    automatic=False,
 ):
     if media_type not in MEDIA_TYPES:
         return _empty("unsupported")
@@ -247,7 +248,11 @@ def get_rating(
             "SELECT COUNT(*) FROM requests"
         ).fetchone()[0]
 
-        limit = BACKGROUND_LIMIT if background else DAILY_LIMIT
+        limit = (
+            BACKGROUND_LIMIT
+            if background or automatic
+            else DAILY_LIMIT
+        )
 
         if used >= limit:
             return unavailable("rate_limited")
@@ -414,3 +419,70 @@ def get_cached_ratings(
         return {}
 
     return ratings
+
+
+def read_rating_for_request(
+    media_type, tmdb_id, db_path=None, *, refresh=False
+):
+    """Return cached rating and whether it satisfies the request."""
+
+    path = Path(
+        db_path or Path(
+            os.getenv("DOWNLOADER_STATE_DIR", "/state")
+        ) / "csfd_cache.db"
+    )
+
+    if not path.is_file():
+        return None, False
+
+    try:
+        with closing(sqlite3.connect(
+            path.resolve().as_uri() + "?mode=ro",
+            uri=True,
+            timeout=1,
+        )) as db:
+            row = db.execute("""
+                SELECT payload, fetched_at
+                FROM ratings
+                WHERE media_type = ?
+                  AND tmdb_id = ?
+            """, (media_type, tmdb_id)).fetchone()
+
+        if not row:
+            return None, False
+
+        payload, fetched_at = row
+        result = json.loads(payload)
+
+        if not isinstance(result, dict):
+            return None, False
+
+        rating = result.get("csfd_rating")
+        status = result.get("status")
+        age = int(time.time()) - fetched_at
+
+        if (
+            status == "ok"
+            and type(rating) is int
+            and 1 <= rating <= 100
+        ):
+            return result, (
+                not refresh or age < RATING_REFRESH_TTL
+            )
+
+        if rating == 0:
+            result = {
+                **result,
+                "csfd_rating": None,
+                "status": "not_rated",
+            }
+
+        if result.get("status") in (
+            "not_found", "not_rated", "ambiguous"
+        ):
+            return result, age < CACHE_TTL
+
+    except (sqlite3.Error, OSError, ValueError, TypeError):
+        pass
+
+    return None, False

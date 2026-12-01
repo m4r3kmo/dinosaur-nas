@@ -58,32 +58,32 @@ class CsfdEnrichmentTests(unittest.TestCase):
 
     @patch.object(csfd, "_fetch")
     def test_background_limit(self, fetch):
-        self.seed_requests(70)
+        self.seed_requests(60)
 
         result = self.get_rating(123, background=True)
 
         self.assertEqual(result["status"], "rate_limited")
-        self.assertEqual(self.used_requests(), 70)
+        self.assertEqual(self.used_requests(), 60)
         fetch.assert_not_called()
 
     @patch.object(csfd, "_fetch")
     def test_shared_daily_budget(self, fetch):
-        self.seed_requests(70)
+        self.seed_requests(60)
 
         fetch.return_value = {"response": "False"}
 
-        for i in range(20):
+        for i in range(30):
             self.get_rating(100 + i)
 
         result = self.get_rating(999)
 
         self.assertEqual(result["status"], "rate_limited")
         self.assertEqual(self.used_requests(), 90)
-        self.assertEqual(fetch.call_count, 20)
+        self.assertEqual(fetch.call_count, 30)
 
     @patch.object(csfd, "_fetch")
     def test_concurrent_background_requests(self, fetch):
-        self.seed_requests(69)
+        self.seed_requests(59)
 
         fetch.return_value = {"response": "False"}
 
@@ -95,7 +95,7 @@ class CsfdEnrichmentTests(unittest.TestCase):
                 range(8)
             ))
 
-        self.assertEqual(self.used_requests(), 70)
+        self.assertEqual(self.used_requests(), 60)
         fetch.assert_called_once()
 
     @patch.object(csfd, "_fetch")
@@ -112,6 +112,58 @@ class CsfdEnrichmentTests(unittest.TestCase):
 
         self.assertEqual(self.used_requests(), 90)
         fetch.assert_called_once()
+
+    @patch.object(csfd, "_fetch")
+    def test_shared_automatic_limit(self, fetch):
+        self.seed_requests(59)
+        fetch.return_value = {"response": "False"}
+
+        def request(i):
+            return csfd.get_rating(
+                500 + i,
+                f"tt{500 + i:07d}",
+                "movie",
+                self.db,
+                automatic=(i % 2 == 0),
+                background=(i % 2 == 1),
+            )
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(request, range(16)))
+
+        self.assertEqual(self.used_requests(), 60)
+        fetch.assert_called_once()
+
+        self.get_rating(999)
+
+        self.assertEqual(self.used_requests(), 61)
+        self.assertEqual(fetch.call_count, 2)
+
+    @patch.object(csfd, "_fetch")
+    def test_shared_automatic_limit(self, fetch):
+        self.seed_requests(59)
+        fetch.return_value = {"response": "False"}
+
+        def request(i):
+            return csfd.get_rating(
+                500 + i,
+                f"tt{500 + i:07d}",
+                "movie",
+                self.db,
+                automatic=(i % 2 == 0),
+                background=(i % 2 == 1),
+            )
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(request, range(16)))
+
+        self.assertEqual(self.used_requests(), 60)
+        fetch.assert_called_once()
+
+        self.get_rating(999)
+
+        self.assertEqual(self.used_requests(), 61)
+        self.assertEqual(fetch.call_count, 2)
 
     def create_catalog(self):
         path = self.state / "streaming_catalog.db"

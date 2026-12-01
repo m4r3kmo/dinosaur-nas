@@ -31,6 +31,16 @@ CATALOG_SORTS = {
 }
 
 
+MEDIA_FIELDS = (
+    "id", "title", "name",
+    "original_title", "original_name",
+    "release_date", "first_air_date",
+    "overview", "poster_path", "backdrop_path",
+    "genre_ids", "vote_average", "vote_count",
+    "popularity", "original_language", "adult",
+)
+
+
 class IncompleteCatalog(RuntimeError):
     pass
 
@@ -61,6 +71,17 @@ class CatalogStore:
                     scanned_at TEXT NOT NULL,
                     PRIMARY KEY (provider_id, media_type)
                 );
+
+                CREATE TABLE IF NOT EXISTS media_titles (
+                    media_type TEXT NOT NULL,
+                    tmdb_id INTEGER NOT NULL,
+                    payload TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (media_type, tmdb_id)
+                );
+
+                CREATE INDEX IF NOT EXISTS media_titles_updated_at
+                ON media_titles(updated_at);
 
                 CREATE TABLE IF NOT EXISTS catalog_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -103,7 +124,9 @@ class CatalogStore:
                 (cutoff,),
             )
 
-    def observe(self, provider_id, media_type, ids):
+    def observe(
+        self, provider_id, media_type, ids, *, metadata=None
+    ):
 
         current = set(ids)
 
@@ -200,6 +223,32 @@ class CatalogStore:
                 timestamp,
             ))
 
+            if metadata is not None:
+                db.executemany("""
+                    INSERT INTO media_titles (
+                        media_type, tmdb_id,
+                        payload, updated_at
+                    )
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(media_type, tmdb_id)
+                    DO UPDATE SET
+                        payload = excluded.payload,
+                        updated_at = excluded.updated_at
+                """, [
+                    (
+                        media_type,
+                        tmdb_id,
+                        json.dumps(
+                            item,
+                            ensure_ascii=False,
+                            separators=(",", ":"),
+                        ),
+                        timestamp,
+                    )
+                    for tmdb_id, item in metadata.items()
+                    if tmdb_id in current
+                ])
+
         return {
             "provider": PLATFORMS[provider_id],
             "media_type": media_type,
@@ -213,13 +262,15 @@ class CatalogStore:
 
 
 def fetch_catalog(
-    client, provider_id, media_type, sort_by=None
+    client, provider_id, media_type, sort_by=None,
+    *, metadata=None
 ):
 
     if sort_by is None:
         sort_by = CATALOG_SORTS[media_type][0]
 
     ids = set()
+    collected = {}
     seen_pages = {}
     page = 1
     expected_pages = None
@@ -283,6 +334,17 @@ def fetch_catalog(
             ids.add(tmdb_id)
             seen_pages[tmdb_id] = page
 
+            if (
+                metadata is not None
+                and not item.get("adult")
+                and item.get("title" if media_type == "movie" else "name")
+            ):
+                collected[tmdb_id] = {
+                    key: item[key]
+                    for key in MEDIA_FIELDS
+                    if key in item
+                }
+
         if page == expected_pages:
             break
 
@@ -300,10 +362,15 @@ def fetch_catalog(
             f"Expected {expected_total}, got {len(ids)}"
         )
 
+    if metadata is not None:
+        metadata.update(collected)
+
     return ids
 
 
-def fetch_catalog_with_retry(client, provider_id, media_type):
+def fetch_catalog_with_retry(
+    client, provider_id, media_type, *, metadata=None
+):
 
     sorts = CATALOG_SORTS[media_type]
 
@@ -323,6 +390,7 @@ def fetch_catalog_with_retry(client, provider_id, media_type):
                 provider_id,
                 media_type,
                 sort_by=sort_by,
+                metadata=metadata,
             )
 
         except IncompleteCatalog as exc:
@@ -388,17 +456,23 @@ def main():
 
             try:
 
+                metadata = {}
+
                 ids = fetch_catalog_with_retry(
                     client,
                     provider_id,
                     media_type,
+                    metadata=metadata,
                 )
 
                 result = store.observe(
                     provider_id,
                     media_type,
                     ids,
+                    metadata=metadata,
                 )
+
+                result["metadata_indexed"] = len(metadata)
 
                 print(json.dumps(result), flush=True)
 

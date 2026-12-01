@@ -42,14 +42,17 @@ def get_genres():
 def browse_catalog(
     media_type: Literal["movie", "tv"] = "movie",
     mode: Literal[
-        "trending", "popular", "top_rated",
+        "discover", "trending", "popular", "top_rated",
         "newest", "oldest", "search"
     ] = "popular",
     scope: Literal[
         "global", "streaming"
     ] = "global",
     provider_id: int = Query(default=0, ge=0),
-    page: int = Query(default=1, ge=1, le=500),
+    page: int = Query(default=1, ge=1, le=5000),
+    seed: int = Query(
+        default=0, ge=0, le=2147483647
+    ),
     min_rating: int = Query(default=0, ge=0, le=100),
     min_votes: int = Query(default=0, ge=0, le=10000),
     max_votes: int = Query(default=0, ge=0, le=100000),
@@ -75,6 +78,7 @@ def browse_catalog(
             scope=scope,
             provider_id=provider_id,
             page=page,
+            seed=seed,
             min_rating=min_rating,
             min_votes=min_votes,
             max_votes=max_votes,
@@ -191,13 +195,22 @@ def get_csfd_rating(
 ):
     import sqlite3
 
-    from .csfd import get_rating
+    from .csfd import get_rating, read_rating_for_request
 
     if tmdb_id < 1:
         raise HTTPException(
             status_code=400,
             detail="Invalid TMDB ID",
         )
+
+    cached, usable = read_rating_for_request(
+        media_type,
+        tmdb_id,
+        refresh=refresh,
+    )
+
+    if usable:
+        return cached
 
     try:
         details = DiscoverCatalog().details(
@@ -209,9 +222,13 @@ def get_csfd_rating(
             imdb_id=details.get("imdb_id"),
             media_type=media_type,
             refresh=refresh,
+            automatic=not refresh,
         )
 
     except TMDBError as exc:
+        if cached and cached.get("status") == "ok":
+            return cached
+
         raise HTTPException(
             status_code=503,
             detail=str(exc),

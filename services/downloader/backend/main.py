@@ -30,6 +30,7 @@ from download_queue import (
     initialize,
     enqueue,
     list_downloads,
+    control_transfer,
     worker,
     import_worker,
     database,
@@ -432,6 +433,86 @@ def create_download(request: DownloadRequest):
         )
 
 
+@app.post("/api/downloads/{job_id}/control")
+def transfer_control(
+    job_id: str,
+    action: Literal["pause", "resume"],
+):
+
+    if action == "resume" and not storage_mounted():
+        raise HTTPException(
+            status_code=503,
+            detail="NAS storage unavailable",
+        )
+
+    try:
+        status = control_transfer(job_id, action)
+
+    except LookupError:
+        raise HTTPException(
+            status_code=404,
+            detail="Transfer not found",
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error),
+        )
+
+    return {"id": job_id, "status": status}
+
+
+@app.post(
+    "/api/downloads/{job_id}/retry-import",
+    status_code=202,
+)
+def retry_import(job_id: str):
+
+    if not storage_mounted():
+        raise HTTPException(
+            status_code=503,
+            detail="NAS storage unavailable",
+        )
+
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+
+        job = db.execute("""
+            SELECT status, import_status, destination
+            FROM downloads
+            WHERE id = ?
+        """, (job_id,)).fetchone()
+
+        if not job:
+            raise HTTPException(
+                status_code=404,
+                detail="Transfer not found",
+            )
+
+        if (
+            job["status"] != "completed"
+            or job["import_status"] != "failed"
+            or not job["destination"]
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="Import cannot be retried",
+            )
+
+        db.execute("""
+            UPDATE downloads
+            SET import_status = 'pending',
+                import_error = NULL
+            WHERE id = ?
+        """, (job_id,))
+
+    return {
+        "id": job_id,
+        "import_status": "pending",
+    }
+
+
 @app.get("/api/downloads")
 def downloads():
 
@@ -541,7 +622,7 @@ def import_download(
 
         if (
             job["status"] != "completed"
-            or job["import_status"] != "not_requested"
+            or job["import_status"] not in ("not_requested", "failed")
         ):
             raise HTTPException(
                 status_code=409,

@@ -1,3 +1,5 @@
+import logging
+import urllib.error
 import json
 import hashlib
 import os
@@ -14,6 +16,9 @@ from .fastshare_details import (
     detail_url,
     fetch_fastshare_metadata,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 CACHE_TTL = 30 * 24 * 60 * 60
@@ -210,7 +215,20 @@ def get_metadata(
 
                 ttl = ERROR_TTL
 
-        except Exception:
+        except Exception as exc:
+            logger.warning(
+                "Metadata request failed: "
+                "provider=%s file_id=%s error=%s http_status=%s",
+                provider,
+                file_id,
+                type(exc).__name__,
+                (
+                    exc.code
+                    if isinstance(exc, urllib.error.HTTPError)
+                    else "-"
+                ),
+            )
+
             result = {
                 "status": "unavailable",
                 "metadata": None,

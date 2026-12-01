@@ -84,7 +84,7 @@ function formatSize(bytes: number) {
 }
 
 type TransferFilter =
-  "all" | "active" | "queued" | "completed" | "failed";
+  "all" | "active" | "queued" | "paused" | "completed" | "failed";
 
 type TransferSample = {
   at: number;
@@ -139,6 +139,8 @@ function canClearTransfer(job: Download) {
 }
 
 function transferCategory(job: Download): TransferFilter {
+  if (job.status === "paused") return "paused";
+  if (job.status === "pausing") return "active";
   if (
     ["failed", "interrupted", "cancelled", "canceled"]
       .includes(job.status) ||
@@ -947,6 +949,34 @@ function App() {
     );
   }
 
+  async function controlTransfer(
+    job: Download,
+    action: "pause" | "resume" | "retry-import"
+  ) {
+    if (!connected || historyBusy) return;
+
+    setHistoryBusy(true);
+    setHistoryError("");
+
+    try {
+      const endpoint = action === "retry-import"
+        ? "retry-import"
+        : `control?action=${action}`;
+
+      await api(
+        `downloads/${encodeURIComponent(job.id)}/${endpoint}`,
+        { method: "POST" }
+      );
+
+      await refresh();
+
+    } catch (err) {
+      setHistoryError(String(err));
+    } finally {
+      setHistoryBusy(false);
+    }
+  }
+
   async function removeTransfer(job: Download) {
     if (historyBusy || !canRemoveTransfer(job)) return;
 
@@ -1012,6 +1042,9 @@ function App() {
     queued: downloads.filter(
       job => transferCategory(job) === "queued"
     ).length,
+    paused: downloads.filter(
+      job => transferCategory(job) === "paused"
+    ).length,
     completed: downloads.filter(
       job => transferCategory(job) === "completed"
     ).length,
@@ -1021,7 +1054,7 @@ function App() {
   };
 
   const transferTabs: TransferFilter[] = [
-    "all", "active", "queued", "completed", "failed"
+    "all", "active", "queued", "paused", "completed", "failed"
   ];
 
   const visibleDownloads = downloads
@@ -1031,7 +1064,7 @@ function App() {
     )
     .sort((a, b) => {
       const order: TransferFilter[] = [
-        "active", "queued", "failed", "completed", "all"
+        "active", "queued", "paused", "failed", "completed", "all"
       ];
 
       return order.indexOf(transferCategory(a)) -
@@ -1111,8 +1144,8 @@ function App() {
   }
 
   return (
-    <main>
-      <header className="dinosaur-header">
+    <main className="downloader-shell">
+      <header className="downloader-command-bar cinema-shell">
         <div className="dino-brand">
           <h1 className="brand">
             <button
@@ -1130,35 +1163,42 @@ function App() {
             </button>
             <span>DINOCINEMA_</span>
           </h1>
-          <p className="brand-subtitle">FILE TRANSFER SYSTEM // DINOSAUR-NAS</p>
+          <p className="brand-subtitle">
+            FILE TRANSFER SYSTEM // DINOSAUR-NAS
+          </p>
         </div>
 
-        <SystemTelemetry connected={connected} />
+        <div className="downloader-command-actions">
+          <button
+            type="button"
+            className="downloader-catalog-link"
+            aria-label="Open catalog"
+            title="Catalog"
+            onClick={openDiscover}
+            disabled={loading || batchBusy}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4" />
+            </svg>
+            <span>CATALOG</span>
+          </button>
+
+          <IdentityPanel compact />
+        </div>
       </header>
 
-      <IdentityPanel />
-
-      <nav
-        className="discover-navigation"
-        aria-label="Main navigation"
-      >
-        <button
-          type="button"
-          className="active"
-          aria-current="page"
-        >
-          DOWNLOADS
-        </button>
-
-        <button
-          type="button"
-          className="discover-link"
-          onClick={openDiscover}
-          disabled={loading || batchBusy}
-        >
-          DISCOVER
-        </button>
-      </nav>
+      <div className="downloader-telemetry-panel">
+        <SystemTelemetry connected={connected} />
+      </div>
 
       {discoverSeries && (
         <SeriesLibraryStatus
@@ -1235,7 +1275,7 @@ function App() {
       >
         <h2>NAS / File Search</h2>
 
-        <form onSubmit={search}>
+        <form className="nas-search-form" onSubmit={search}>
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -1243,52 +1283,69 @@ function App() {
             maxLength={200}
           />
 
-          <button disabled={loading || batchBusy || !connected}>
-            {loading ? "Searching..." : "Search"}
+          <button
+            type="submit"
+            className="nas-search-button"
+            disabled={loading || batchBusy || !connected}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m16 16 4 4" />
+            </svg>
+            <span>{loading ? "Searching..." : "Search"}</span>
           </button>
         </form>
 
-        <div className="nas-source-toolbar">
-          {(["all", "fastshare", "webshare"] as const)
-            .map(value => (
-              <button
-                type="button"
-                key={value}
-                className={source === value ? "selected" : ""}
-                aria-pressed={source === value}
-                disabled={loading || batchBusy}
-                onClick={() => {
-                  setSource(value);
-                  setSelectedIds([]);
-                  setFilePage(1);
-                }}
-              >
-                {value === "all"
-                  ? "All sources"
-                  : PROVIDER_NAMES[value]}
-              </button>
-            ))}
-        </div>
+        <div className="nas-filter-toolbar">
+          <div className="nas-source-toolbar">
+            {(["all", "fastshare", "webshare"] as const)
+              .map(value => (
+                <button
+                  type="button"
+                  key={value}
+                  className={source === value ? "selected" : ""}
+                  aria-pressed={source === value}
+                  disabled={loading || batchBusy}
+                  onClick={() => {
+                    setSource(value);
+                    setSelectedIds([]);
+                    setFilePage(1);
+                  }}
+                >
+                  {value === "all"
+                    ? "All sources"
+                    : PROVIDER_NAMES[value]}
+                </button>
+              ))}
+          </div>
 
-        <div className="filters">
-          {["All", "2160p", "1080p", "720p"].map(
-            (r) => (
-              <button
-                key={r}
-                className={
-                  resolution === r ? "selected" : ""
-                }
-                disabled={loading || batchBusy}
-                onClick={() => {
-                  setResolution(r);
-                  setSelectedIds([]);
-                  setFilePage(1);
-                }}
-              >
-                {r}
-              </button>
-            )
-          )}
+          <div className="filters">
+            {["All", "2160p", "1080p", "720p"].map(
+              (r) => (
+                <button
+                  key={r}
+                  className={
+                    resolution === r ? "selected" : ""
+                  }
+                  disabled={loading || batchBusy}
+                  onClick={() => {
+                    setResolution(r);
+                    setSelectedIds([]);
+                    setFilePage(1);
+                  }}
+                >
+                  {r}
+                </button>
+              )
+            )}
+          </div>
         </div>
 
         {results.length > 0 && (
@@ -1499,36 +1556,38 @@ function App() {
 
         <ThroughputGraph samples={telemetry.samples} />
 
-        <div
-          className="transfer-tabs"
-          aria-label="Filter transfers"
-        >
-          {transferTabs.map(tab => (
-            <button
-              key={tab}
-              type="button"
-              className={transferFilter === tab ? "selected" : ""}
-              aria-pressed={transferFilter === tab}
-              onClick={() => setTransferFilter(tab)}
-            >
-              {tab} ({transferCounts[tab]})
-            </button>
-          ))}
-        </div>
-
-        <div className="history-actions">
-          <button
-            type="button"
-            className="clear-history"
-            disabled={
-              !connected ||
-              historyBusy ||
-              clearableCount === 0
-            }
-            onClick={clearHistory}
+        <div className="transfer-controls">
+          <div
+            className="transfer-tabs"
+            aria-label="Filter transfers"
           >
-            Clear history ({clearableCount})
-          </button>
+            {transferTabs.map(tab => (
+              <button
+                key={tab}
+                type="button"
+                className={transferFilter === tab ? "selected" : ""}
+                aria-pressed={transferFilter === tab}
+                onClick={() => setTransferFilter(tab)}
+              >
+                {tab} ({transferCounts[tab]})
+              </button>
+            ))}
+          </div>
+
+          <div className="history-actions">
+            <button
+              type="button"
+              className="clear-history"
+              disabled={
+                !connected ||
+                historyBusy ||
+                clearableCount === 0
+              }
+              onClick={clearHistory}
+            >
+              Clear history ({clearableCount})
+            </button>
+          </div>
         </div>
 
         {historyError && (
@@ -1552,7 +1611,11 @@ function App() {
         {visibleDownloads.map((job) => (
           <div className="download" key={job.id}>
             <div className="download-header">
-              <strong>{job.filename}</strong>
+              <details className="transfer-filename">
+                <summary title={job.filename}>
+                  <strong>{job.filename}</strong>
+                </summary>
+              </details>
 
               <div className="transfer-status-actions">
                 <span className={`status ${job.status}`}>
@@ -1623,14 +1686,102 @@ function App() {
                 </button>
               )}
 
+            {["running", "queued", "paused", "pausing", "interrupted"]
+              .includes(job.status) && (
+                <div className="transfer-job-actions">
+
+                  {job.status === "pausing" && (
+                    <span className="transfer-pausing">
+                      Pausing transfer...
+                    </span>
+                  )}
+
+                  {["running", "queued"].includes(job.status) && (
+                    <button
+                      type="button"
+                      className="transfer-control-button pause"
+                      disabled={!connected || historyBusy}
+                      onClick={() => controlTransfer(job, "pause")}
+                    >
+                      <svg viewBox="0 0 24 24" fill="currentColor"
+                        aria-hidden="true">
+                        <rect x="6" y="4" width="4" height="16" />
+                        <rect x="14" y="4" width="4" height="16" />
+                      </svg>
+                      Pause
+                    </button>
+                  )}
+
+                  {["paused", "interrupted"].includes(job.status) && (
+                    <button
+                      type="button"
+                      className="transfer-control-button resume"
+                      disabled={!connected || historyBusy}
+                      onClick={() => controlTransfer(job, "resume")}
+                    >
+                      <svg viewBox="0 0 24 24" fill="currentColor"
+                        aria-hidden="true">
+                        <path d="M7 4L20 12L7 20Z" />
+                      </svg>
+                      Resume
+                    </button>
+                  )}
+
+                </div>
+            )}
+
             {job.error && (
-              <p className="error">{publicError(job.error)}</p>
+              <p className="error">
+                {[
+                  "Provider rejected resume; partial file preserved",
+                  "Provider does not support resume; partial file preserved",
+                  "Invalid Content-Range; partial file preserved",
+                  "Remote file differs; partial file preserved"
+                ].includes(job.error)
+                  ? job.error
+                  : publicError(job.error)}
+              </p>
             )}
 
             {job.import_error && (
-              <p className="error">
-                Import error: {publicError(job.import_error)}
-              </p>
+              <div className="transfer-import-notice">
+                <p className="error">
+                  {job.import_error === "FileExistsError"
+                    ? "Destination file already exists"
+                    : `Import error: ${publicError(job.import_error)}`}
+                </p>
+
+                {job.status === "completed" &&
+                  job.import_status === "failed" && (
+                    <>
+                      <small>
+                        The downloaded file may still be available.
+                        Existing library files will not be overwritten.
+                      </small>
+
+                      <div className="transfer-job-actions">
+                        <button
+                          type="button"
+                          className="transfer-control-button"
+                          disabled={!connected || historyBusy}
+                          onClick={() =>
+                            controlTransfer(job, "retry-import")}
+                        >
+                          Retry import
+                        </button>
+
+                        <button
+                          type="button"
+                          className="transfer-control-button"
+                          disabled={!connected || historyBusy}
+                          onClick={() => openImport(job)}
+                        >
+                          Change destination
+                        </button>
+                      </div>
+                    </>
+                )}
+              </div>
             )}
           </div>
         ))}
