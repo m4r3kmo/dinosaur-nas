@@ -3723,3 +3723,33 @@ main.cinema-shell,
     font-size: 19px;
   }
 }
+
+/* DINOCINEMA - SEARCH BUTTON ALIGNMENT */
+
+.cinema-shell .cinema-search > button {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: 8px;
+  white-space: nowrap;
+  align-self: stretch;
+}
+
+.cinema-shell .cinema-search > button svg {
+  display: block;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .cinema-shell .cinema-search > button {
+    gap: 6px;
+    padding: 0 12px;
+    min-height: 44px;
+  }
+}

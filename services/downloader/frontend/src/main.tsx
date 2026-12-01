@@ -1139,6 +1139,8 @@ function App() {
           <button
             type="button"
             className="downloader-catalog-link"
+            aria-label="Open catalog"
+            title="Catalog"
             onClick={openDiscover}
             disabled={loading || batchBusy}
           >
@@ -1240,7 +1242,7 @@ function App() {
       >
         <h2>NAS / File Search</h2>
 
-        <form onSubmit={search}>
+        <form className="nas-search-form" onSubmit={search}>
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -1248,52 +1250,69 @@ function App() {
             maxLength={200}
           />
 
-          <button disabled={loading || batchBusy || !connected}>
-            {loading ? "Searching..." : "Search"}
+          <button
+            type="submit"
+            className="nas-search-button"
+            disabled={loading || batchBusy || !connected}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m16 16 4 4" />
+            </svg>
+            <span>{loading ? "Searching..." : "Search"}</span>
           </button>
         </form>
 
-        <div className="nas-source-toolbar">
-          {(["all", "fastshare", "webshare"] as const)
-            .map(value => (
-              <button
-                type="button"
-                key={value}
-                className={source === value ? "selected" : ""}
-                aria-pressed={source === value}
-                disabled={loading || batchBusy}
-                onClick={() => {
-                  setSource(value);
-                  setSelectedIds([]);
-                  setFilePage(1);
-                }}
-              >
-                {value === "all"
-                  ? "All sources"
-                  : PROVIDER_NAMES[value]}
-              </button>
-            ))}
-        </div>
+        <div className="nas-filter-toolbar">
+          <div className="nas-source-toolbar">
+            {(["all", "fastshare", "webshare"] as const)
+              .map(value => (
+                <button
+                  type="button"
+                  key={value}
+                  className={source === value ? "selected" : ""}
+                  aria-pressed={source === value}
+                  disabled={loading || batchBusy}
+                  onClick={() => {
+                    setSource(value);
+                    setSelectedIds([]);
+                    setFilePage(1);
+                  }}
+                >
+                  {value === "all"
+                    ? "All sources"
+                    : PROVIDER_NAMES[value]}
+                </button>
+              ))}
+          </div>
 
-        <div className="filters">
-          {["All", "2160p", "1080p", "720p"].map(
-            (r) => (
-              <button
-                key={r}
-                className={
-                  resolution === r ? "selected" : ""
-                }
-                disabled={loading || batchBusy}
-                onClick={() => {
-                  setResolution(r);
-                  setSelectedIds([]);
-                  setFilePage(1);
-                }}
-              >
-                {r}
-              </button>
-            )
-          )}
+          <div className="filters">
+            {["All", "2160p", "1080p", "720p"].map(
+              (r) => (
+                <button
+                  key={r}
+                  className={
+                    resolution === r ? "selected" : ""
+                  }
+                  disabled={loading || batchBusy}
+                  onClick={() => {
+                    setResolution(r);
+                    setSelectedIds([]);
+                    setFilePage(1);
+                  }}
+                >
+                  {r}
+                </button>
+              )
+            )}
+          </div>
         </div>
 
         {results.length > 0 && (
@@ -1504,36 +1523,38 @@ function App() {
 
         <ThroughputGraph samples={telemetry.samples} />
 
-        <div
-          className="transfer-tabs"
-          aria-label="Filter transfers"
-        >
-          {transferTabs.map(tab => (
-            <button
-              key={tab}
-              type="button"
-              className={transferFilter === tab ? "selected" : ""}
-              aria-pressed={transferFilter === tab}
-              onClick={() => setTransferFilter(tab)}
-            >
-              {tab} ({transferCounts[tab]})
-            </button>
-          ))}
-        </div>
-
-        <div className="history-actions">
-          <button
-            type="button"
-            className="clear-history"
-            disabled={
-              !connected ||
-              historyBusy ||
-              clearableCount === 0
-            }
-            onClick={clearHistory}
+        <div className="transfer-controls">
+          <div
+            className="transfer-tabs"
+            aria-label="Filter transfers"
           >
-            Clear history ({clearableCount})
-          </button>
+            {transferTabs.map(tab => (
+              <button
+                key={tab}
+                type="button"
+                className={transferFilter === tab ? "selected" : ""}
+                aria-pressed={transferFilter === tab}
+                onClick={() => setTransferFilter(tab)}
+              >
+                {tab} ({transferCounts[tab]})
+              </button>
+            ))}
+          </div>
+
+          <div className="history-actions">
+            <button
+              type="button"
+              className="clear-history"
+              disabled={
+                !connected ||
+                historyBusy ||
+                clearableCount === 0
+              }
+              onClick={clearHistory}
+            >
+              Clear history ({clearableCount})
+            </button>
+          </div>
         </div>
 
         {historyError && (
@@ -1557,7 +1578,11 @@ function App() {
         {visibleDownloads.map((job) => (
           <div className="download" key={job.id}>
             <div className="download-header">
-              <strong>{job.filename}</strong>
+              <details className="transfer-filename">
+                <summary title={job.filename}>
+                  <strong>{job.filename}</strong>
+                </summary>
+              </details>
 
               <div className="transfer-status-actions">
                 <span className={`status ${job.status}`}>
