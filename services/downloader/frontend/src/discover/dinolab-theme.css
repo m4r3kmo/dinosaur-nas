@@ -2328,11 +2328,9 @@ main.cinema-shell,
   line-height: 1.25;
 }
 
-/* Static dinosaur, animated terminal title */
+/* Animated dinosaur and terminal title */
 
 .cinema-shell .cinema-topbar .cinema-brand-icon {
-  animation: none;
-  transform: none;
   flex-shrink: 0;
 }
 
@@ -3331,4 +3329,151 @@ main.cinema-shell,
     padding: 6px 8px;
     font-size: 10px;
   }
+}
+
+/* DinoCinema 0.8.3 - Floating Command Bar */
+
+.cinema-shell .cinema-page .cinema-topbar {
+  position: sticky;
+  top: 10px;
+  z-index: 120;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 88px;
+  box-sizing: border-box;
+
+  align-items: center;
+  gap: 20px;
+  padding: 12px 20px;
+
+  background: linear-gradient(
+    115deg,
+    #1b2616 0%,
+    #141d12 45%,
+    #111910 100%
+  );
+
+  border: 1px solid #40552e;
+  border-radius: 16px;
+
+  box-shadow:
+    inset 0 1px 0 rgba(180, 239, 34, .05),
+    inset 0 0 24px rgba(104, 129, 61, .035),
+    0 6px 18px rgba(0, 0, 0, .28);
+
+  overflow: visible;
+}
+
+/* Branding */
+
+.cinema-shell .cinema-topbar .cinema-brand {
+  gap: 18px;
+}
+
+.cinema-shell .cinema-topbar .cinema-brand h1 {
+  color: #b4ef22;
+}
+
+.cinema-shell .cinema-topbar .cinema-brand small {
+  color: #a4b596;
+  letter-spacing: .65px;
+}
+
+/* Central navigation */
+
+.cinema-shell .cinema-topbar-navigation {
+  padding: 5px;
+  gap: 5px;
+
+  border: 1px solid #40552e;
+  border-radius: 10px;
+
+  background: rgba(8, 15, 7, .45);
+  box-shadow: none;
+}
+
+.cinema-shell .cinema-topbar-navigation button.active {
+  background: linear-gradient(
+    180deg,
+    #354820,
+    #25351a
+  );
+
+  border-color: #789b39;
+
+  box-shadow:
+    inset 0 1px 0 rgba(180, 239, 34, .08),
+    0 0 12px rgba(140, 190, 40, .06);
+}
+
+/* Right-side actions */
+
+.cinema-shell .cinema-topbar-actions {
+  align-items: center;
+  gap: 12px;
+}
+
+.cinema-shell .cinema-topbar
+:is(.cinema-hub-link, .cinema-downloads) {
+  min-height: 48px;
+  box-sizing: border-box;
+  border-width: 1px;
+  border-radius: 8px;
+
+  background: linear-gradient(
+    180deg,
+    #25351b,
+    #1b2815
+  );
+
+  box-shadow: none;
+}
+
+/* Keep navigation compact on smaller screens */
+
+@media (max-width: 1200px) {
+  .cinema-shell .cinema-page .cinema-topbar {
+    padding: 10px 14px;
+    gap: 12px;
+    border-radius: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  .cinema-shell .cinema-page .cinema-topbar {
+    top: 5px;
+    min-height: 0;
+    padding: 8px;
+    row-gap: 8px;
+    column-gap: 6px;
+    border-radius: 10px;
+  }
+
+  .cinema-shell .cinema-topbar .cinema-brand {
+    gap: 8px;
+  }
+
+  .cinema-shell .cinema-topbar-navigation {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px;
+    border-radius: 7px;
+  }
+
+  .cinema-shell .cinema-topbar-actions {
+    gap: 6px;
+  }
+
+  .cinema-shell .cinema-topbar
+  :is(.cinema-hub-link, .cinema-downloads) {
+    min-height: 38px;
+    border-radius: 6px;
+  }
+}
+
+/* Account for the floating sticky header */
+
+.cinema-shell .cinema-file-toolbar {
+  scroll-margin-top: 160px;
 }
