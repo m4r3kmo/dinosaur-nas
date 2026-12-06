@@ -137,7 +137,8 @@ img[src*="icon-transparent"],
 
 @media (prefers-reduced-motion: reduce) {
     .pageTitleWithDefaultLogo::before,
-    .splashLogo::before {
+    .splashLogo::before,
+    header.MuiAppBar-root a[href="#/"] img[src*="icon-transparent"] {
         animation: none !important;
     }
 }
@@ -219,10 +220,105 @@ body,
     opacity: 1 !important;
 }
 
-/* Glassmorphic top header bar */
+/* Glassmorphic top header bar (legacy + Jellyfin 12.4 React MUI AppBar) */
+
+header.MuiAppBar-root {
+    background: linear-gradient(
+        115deg,
+        rgba(22, 32, 20, 0.88) 0%,
+        rgba(14, 21, 14, 0.85) 55%,
+        rgba(11, 16, 13, 0.9) 100%
+    ) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(22px) saturate(165%);
+    border-bottom: 1px solid rgba(180, 239, 34, 0.16) !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.48) !important;
+}
+
+header.MuiAppBar-root .MuiToolbar-root {
+    min-height: 68px !important;
+    padding-left: 2.8% !important;
+    padding-right: 2.8% !important;
+}
+
+/* DINOCINEMA animated brand in Jellyfin 12.4 React AppBar */
+
+header.MuiAppBar-root a[href="#/"] {
+    color: var(--dino-accent) !important;
+    font-family: "Courier New", monospace !important;
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 2.5px !important;
+    text-transform: uppercase !important;
+    padding: 6px 14px 6px 8px !important;
+    margin-right: 14px !important;
+    border-radius: 10px !important;
+    transition: background-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+header.MuiAppBar-root a[href="#/"]:hover {
+    background: rgba(180, 239, 34, 0.08) !important;
+}
+
+header.MuiAppBar-root a[href="#/"] .MuiButton-startIcon {
+    margin-right: 10px !important;
+}
+
+header.MuiAppBar-root a[href="#/"] img[src*="icon-transparent"] {
+    width: 34px !important;
+    height: 34px !important;
+    max-width: 34px !important;
+    max-height: 34px !important;
+    transform-origin: center bottom;
+    animation: dinocinema-dino-idle 1.2s steps(1, end) infinite;
+}
+
+header.MuiAppBar-root a[href="#/"]:hover img[src*="icon-transparent"] {
+    animation-duration: 0.4s;
+}
+
+/* Pill navigation items in Jellyfin 12.4 React AppBar */
+
+header.MuiAppBar-root .MuiButton-root:not([href="#/"]) {
+    color: #b7c4b2 !important;
+    font-weight: 600 !important;
+    font-size: 0.9rem !important;
+    letter-spacing: 0.3px !important;
+    text-transform: none !important;
+    padding: 7px 14px !important;
+    margin: 0 3px !important;
+    border-radius: 999px !important;
+    border: 1px solid transparent !important;
+    background: rgba(255, 255, 255, 0.025) !important;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
+}
+
+header.MuiAppBar-root .MuiButton-root:not([href="#/"]):hover,
+header.MuiAppBar-root .MuiButton-root:not([href="#/"])[aria-current="page"],
+header.MuiAppBar-root .MuiButton-root:not([href="#/"]).active {
+    color: var(--dino-accent) !important;
+    background: rgba(180, 239, 34, 0.12) !important;
+    border-color: rgba(180, 239, 34, 0.36) !important;
+}
+
+header.MuiAppBar-root .MuiIconButton-root {
+    color: #c7d3c2 !important;
+    border-radius: 50% !important;
+    transition: background-color 0.18s ease, color 0.18s ease !important;
+}
+
+header.MuiAppBar-root .MuiIconButton-root:hover {
+    background: rgba(180, 239, 34, 0.14) !important;
+    color: var(--dino-accent) !important;
+}
+
+header.MuiAppBar-root .MuiAvatar-root {
+    border: 1.5px solid rgba(180, 239, 34, 0.55) !important;
+    box-shadow: 0 0 12px rgba(180, 239, 34, 0.18);
+}
 
 .skinHeader-withBackground {
-    background: rgba(11, 16, 13, 0.78) !important;
+    background: rgba(11, 16, 13, 0.82) !important;
     -webkit-backdrop-filter: blur(20px) saturate(160%);
     backdrop-filter: blur(20px) saturate(160%);
     border-bottom: 1px solid var(--dino-border);
@@ -276,12 +372,42 @@ body,
     background: var(--dino-accent);
 }
 
-/* Section headings & horizontal carousel controls */
+/* Curated Home sections & cinema section headers */
 
-.sectionTitle {
-    color: var(--dino-text);
+.homeSectionsContainer {
+    padding-top: 12px;
+}
+
+.homeSectionsContainer .verticalSection {
+    margin-bottom: 1.9em;
+}
+
+.homeSectionsContainer .emby-scroller {
+    padding-top: 10px !important;
+    padding-bottom: 16px !important;
+}
+
+.verticalSection .sectionTitle,
+.libraryPage .sectionTitle {
+    color: #f0f5ee;
+    font-size: 1.28rem;
     font-weight: 700;
-    letter-spacing: 0.2px;
+    letter-spacing: 0.3px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.verticalSection .sectionTitle::before,
+.libraryPage .sectionTitle::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 1.05em;
+    margin-right: 10px;
+    border-radius: 999px;
+    background: var(--dino-accent);
+    box-shadow: 0 0 10px rgba(180, 239, 34, 0.45);
+    flex-shrink: 0;
 }
 
 .sectionTitleTextButton:hover .sectionTitle,
@@ -290,39 +416,103 @@ body,
 }
 
 .emby-scrollbuttons .emby-scrollbuttons-button {
-    background: rgba(19, 26, 20, 0.86) !important;
-    border: 1px solid var(--dino-border);
+    width: 36px;
+    height: 36px;
+    background: rgba(18, 26, 19, 0.9) !important;
+    border: 1px solid rgba(180, 239, 34, 0.24);
     color: var(--dino-text) !important;
     border-radius: 50%;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .emby-scrollbuttons .emby-scrollbuttons-button:hover {
-    background: rgba(180, 239, 34, 0.18) !important;
-    border-color: var(--dino-border-strong);
+    background: rgba(180, 239, 34, 0.2) !important;
+    border-color: var(--dino-accent);
     color: var(--dino-accent) !important;
-    transform: scale(1.06);
+    transform: scale(1.08);
 }
 
-/* Poster, episode, and library cards */
+/* Panoramic My Media library showcase strip (section0) */
 
-.blurhash-canvas,
-.cardBox:not(.visualCardBox) .cardPadder,
-.cardContent,
-.cardImageContainer,
-.cardOverlayContainer,
-.itemDetailImage,
-.visualCardBox {
-    border-radius: 12px !important;
+.homeSectionsContainer .section0 {
+    margin-bottom: 1.4em;
 }
 
-.cardScalable {
-    border-radius: 12px !important;
+.homeSectionsContainer .section0 .cardPadder-overflowSmallBackdrop,
+.homeSectionsContainer .section0 .cardPadder-smallBackdrop {
+    padding-bottom: 35% !important;
+}
+
+.homeSectionsContainer .section0 .itemsContainer .card:not(.personCard) .cardBox {
+    background: #121a13 !important;
+    border: 1.5px solid rgba(104, 129, 61, 0.48) !important;
+    border-radius: 14px !important;
     overflow: hidden;
-    box-shadow:
-        0 8px 22px rgba(0, 0, 0, 0.46),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.homeSectionsContainer .section0 .itemsContainer .card:not(.personCard) .cardScalable,
+.homeSectionsContainer .section0 .itemsContainer .card:not(.personCard) .cardImageContainer,
+.homeSectionsContainer .section0 .itemsContainer .card:not(.personCard) .cardOverlayContainer {
+    border-radius: 14px !important;
+}
+
+.homeSectionsContainer .section0 .itemsContainer .card:not(.personCard) .cardFooter {
+    display: none !important;
+}
+
+/* Unified Elevated Cinema Cards (Home carousels + Movies/Series libraries) */
+
+.itemsContainer .card:not(.personCard) .cardBox {
+    background: linear-gradient(180deg, #162017 0%, #101711 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px !important;
+    overflow: hidden;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.24s ease;
+}
+
+.itemsContainer .card:not(.personCard) .cardScalable {
+    border-radius: 14px 14px 0 0 !important;
+    overflow: hidden;
+    box-shadow: none;
+}
+
+.itemsContainer .card:not(.personCard) .cardImageContainer,
+.itemsContainer .card:not(.personCard) .cardPadder,
+.itemsContainer .card:not(.personCard) .cardOverlayContainer,
+.itemsContainer .card:not(.personCard) .blurhash-canvas {
+    border-radius: 0 !important;
+}
+
+.itemsContainer .card-hoverable .cardImageContainer {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.itemsContainer .card:not(.personCard) .cardFooter {
+    padding: 10px 13px 12px !important;
+    text-align: left !important;
+    background: transparent !important;
+}
+
+.itemsContainer .card:not(.personCard) .cardText,
+.itemsContainer .card:not(.personCard) .cardTextCentered {
+    text-align: left !important;
+}
+
+.itemsContainer .card:not(.personCard) .cardText-first {
+    color: #f0f5ee;
+    font-size: 0.94rem;
+    font-weight: 700;
+    line-height: 1.3;
+    padding-top: 0;
+}
+
+.itemsContainer .card:not(.personCard) .cardText-secondary {
+    color: #8ea089 !important;
+    font-size: 0.79rem;
+    margin-top: 2px;
 }
 
 .cardBox:not(.visualCardBox) .cardPadder,
@@ -337,56 +527,162 @@ body,
 .cardOverlayContainer {
     background: linear-gradient(
         180deg,
-        rgba(11, 16, 13, 0.14) 0%,
-        rgba(11, 16, 13, 0.78) 100%
+        rgba(11, 16, 13, 0.12) 0%,
+        rgba(11, 16, 13, 0.76) 100%
     ) !important;
 }
 
 .cardOverlayContainer > .cardOverlayFab-primary {
-    background-color: rgba(11, 16, 13, 0.82) !important;
-    border: 1.5px solid rgba(180, 239, 34, 0.72);
+    background-color: rgba(11, 16, 13, 0.84) !important;
+    border: 1.5px solid rgba(180, 239, 34, 0.75);
     color: var(--dino-accent) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
     transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease !important;
 }
 
 .cardOverlayContainer > .cardOverlayFab-primary:hover {
     background-color: var(--dino-accent) !important;
     color: var(--dino-bg) !important;
-    transform: scale(1.16) !important;
+    transform: scale(1.14) !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .card-hoverable:hover .cardScalable {
-        transform: translateY(-4px) scale(1.025);
+    .itemsContainer .card-hoverable:hover .cardBox {
+        transform: translateY(-5px);
+        border-color: rgba(180, 239, 34, 0.62) !important;
         box-shadow:
-            0 16px 34px rgba(0, 0, 0, 0.68),
-            0 0 0 1.5px rgba(180, 239, 34, 0.58);
+            0 18px 40px rgba(0, 0, 0, 0.74),
+            0 0 22px rgba(180, 239, 34, 0.15);
+    }
+
+    .itemsContainer .card-hoverable:hover .cardImageContainer {
+        transform: scale(1.045);
     }
 }
 
-.cardText-first {
-    color: var(--dino-text);
-    font-weight: 600;
-    padding-top: 0.35em;
+/* Cast & people cards */
+
+.personCard .cardScalable,
+.personCard .cardImageContainer,
+.personCard .cardPadder,
+.personCard .cardOverlayContainer {
+    border-radius: 14px !important;
 }
 
-.cardText-secondary {
-    color: var(--dino-muted) !important;
+/* Spacious cinematic card proportions (Home carousels + Movies/Series grids) */
+
+@media (min-width: 1100px) {
+    .homeSectionsContainer .overflowBackdropCard {
+        width: 23vw !important;
+        min-width: 280px;
+        max-width: 390px;
+    }
+
+    .homeSectionsContainer .overflowPortraitCard {
+        width: 12.5vw !important;
+        min-width: 175px;
+        max-width: 225px;
+    }
+
+    .homeSectionsContainer .section0 .overflowSmallBackdropCard,
+    .homeSectionsContainer .section0 .smallBackdropCard {
+        width: 22vw !important;
+        min-width: 250px;
+        max-width: 360px;
+    }
 }
 
-/* Badges & watch progress bars */
+.itemsContainer.vertical-wrap > .card > .cardBox {
+    margin: 9px !important;
+}
+
+@media (min-width: 1800px) {
+    .itemsContainer.vertical-wrap > .portraitCard {
+        width: 14.2857% !important;
+    }
+}
+
+@media (min-width: 1400px) and (max-width: 1799px) {
+    .itemsContainer.vertical-wrap > .portraitCard {
+        width: 16.6667% !important;
+    }
+}
+
+@media (min-width: 1050px) and (max-width: 1399px) {
+    .itemsContainer.vertical-wrap > .portraitCard {
+        width: 20% !important;
+    }
+}
+
+@media (min-width: 750px) and (max-width: 1049px) {
+    .itemsContainer.vertical-wrap > .portraitCard {
+        width: 25% !important;
+    }
+}
+
+/* Library page glass filter toolbar & floating A-Z picker */
+
+.libraryPage .pageTabContent > .flex:first-child {
+    background: rgba(17, 24, 18, 0.8);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(180, 239, 34, 0.14);
+    border-radius: 14px;
+    padding: 8px 18px !important;
+    margin: 12px 3.3% 20px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.alphaPicker-fixed-right {
+    background: rgba(13, 20, 14, 0.78);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(180, 239, 34, 0.14);
+    border-radius: 999px;
+    padding: 6px 2px;
+    margin-right: 6px;
+}
+
+.alphaPickerButton:hover,
+.alphaPickerButton-selected {
+    color: var(--dino-accent) !important;
+    font-weight: 700;
+}
+
+/* MUI Menus, Popovers, Drawers, and Chips (Jellyfin 12.4 React Library & Dashboard) */
+
+.MuiPaper-root.MuiMenu-paper,
+.MuiPaper-root.MuiPopover-paper,
+.MuiDrawer-paper {
+    background-color: rgba(15, 22, 16, 0.96) !important;
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(180, 239, 34, 0.16) !important;
+    border-radius: 12px !important;
+}
+
+.MuiDrawer-paper {
+    border-radius: 0 !important;
+}
+
+.MuiChip-root {
+    background: rgba(180, 239, 34, 0.1) !important;
+    border: 1px solid rgba(180, 239, 34, 0.25) !important;
+    color: var(--dino-text) !important;
+}
+
+/* Badges & floating inset watch progress bars (MUI + legacy) */
 
 .countIndicator,
 .playedIndicator,
 .fullSyncIndicator,
 .mediaSourceIndicator {
-    background: rgba(11, 16, 13, 0.84) !important;
+    background: rgba(11, 16, 13, 0.86) !important;
     color: var(--dino-accent) !important;
-    border: 1px solid rgba(180, 239, 34, 0.45);
+    border: 1px solid rgba(180, 239, 34, 0.48);
     border-radius: 999px !important;
     font-weight: 700;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.52) !important;
 }
 
 .countIndicator > svg,
@@ -396,16 +692,35 @@ body,
     fill: var(--dino-accent) !important;
 }
 
+.itemLinearProgress,
+.MuiLinearProgress-root.itemLinearProgress {
+    bottom: 10px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    height: 5px !important;
+    border-radius: 999px !important;
+    background-color: rgba(8, 12, 9, 0.76) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+}
+
+.itemLinearProgress .MuiLinearProgress-bar,
+.MuiLinearProgress-root.itemLinearProgress .MuiLinearProgress-bar {
+    background: linear-gradient(90deg, #92c816 0%, #b4ef22 100%) !important;
+    border-radius: 999px !important;
+}
+
 .itemProgressBar {
     background: rgba(255, 255, 255, 0.2) !important;
-    height: 4px !important;
+    height: 5px !important;
     border-radius: 999px;
     overflow: hidden;
 }
 
 .cardIndicators ~ .innerCardFooter .itemProgressBar,
 .innerCardFooter .itemProgressBar {
-    margin: 0 8px 8px;
+    margin: 0 10px 10px;
 }
 
 .itemProgressBarForeground {
@@ -704,17 +1019,21 @@ body,
 
 /* Samsung TV / Tizen layout optimization (fast rendering & crisp focus) */
 
+.layout-tv header.MuiAppBar-root,
 .layout-tv .skinHeader-withBackground,
 .layout-tv .mainDrawer,
 .layout-tv .dialog,
 .layout-tv .actionSheet,
-.layout-tv .appfooter {
+.layout-tv .appfooter,
+.layout-tv .libraryPage .pageTabContent > .flex:first-child,
+.layout-tv .alphaPicker-fixed-right {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
 }
 
+.layout-tv header.MuiAppBar-root,
 .layout-tv .skinHeader-withBackground {
-    background: rgba(11, 16, 13, 0.92) !important;
+    background: rgba(11, 16, 13, 0.94) !important;
 }
 
 .layout-tv .detailRibbon {
@@ -722,6 +1041,7 @@ body,
     border-bottom: 0;
 }
 
+.layout-tv .card:focus .cardBox,
 .layout-tv .card:focus .cardBox.visualCardBox,
 .layout-tv .card:focus .cardBox:not(.visualCardBox) .cardScalable {
     border-color: var(--dino-accent) !important;

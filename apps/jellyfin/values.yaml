@@ -63,6 +63,6 @@ ssoPlugin:
 
 webBranding:
   enabled: true
-  title: DinoCinema
+  title: DINOCINEMA
   themeColor: "#0b100d"
   sizeLimit: 256Mi

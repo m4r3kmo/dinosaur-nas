@@ -57,8 +57,9 @@ spec:
             - |
               cp -R /jellyfin/jellyfin-web/. /web-custom/
               cp -f /branding-icons/dinosaur.svg /web-custom/dinosaur.svg
+              cp -f /branding-icons/favicon.ico /web-custom/favicon.ico
 
-              for f in /web-custom/favicon.*.ico /web-custom/favicon.ico; do
+              for f in /web-custom/favicon.*.ico; do
                 if [ -e "$f" ]; then cp -f /branding-icons/favicon.ico "$f"; fi
               done
               for f in /web-custom/touchicon.*.png /web-custom/favicons/touchicon.png; do
@@ -84,7 +85,7 @@ spec:
               COLOR={{ .Values.webBranding.themeColor | quote }}
 
               sed \
-                -e "s|<link rel=\"shortcut icon\"|<link rel=\"icon\" type=\"image/svg+xml\" href=\"dinosaur.svg\"><link rel=\"shortcut icon\"|" \
+                -e "s|<link rel=\"shortcut icon\" href=\"[^\"]*\">|<link rel=\"icon\" type=\"image/svg+xml\" href=\"dinosaur.svg?v=2\"><link rel=\"icon\" type=\"image/x-icon\" href=\"favicon.ico?v=2\">|" \
                 -e "s|<title>Jellyfin</title>|<title>${TITLE}</title>|" \
                 -e "s|name=\"application-name\" content=\"Jellyfin\"|name=\"application-name\" content=\"${TITLE}\"|" \
                 -e "s|name=\"theme-color\" content=\"[^\"]*\"|name=\"theme-color\" content=\"${COLOR}\"|" \
