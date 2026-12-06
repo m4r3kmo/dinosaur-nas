@@ -1,3 +1,147 @@
+/* DINOCINEMA - ANIMATED PIXEL DINOSAUR LOGO */
+/* Source SVG: services/downloader/frontend/src/dinosaur.svg */
+
+:root {
+    --dinocinema-dino: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48c3R5bGU+LmZyYW1lLWF7YW5pbWF0aW9uOmZyYW1lLWEgLjQ4cyBzdGVwLWVuZCBpbmZpbml0ZTt9LmZyYW1lLWJ7b3BhY2l0eTowO2FuaW1hdGlvbjpmcmFtZS1iIC40OHMgc3RlcC1lbmQgaW5maW5pdGU7fUBrZXlmcmFtZXMgZnJhbWUtYXswJXtvcGFjaXR5OjE7fTUwJXtvcGFjaXR5OjA7fTEwMCV7b3BhY2l0eToxO319QGtleWZyYW1lcyBmcmFtZS1iezAle29wYWNpdHk6MDt9NTAle29wYWNpdHk6MTt9MTAwJXtvcGFjaXR5OjA7fX1AbWVkaWEgKHByZWZlcnMtcmVkdWNlZC1tb3Rpb246cmVkdWNlKXsuZnJhbWUtYSwuZnJhbWUtYnthbmltYXRpb246bm9uZTt9fTwvc3R5bGU+PGcgY2xhc3M9ImZyYW1lLWEiPjxwYXRoIGZpbGw9IiNhM2U2MzUiIGQ9Ik0xMyAxSDIyVjJIMjNWOEgxN1YxMEgyMVYxMUgxNlYxM0gxOVYxNkgxN1YxNUgxNlYxOEgxNFYyMUgxNlYyM0gxMlYxOUgxMFYyMEg5VjIzSDVWMjFIN1YxN0g1VjE2SDNWMTRIMVY4SDJWMTFINFYxM0g2VjEySDhWMTFIMTBWOUgxMlYySDEzWiIvPjwvZz48ZyBjbGFzcz0iZnJhbWUtYiI+PHBhdGggZmlsbD0iI2EzZTYzNSIgZD0iTTEzIDFIMjJWMkgyM1YxMUgxNlYxM0gxOVYxNkgxN1YxNUgxNlYxOEgxNFYyMEgxN1YyMkgxMlYxOUgxMFYyMUgxMVYyM0g3VjE3SDVWMTZIM1YxNEgxVjhIMlYxMUg0VjEzSDZWMTJIOFYxMUgxMFY5SDEyVjJIMTNaIi8+PC9nPjxwYXRoIGZpbGw9IiMwODBhMDkiIGQ9Ik0xNSAzSDE3VjVIMTVaIi8+PC9zdmc+");
+}
+
+@keyframes dinocinema-dino-idle {
+    0%, 100% { transform: translateY(0); }
+    25%, 75% { transform: translateY(-1px); }
+    50% { transform: translateY(-3px); }
+}
+
+.pageTitleWithDefaultLogo,
+.layout-tv .pageTitleWithDefaultLogo {
+    background-image: none !important;
+    width: auto !important;
+    height: 2.2em !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    overflow: visible !important;
+}
+
+.pageTitleWithDefaultLogo::before,
+.layout-tv .pageTitleWithDefaultLogo::before {
+    content: "";
+    display: inline-block;
+    width: 1.65em;
+    height: 1.65em;
+    margin-right: 0.45em;
+    flex-shrink: 0;
+    background-image: var(--dinocinema-dino);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+    transform-origin: center bottom;
+    animation: dinocinema-dino-idle 1.2s steps(1, end) infinite;
+}
+
+.pageTitleWithDefaultLogo:hover::before {
+    animation-duration: 0.4s;
+}
+
+.pageTitleWithDefaultLogo::after,
+.layout-tv .pageTitleWithDefaultLogo::after {
+    content: "DINOCINEMA";
+    color: #b4ef22;
+    font-family: "Courier New", monospace;
+    font-size: 1.1em;
+    font-weight: 700;
+    letter-spacing: 2px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .pageTitleWithDefaultLogo {
+        height: 1.9em !important;
+    }
+
+    .pageTitleWithDefaultLogo::before {
+        width: 1.4em;
+        height: 1.4em;
+        margin-right: 0.35em;
+    }
+
+    .pageTitleWithDefaultLogo::after {
+        font-size: 0.9em;
+        letter-spacing: 1px;
+    }
+}
+
+@media (max-width: 380px) {
+    .pageTitleWithDefaultLogo::before {
+        width: 1.25em;
+        height: 1.25em;
+        margin-right: 0.3em;
+    }
+
+    .pageTitleWithDefaultLogo::after {
+        font-size: 0.8em;
+        letter-spacing: 0.5px;
+    }
+}
+
+.splashLogo {
+    background-image: none !important;
+    width: auto !important;
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.splashLogo::before {
+    content: "";
+    display: block;
+    width: 96px;
+    height: 96px;
+    margin-bottom: 16px;
+    background-image: var(--dinocinema-dino);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+    transform-origin: center bottom;
+    animation: dinocinema-dino-idle 1.2s steps(1, end) infinite;
+}
+
+.splashLogo::after {
+    content: "DINOCINEMA";
+    color: #b4ef22;
+    font-family: "Courier New", monospace;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+img[src*="icon-transparent"],
+.adminDrawerLogo img,
+.logoScreenSaverImage {
+    object-fit: none !important;
+    object-position: -9999px -9999px !important;
+    background-image: var(--dinocinema-dino) !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: contain !important;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pageTitleWithDefaultLogo::before,
+    .splashLogo::before {
+        animation: none !important;
+    }
+}
+
 /* DINOLAB - RETRO LOGIN THEME */
 
 #loginPage {
