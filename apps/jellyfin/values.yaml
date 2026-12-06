@@ -60,3 +60,9 @@ ssoPlugin:
   enabled: true
   image: localhost/dinolab-jellyfin-sso:5.1.1
   pullPolicy: Never
+
+webBranding:
+  enabled: true
+  title: DinoCinema
+  themeColor: "#0b100d"
+  sizeLimit: 256Mi

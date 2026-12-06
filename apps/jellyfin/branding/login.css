@@ -142,6 +142,592 @@ img[src*="icon-transparent"],
     }
 }
 
+/* ==================================================
+   DINOCINEMA - PREMIUM DARK THEME (JELLYFIN 12.4)
+   Self-contained, offline-safe, Tizen TV compatible
+   ================================================== */
+
+:root {
+    --dino-bg: #0b100d;
+    --dino-surface: #131a14;
+    --dino-surface-elevated: #1a241b;
+    --dino-border: rgba(180, 239, 34, 0.14);
+    --dino-border-strong: rgba(180, 239, 34, 0.42);
+    --dino-accent: #b4ef22;
+    --dino-accent-hover: #c6f84d;
+    --dino-accent-dark: #8ec215;
+    --dino-text: #eef3eb;
+    --dino-muted: #9aa896;
+
+    /* Native Jellyfin 12.4 / MUI palette tokens */
+    --jf-palette-background-default: #0b100d;
+    --jf-palette-background-defaultImage: none;
+    --jf-palette-background-paper: #131a14;
+    --jf-palette-background-paperChannel: 19 26 20;
+    --jf-palette-AppBar-defaultBg: rgba(11, 16, 13, 0.78);
+    --jf-palette-AppBar-transparentBg: rgba(11, 16, 13, 0.42);
+    --jf-palette-AppBar-gradient: none;
+    --jf-palette-primary-main: #b4ef22;
+    --jf-palette-primary-mainChannel: 180 239 34;
+    --jf-palette-primary-dark: #8ec215;
+    --jf-palette-primary-contrastText: #0b100d;
+    --jf-palette-secondary-main: #b4ef22;
+    --jf-palette-secondary-contrastText: #0b100d;
+    --jf-palette-text-primary: #eef3eb;
+    --jf-palette-text-secondary: #9aa896;
+    --jf-palette-divider: rgba(180, 239, 34, 0.12);
+    --jf-palette-action-hover: rgba(180, 239, 34, 0.08);
+    --jf-palette-action-focus: rgba(180, 239, 34, 0.15);
+    --jf-palette-action-selectedOpacity: 0.16;
+    --jf-palette-Button-inheritContainedBg: rgba(255, 255, 255, 0.08);
+    --jf-palette-Button-inheritContainedHoverBg: rgba(180, 239, 34, 0.16);
+    --jf-palette-FilledInput-bg: rgba(19, 26, 20, 0.92);
+    --jf-palette-FilledInput-borderColor: rgba(180, 239, 34, 0.2);
+    --jf-palette-SnackbarContent-bg: #182218;
+    --jf-palette-SnackbarContent-color: #eef3eb;
+    --jf-card-borderRadius: 12px;
+}
+
+/* Global canvas & typography */
+
+html,
+body,
+.backgroundContainer,
+.nowPlayingPlaylist,
+.ui-corner-all,
+.ui-shadow {
+    background-color: var(--dino-bg) !important;
+    color: var(--dino-text);
+}
+
+.backgroundContainer:not(.withBackdrop) {
+    background-image: radial-gradient(
+        ellipse 85% 55% at 50% -12%,
+        rgba(180, 239, 34, 0.065) 0%,
+        rgba(19, 32, 20, 0.25) 45%,
+        transparent 75%
+    ) !important;
+}
+
+.backgroundContainer.withBackdrop {
+    background: linear-gradient(
+        180deg,
+        rgba(11, 16, 13, 0.48) 0%,
+        rgba(11, 16, 13, 0.82) 55%,
+        #0b100d 100%
+    ) !important;
+    opacity: 1 !important;
+}
+
+/* Glassmorphic top header bar */
+
+.skinHeader-withBackground {
+    background: rgba(11, 16, 13, 0.78) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border-bottom: 1px solid var(--dino-border);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+}
+
+.skinHeader.semiTransparent {
+    background: linear-gradient(
+        180deg,
+        rgba(8, 12, 9, 0.88) 0%,
+        rgba(8, 12, 9, 0.42) 65%,
+        transparent 100%
+    ) !important;
+    border-bottom: 0;
+    box-shadow: none;
+}
+
+.headerTop {
+    padding-top: 0.65em;
+    padding-bottom: 0.65em;
+}
+
+.headerUserButtonRound {
+    border: 1px solid rgba(180, 239, 34, 0.35);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Header & section navigation tabs */
+
+.emby-tab-button {
+    color: var(--dino-muted) !important;
+    border-radius: 999px;
+    padding: 0.55em 1.05em !important;
+    margin: 0 0.15em;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.emby-tab-button:hover {
+    color: var(--dino-text) !important;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.emby-tab-button-active {
+    color: var(--dino-accent) !important;
+    background: rgba(180, 239, 34, 0.13);
+}
+
+.emby-tab-button-active .emby-button-foreground::after {
+    background: var(--dino-accent);
+}
+
+/* Section headings & horizontal carousel controls */
+
+.sectionTitle {
+    color: var(--dino-text);
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.sectionTitleTextButton:hover .sectionTitle,
+.sectionTitleTextButton:hover .material-icons {
+    color: var(--dino-accent);
+}
+
+.emby-scrollbuttons .emby-scrollbuttons-button {
+    background: rgba(19, 26, 20, 0.86) !important;
+    border: 1px solid var(--dino-border);
+    color: var(--dino-text) !important;
+    border-radius: 50%;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.emby-scrollbuttons .emby-scrollbuttons-button:hover {
+    background: rgba(180, 239, 34, 0.18) !important;
+    border-color: var(--dino-border-strong);
+    color: var(--dino-accent) !important;
+    transform: scale(1.06);
+}
+
+/* Poster, episode, and library cards */
+
+.blurhash-canvas,
+.cardBox:not(.visualCardBox) .cardPadder,
+.cardContent,
+.cardImageContainer,
+.cardOverlayContainer,
+.itemDetailImage,
+.visualCardBox {
+    border-radius: 12px !important;
+}
+
+.cardScalable {
+    border-radius: 12px !important;
+    overflow: hidden;
+    box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.46),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.cardBox:not(.visualCardBox) .cardPadder,
+.visualCardBox {
+    background-color: var(--dino-surface) !important;
+}
+
+.cardPadder .cardImageIcon {
+    color: rgba(180, 239, 34, 0.24) !important;
+}
+
+.cardOverlayContainer {
+    background: linear-gradient(
+        180deg,
+        rgba(11, 16, 13, 0.14) 0%,
+        rgba(11, 16, 13, 0.78) 100%
+    ) !important;
+}
+
+.cardOverlayContainer > .cardOverlayFab-primary {
+    background-color: rgba(11, 16, 13, 0.82) !important;
+    border: 1.5px solid rgba(180, 239, 34, 0.72);
+    color: var(--dino-accent) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease !important;
+}
+
+.cardOverlayContainer > .cardOverlayFab-primary:hover {
+    background-color: var(--dino-accent) !important;
+    color: var(--dino-bg) !important;
+    transform: scale(1.16) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .card-hoverable:hover .cardScalable {
+        transform: translateY(-4px) scale(1.025);
+        box-shadow:
+            0 16px 34px rgba(0, 0, 0, 0.68),
+            0 0 0 1.5px rgba(180, 239, 34, 0.58);
+    }
+}
+
+.cardText-first {
+    color: var(--dino-text);
+    font-weight: 600;
+    padding-top: 0.35em;
+}
+
+.cardText-secondary {
+    color: var(--dino-muted) !important;
+}
+
+/* Badges & watch progress bars */
+
+.countIndicator,
+.playedIndicator,
+.fullSyncIndicator,
+.mediaSourceIndicator {
+    background: rgba(11, 16, 13, 0.84) !important;
+    color: var(--dino-accent) !important;
+    border: 1px solid rgba(180, 239, 34, 0.45);
+    border-radius: 999px !important;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48) !important;
+}
+
+.countIndicator > svg,
+.playedIndicator > svg,
+.fullSyncIndicator > svg,
+.mediaSourceIndicator > svg {
+    fill: var(--dino-accent) !important;
+}
+
+.itemProgressBar {
+    background: rgba(255, 255, 255, 0.2) !important;
+    height: 4px !important;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.cardIndicators ~ .innerCardFooter .itemProgressBar,
+.innerCardFooter .itemProgressBar {
+    margin: 0 8px 8px;
+}
+
+.itemProgressBarForeground {
+    background: linear-gradient(90deg, #8ec215 0%, #b4ef22 100%) !important;
+    border-radius: 999px;
+}
+
+/* Cinematic item detail page (movies & series) */
+
+.itemBackdrop {
+    position: relative;
+}
+
+.itemBackdrop::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(11, 16, 13, 0.22) 0%,
+        rgba(11, 16, 13, 0.45) 55%,
+        #0b100d 100%
+    );
+}
+
+.detailRibbon {
+    background: linear-gradient(
+        180deg,
+        rgba(11, 16, 13, 0) 0%,
+        rgba(11, 16, 13, 0.72) 100%
+    ) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.detailImageContainer .card {
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow:
+        0 22px 54px rgba(0, 0, 0, 0.74),
+        0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.itemName,
+.parentName {
+    color: #f4f8f2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.tagline {
+    color: var(--dino-accent);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+
+.detailSectionContent,
+.overview {
+    color: #cfd8cb;
+    line-height: 1.65;
+}
+
+.mediaInfoOfficialRating,
+.mediaInfoText {
+    background: rgba(19, 26, 20, 0.78);
+    border: 1px solid rgba(180, 239, 34, 0.26) !important;
+    border-radius: 6px;
+    color: var(--dino-text);
+    padding: 0.15em 0.55em;
+    font-weight: 600;
+}
+
+.mainDetailButtons .detailButton {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 999px;
+    color: var(--dino-text);
+    margin-right: 0.5em;
+    min-width: 2.9em;
+    min-height: 2.9em;
+    padding: 0.55em !important;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mainDetailButtons .detailButton:hover {
+    background: rgba(180, 239, 34, 0.16);
+    border-color: var(--dino-border-strong);
+    color: var(--dino-accent);
+    transform: translateY(-2px);
+}
+
+.mainDetailButtons .btnPlay,
+.mainDetailButtons .btnResume {
+    background: var(--dino-accent) !important;
+    border-color: var(--dino-accent) !important;
+    color: var(--dino-bg) !important;
+    box-shadow: 0 6px 22px rgba(180, 239, 34, 0.34);
+}
+
+.mainDetailButtons .btnPlay:hover,
+.mainDetailButtons .btnResume:hover {
+    background: var(--dino-accent-hover) !important;
+    border-color: var(--dino-accent-hover) !important;
+    color: var(--dino-bg) !important;
+    box-shadow: 0 8px 26px rgba(180, 239, 34, 0.48);
+}
+
+.playstatebutton-icon-played {
+    color: var(--dino-accent) !important;
+}
+
+.ratingbutton-icon-withrating {
+    color: #ff6b6b !important;
+}
+
+/* Episode & list rows */
+
+.paperList {
+    background: var(--dino-surface) !important;
+    border: 1px solid var(--dino-border);
+    border-radius: 12px !important;
+    overflow: hidden;
+}
+
+.listItem {
+    border-radius: 12px;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.listItem-border {
+    border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.listItem:hover {
+    background: rgba(26, 36, 27, 0.85) !important;
+}
+
+.listItemImage {
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+/* Navigation drawer */
+
+.mainDrawer,
+.drawer-open {
+    background: rgba(11, 16, 13, 0.94) !important;
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+    border-right: 1px solid var(--dino-border);
+}
+
+.navMenuOption {
+    border-radius: 10px;
+    margin: 2px 10px;
+    width: auto;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.navMenuOption:hover {
+    background: rgba(180, 239, 34, 0.1) !important;
+    color: var(--dino-text) !important;
+}
+
+.navMenuOption-selected {
+    background: var(--dino-accent) !important;
+    color: var(--dino-bg) !important;
+    font-weight: 700;
+}
+
+/* Dialogs, action sheets, and now playing bar */
+
+.dialog,
+.actionSheet {
+    background: rgba(17, 24, 18, 0.95) !important;
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgba(180, 239, 34, 0.16);
+    border-radius: 14px !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.76) !important;
+}
+
+.formDialogHeader:not(.formDialogHeader-clear),
+.formDialogFooter:not(.formDialogFooter-clear),
+.collapseContent {
+    background: rgba(19, 26, 20, 0.96) !important;
+}
+
+.appfooter,
+.nowPlayingBar {
+    background: rgba(13, 19, 14, 0.94) !important;
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border-top: 1px solid var(--dino-border);
+}
+
+/* Buttons, inputs, selects, and checkboxes */
+
+.emby-input,
+.emby-textarea,
+.emby-select-withcolor {
+    background: rgba(19, 26, 20, 0.92) !important;
+    border: 1px solid rgba(180, 239, 34, 0.2) !important;
+    border-radius: 8px !important;
+    color: var(--dino-text) !important;
+}
+
+.emby-input:focus,
+.emby-textarea:focus,
+.emby-select-withcolor:focus {
+    border-color: var(--dino-accent) !important;
+    box-shadow: 0 0 0 2px rgba(180, 239, 34, 0.18);
+}
+
+.button-submit {
+    background: var(--dino-accent) !important;
+    color: var(--dino-bg) !important;
+    border-radius: 8px;
+    font-weight: 700;
+}
+
+.button-submit:hover {
+    background: var(--dino-accent-hover) !important;
+}
+
+.raised {
+    border-radius: 8px;
+}
+
+.progressring-spiner {
+    border-color: var(--dino-accent) !important;
+}
+
+/* Video player OSD & sliders */
+
+.osdHeader {
+    background: linear-gradient(
+        180deg,
+        rgba(8, 12, 9, 0.88) 0%,
+        rgba(8, 12, 9, 0.35) 65%,
+        transparent 100%
+    ) !important;
+}
+
+.videoOsdBottom {
+    background: linear-gradient(
+        0deg,
+        rgba(8, 12, 9, 0.94) 0%,
+        rgba(8, 12, 9, 0.68) 58%,
+        transparent 100%
+    ) !important;
+}
+
+.mdl-slider-background-lower {
+    background-color: var(--dino-accent) !important;
+}
+
+.mdl-slider-background-upper {
+    background-color: rgba(255, 255, 255, 0.26) !important;
+}
+
+.mdl-slider::-webkit-slider-thumb {
+    background: var(--dino-accent) !important;
+    box-shadow: 0 0 10px rgba(180, 239, 34, 0.55);
+}
+
+.mdl-slider::-moz-range-thumb {
+    background: var(--dino-accent) !important;
+    box-shadow: 0 0 10px rgba(180, 239, 34, 0.55);
+}
+
+/* Subtle dark scrollbars */
+
+* {
+    scrollbar-color: #2f3f2f #0b100d;
+    scrollbar-width: thin;
+}
+
+::-webkit-scrollbar-track-piece {
+    background-color: #0b100d !important;
+}
+
+::-webkit-scrollbar-thumb:horizontal,
+::-webkit-scrollbar-thumb:vertical {
+    background: #2f3f2f !important;
+    border-radius: 999px !important;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #5a7a2e !important;
+}
+
+/* Samsung TV / Tizen layout optimization (fast rendering & crisp focus) */
+
+.layout-tv .skinHeader-withBackground,
+.layout-tv .mainDrawer,
+.layout-tv .dialog,
+.layout-tv .actionSheet,
+.layout-tv .appfooter {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.layout-tv .skinHeader-withBackground {
+    background: rgba(11, 16, 13, 0.92) !important;
+}
+
+.layout-tv .detailRibbon {
+    background: none !important;
+    border-bottom: 0;
+}
+
+.layout-tv .card:focus .cardBox.visualCardBox,
+.layout-tv .card:focus .cardBox:not(.visualCardBox) .cardScalable {
+    border-color: var(--dino-accent) !important;
+    box-shadow: 0 0 0 3px var(--dino-accent), 0 14px 32px rgba(0, 0, 0, 0.72);
+}
+
 /* DINOLAB - RETRO LOGIN THEME */
 
 #loginPage {

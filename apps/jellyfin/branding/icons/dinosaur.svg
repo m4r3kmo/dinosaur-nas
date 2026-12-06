@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 24 24"
+     shape-rendering="crispEdges">
+
+  <style>
+    .frame-a {
+      animation: frame-a .48s step-end infinite;
+    }
+
+    .frame-b {
+      opacity: 0;
+      animation: frame-b .48s step-end infinite;
+    }
+
+    @keyframes frame-a {
+      0% { opacity: 1; }
+      50% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes frame-b {
+      0% { opacity: 0; }
+      50% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .frame-a, .frame-b {
+        animation: none;
+      }
+    }
+  </style>
+
+  <g class="frame-a">
+    <path fill="#a3e635"
+      d="M13 1H22V2H23V8H17V10H21V11H16V13H19V16H17V15H16V18H14V21H16V23H12V19H10V20H9V23H5V21H7V17H5V16H3V14H1V8H2V11H4V13H6V12H8V11H10V9H12V2H13Z"/>
+  </g>
+
+  <g class="frame-b">
+    <path fill="#a3e635"
+      d="M13 1H22V2H23V11H16V13H19V16H17V15H16V18H14V20H17V22H12V19H10V21H11V23H7V17H5V16H3V14H1V8H2V11H4V13H6V12H8V11H10V9H12V2H13Z"/>
+  </g>
+
+  <path fill="#080a09" d="M15 3H17V5H15Z"/>
+</svg>

@@ -15,12 +15,17 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}
+      {{- if .Values.webBranding.enabled }}
+      annotations:
+        checksum/web-branding: {{ include (print $.Template.BasePath "/configmap-web-branding.yaml") . | sha256sum }}
+      {{- end }}
     spec:
       runtimeClassName: {{ .Values.runtimeClassName }}
       securityContext:
         {{- toYaml .Values.securityContext | nindent 8 }}
-      {{- if .Values.ssoPlugin.enabled }}
+      {{- if or .Values.ssoPlugin.enabled .Values.webBranding.enabled }}
       initContainers:
+        {{- if .Values.ssoPlugin.enabled }}
         - name: sso-plugin
           image: {{ .Values.ssoPlugin.image | quote }}
           imagePullPolicy: {{ .Values.ssoPlugin.pullPolicy }}
@@ -40,6 +45,82 @@ spec:
           volumeMounts:
             - name: sso-plugin
               mountPath: /plugin
+        {{- end }}
+        {{- if .Values.webBranding.enabled }}
+        - name: web-branding
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /bin/sh
+            - -eu
+            - -c
+            - |
+              cp -R /jellyfin/jellyfin-web/. /web-custom/
+              cp -f /branding-icons/dinosaur.svg /web-custom/dinosaur.svg
+
+              for f in /web-custom/favicon.*.ico /web-custom/favicon.ico; do
+                if [ -e "$f" ]; then cp -f /branding-icons/favicon.ico "$f"; fi
+              done
+              for f in /web-custom/touchicon.*.png /web-custom/favicons/touchicon.png; do
+                if [ -e "$f" ]; then cp -f /branding-icons/touchicon180.png "$f"; fi
+              done
+              for f in /web-custom/touchicon144.*.png /web-custom/favicons/touchicon144.png; do
+                if [ -e "$f" ]; then cp -f /branding-icons/touchicon144.png "$f"; fi
+              done
+              if [ -e /web-custom/favicons/touchicon72.png ]; then
+                cp -f /branding-icons/touchicon72.png /web-custom/favicons/touchicon72.png
+              fi
+              if [ -e /web-custom/favicons/touchicon114.png ]; then
+                cp -f /branding-icons/touchicon114.png /web-custom/favicons/touchicon114.png
+              fi
+              if [ -e /web-custom/favicons/touchicon512.png ]; then
+                cp -f /branding-icons/touchicon512.png /web-custom/favicons/touchicon512.png
+              fi
+              for f in /web-custom/notificationicon.*.png /web-custom/icon-transparent.*.png; do
+                if [ -e "$f" ]; then cp -f /branding-icons/notificationicon.png "$f"; fi
+              done
+
+              TITLE={{ .Values.webBranding.title | quote }}
+              COLOR={{ .Values.webBranding.themeColor | quote }}
+
+              sed \
+                -e "s|<link rel=\"shortcut icon\"|<link rel=\"icon\" type=\"image/svg+xml\" href=\"dinosaur.svg\"><link rel=\"shortcut icon\"|" \
+                -e "s|<title>Jellyfin</title>|<title>${TITLE}</title>|" \
+                -e "s|name=\"application-name\" content=\"Jellyfin\"|name=\"application-name\" content=\"${TITLE}\"|" \
+                -e "s|name=\"theme-color\" content=\"[^\"]*\"|name=\"theme-color\" content=\"${COLOR}\"|" \
+                -e "s|name=\"msapplication-TileColor\" content=\"[^\"]*\"|name=\"msapplication-TileColor\" content=\"${COLOR}\"|" \
+                /web-custom/index.html > /web-custom/index.html.tmp
+              mv /web-custom/index.html.tmp /web-custom/index.html
+
+              if [ -e /web-custom/manifest.json ]; then
+                sed \
+                  -e "s|\"name\": \"Jellyfin\"|\"name\": \"${TITLE}\"|" \
+                  -e "s|\"short_name\": \"Jellyfin\"|\"short_name\": \"${TITLE}\"|" \
+                  -e "s|\"theme_color\": \"[^\"]*\"|\"theme_color\": \"${COLOR}\"|" \
+                  -e "s|\"background_color\": \"[^\"]*\"|\"background_color\": \"${COLOR}\"|" \
+                  /web-custom/manifest.json > /web-custom/manifest.json.tmp
+                mv /web-custom/manifest.json.tmp /web-custom/manifest.json
+              fi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: web-custom
+              mountPath: /web-custom
+            - name: web-branding-icons
+              mountPath: /branding-icons
+              readOnly: true
+        {{- end }}
       {{- end }}
       containers:
         - name: jellyfin
@@ -81,6 +162,11 @@ spec:
             - name: sso-plugin
               mountPath: "/config/plugins/SSO Authentication_5.1.1"
             {{- end }}
+            {{- if .Values.webBranding.enabled }}
+            - name: web-custom
+              mountPath: /jellyfin/jellyfin-web
+              readOnly: true
+            {{- end }}
             - name: cache
               mountPath: /cache
             - name: media
@@ -91,6 +177,14 @@ spec:
         - name: sso-plugin
           emptyDir:
             sizeLimit: 16Mi
+        {{- end }}
+        {{- if .Values.webBranding.enabled }}
+        - name: web-custom
+          emptyDir:
+            sizeLimit: {{ .Values.webBranding.sizeLimit }}
+        - name: web-branding-icons
+          configMap:
+            name: {{ .Release.Name }}-web-branding
         {{- end }}
         - name: config
           persistentVolumeClaim:

@@ -40,7 +40,11 @@ https://jellyfin.dinolab.space/sso/OID/redirect/authelia
 Navigate to Dashboard -> Branding.
 
 - Login disclaimer: login.html
-- Custom CSS: login.css (includes the DinoCinema animated pixel dinosaur logo from `services/downloader/frontend/src/dinosaur.svg` and DinoLab retro login styling)
+- Custom CSS: login.css (includes the DinoCinema animated pixel dinosaur logo from `services/downloader/frontend/src/dinosaur.svg`, the self-contained DinoCinema Premium Dark theme, and DinoLab retro login styling)
+
+## Browser favicon and PWA icons
+
+Browser tab favicon (`dinosaur.svg`, `favicon.ico`), Apple touch / PWA icons (`touchicon*.png`), `index.html` title (`DinoCinema`), and `manifest.json` are mounted declaratively via the `web-branding` `initContainer` and `jellyfin-web-branding` ConfigMap in the `apps/jellyfin` Helm chart (source assets in `apps/jellyfin/branding/icons/`).
 
 ## Samsung TV
 
