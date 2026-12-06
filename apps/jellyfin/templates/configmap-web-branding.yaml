@@ -1,0 +1,19 @@
+{{- if .Values.webBranding.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-web-branding
+  labels:
+    app: {{ .Release.Name }}
+data:
+  dinosaur.svg: |-
+{{ .Files.Get "branding/icons/dinosaur.svg" | indent 4 }}
+binaryData:
+  favicon.ico: {{ .Files.Get "branding/icons/favicon.ico" | b64enc }}
+  touchicon72.png: {{ .Files.Get "branding/icons/touchicon72.png" | b64enc }}
+  touchicon114.png: {{ .Files.Get "branding/icons/touchicon114.png" | b64enc }}
+  touchicon144.png: {{ .Files.Get "branding/icons/touchicon144.png" | b64enc }}
+  touchicon180.png: {{ .Files.Get "branding/icons/touchicon180.png" | b64enc }}
+  touchicon512.png: {{ .Files.Get "branding/icons/touchicon512.png" | b64enc }}
+  notificationicon.png: {{ .Files.Get "branding/icons/notificationicon.png" | b64enc }}
+{{- end }}
