@@ -40,7 +40,7 @@ https://jellyfin.dinolab.space/sso/OID/redirect/authelia
 Navigate to Dashboard -> Branding.
 
 - Login disclaimer: login.html
-- Custom CSS: login.css
+- Custom CSS: login.css (includes the DinoCinema animated pixel dinosaur logo from `services/downloader/frontend/src/dinosaur.svg` and DinoLab retro login styling)
 
 ## Samsung TV
 
