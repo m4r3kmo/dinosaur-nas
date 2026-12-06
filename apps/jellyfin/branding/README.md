@@ -44,7 +44,7 @@ Navigate to Dashboard -> Branding.
 
 ## Browser favicon and PWA icons
 
-Browser tab favicon (`dinosaur.svg`, `favicon.ico`), Apple touch / PWA icons (`touchicon*.png`), `index.html` title (`DinoCinema`), and `manifest.json` are mounted declaratively via the `web-branding` `initContainer` and `jellyfin-web-branding` ConfigMap in the `apps/jellyfin` Helm chart (source assets in `apps/jellyfin/branding/icons/`).
+Browser tab favicon (`dinosaur.svg`, `favicon.ico`), Apple touch / PWA icons (`touchicon*.png`), `index.html` title (`DINOCINEMA`), and `manifest.json` are mounted declaratively via the `web-branding` `initContainer` and `jellyfin-web-branding` ConfigMap in the `apps/jellyfin` Helm chart (source assets in `apps/jellyfin/branding/icons/`). Jellyfin's `ServerName` in `system.xml` is also set to `DINOCINEMA` so both the React AppBar brand label and dynamic browser tab title display `DINOCINEMA`.
 
 ## Samsung TV
 
