@@ -1067,7 +1067,7 @@ function CinemaPageContent({
             "cinema-downloads cinema-favorites-nav" +
             (showFavorites ? " active" : "")
           }
-          aria-label={`Favorites (${favorites.items.length})`}
+          aria-label="Favorites"
           aria-pressed={showFavorites}
           title="Favorites"
           onClick={() => dismissTitle(false, () => {
@@ -1077,7 +1077,7 @@ function CinemaPageContent({
           })}
         >
           <HeartIcon />
-          <span>Favorites ({favorites.items.length})</span>
+          <span>Favorites</span>
         </button>
 
         <button
@@ -1172,7 +1172,7 @@ function CinemaPageContent({
         {navigation}
 
         <div className="cinema-favorites-toolbar">
-          <h2>MY FAVORITES ({favoriteItems.length})</h2>
+          <h2>MY FAVORITES</h2>
 
           <div className="cinema-favorites-controls">
             <nav className="cinema-categories">
