@@ -1,5 +1,7 @@
 import json
 import os
+import time
+from email.utils import parsedate_to_datetime
 
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -16,7 +18,9 @@ class TMDBError(RuntimeError):
 
 class TMDBClient:
 
-    def __init__(self):
+    def __init__(self, *, max_attempts=1):
+        self.max_attempts = max(1, min(int(max_attempts), 3))
+
         self.token = os.getenv(
             "TMDB_ACCESS_TOKEN", ""
         ).strip()
@@ -42,19 +46,63 @@ class TMDBClient:
             },
         )
 
-        try:
-            with urlopen(request, timeout=15) as response:
-                return json.load(response)
+        for attempt in range(1, self.max_attempts + 1):
+            delay = 2 ** attempt
 
-        except HTTPError as exc:
-            raise TMDBError(
-                f"TMDB HTTP error: {exc.code}"
-            ) from None
+            try:
+                with urlopen(request, timeout=15) as response:
+                    return json.load(response)
 
-        except (URLError, TimeoutError):
-            raise TMDBError(
-                "TMDB connection failed"
-            ) from None
+            except HTTPError as exc:
+                error = TMDBError(
+                    f"TMDB HTTP error: {exc.code}"
+                )
+
+                retryable = exc.code in (
+                    429, 500, 502, 503, 504
+                )
+
+                if not retryable or attempt == self.max_attempts:
+                    raise error from None
+
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+
+                if retry_after:
+                    try:
+                        delay = max(delay, float(retry_after))
+                    except ValueError:
+                        try:
+                            delay = max(
+                                delay,
+                                parsedate_to_datetime(
+                                    retry_after
+                                ).timestamp() - time.time()
+                            )
+                        except (ValueError, TypeError, OverflowError):
+                            pass
+
+                if delay > 30:
+                    raise error from None
+
+            except (URLError, TimeoutError):
+                error = TMDBError("TMDB connection failed")
+
+                if attempt == self.max_attempts:
+                    raise error from None
+
+            print(json.dumps({
+                "component": "tmdb",
+                "status": "retrying",
+                "attempt": attempt,
+                "max_attempts": self.max_attempts,
+                "delay_seconds": delay,
+                "reason": str(error),
+            }), flush=True)
+
+            time.sleep(delay)
+
+        raise TMDBError("TMDB request failed")
+
 
     def providers(self, media_type: str, region="SK"):
 

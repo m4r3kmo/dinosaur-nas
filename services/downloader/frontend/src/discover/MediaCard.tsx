@@ -1,3 +1,4 @@
+import { FavoriteButton } from "./Favorites";
 import type { MediaItem } from "./types";
 import useCsfdRating from "./useCsfdRating";
 import RatingLogos from "./RatingLogos";
@@ -27,6 +28,7 @@ export default function MediaCard({
         : "NEW SERIES";
 
   return (
+    <div className="cinema-favorite-card-wrap">
     <button
       type="button"
       ref={cardRef}
@@ -114,5 +116,12 @@ export default function MediaCard({
         />
       </span>
     </button>
+
+    <FavoriteButton item={{
+      ...item,
+      csfd_rating: csfd?.csfd_rating ?? item.csfd_rating,
+    }} />
+
+    </div>
   );
 }

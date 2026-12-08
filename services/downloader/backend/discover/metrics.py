@@ -18,6 +18,7 @@ def get_streaming_metrics(db_path=None):
     )
 
     snapshots = {}
+    scan_results = {}
     additions = {}
 
     database_present = path.is_file()
@@ -32,6 +33,18 @@ def get_streaming_metrics(db_path=None):
 
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
+
+            table_exists = db.execute("""
+                SELECT 1 FROM sqlite_master
+                WHERE type = 'table'
+                  AND name = 'scan_results'
+            """).fetchone()
+
+            if table_exists:
+                for scan in db.execute("SELECT * FROM scan_results"):
+                    scan_results[
+                        (scan["provider_id"], scan["media_type"])
+                    ] = scan
 
             for row in db.execute("SELECT * FROM catalogs"):
 
@@ -57,6 +70,10 @@ def get_streaming_metrics(db_path=None):
                 ] = row["total"]
 
     definitions = {
+        "last_attempt_timestamp_seconds": "Last completed scan attempt",
+        "last_attempt_success": "Last scan attempt succeeded",
+        "scan_attempts_total": "Completed catalog scan attempts",
+        "scan_failures_total": "Failed catalog scan attempts",
         "titles": "Confirmed streaming catalog entries",
         "initialized": "Catalog baseline initialized",
         "last_success_timestamp_seconds": "Last successful catalog scan",
@@ -108,6 +125,23 @@ def get_streaming_metrics(db_path=None):
                 "additions_30d": additions.get(key, 0),
             }
 
+            scan = scan_results.get(key)
+
+            values["scan_attempts_total"] = (
+                scan["attempts"] if scan else 0
+            )
+            values["scan_failures_total"] = (
+                scan["failures"] if scan else 0
+            )
+
+            if scan:
+                values["last_attempt_timestamp_seconds"] = int(
+                    datetime.fromisoformat(
+                        scan["attempted_at"]
+                    ).timestamp()
+                )
+                values["last_attempt_success"] = scan["success"]
+
             for name, value in values.items():
 
                 metrics[name].append(
@@ -129,7 +163,8 @@ def get_streaming_metrics(db_path=None):
 
         lines.extend([
             f"# HELP {full_name} {description}",
-            f"# TYPE {full_name} gauge",
+            f"# TYPE {full_name} "
+            f"{'counter' if name.endswith('_total') else 'gauge'}",
             *metrics[name],
         ])
 

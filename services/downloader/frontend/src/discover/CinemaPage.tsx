@@ -25,6 +25,13 @@ import type {
 
 import "./cinema.css";
 import "./dinolab-theme.css";
+import {
+  FavoritesProvider,
+  useFavorites,
+  FavoriteButton,
+  HeartIcon,
+} from "./Favorites";
+import "./favorites.css";
 
 type Mode =
   | "discover"
@@ -194,7 +201,18 @@ async function request<T>(
   return data;
 }
 
-export default function CinemaPage({
+export default function CinemaPage(props: {
+  onBack: () => void;
+  onSearch: (item: MediaItem) => void;
+}) {
+  return (
+    <FavoritesProvider>
+      <CinemaPageContent {...props} />
+    </FavoritesProvider>
+  );
+}
+
+function CinemaPageContent({
   onBack,
 }: {
   onBack: () => void;
@@ -324,6 +342,35 @@ export default function CinemaPage({
     setSelected(null);
     after?.();
   }
+
+  const favorites = useFavorites()!;
+
+  const [showFavorites, setShowFavorites] =
+    useState(false);
+
+  const [favoriteKind, setFavoriteKind] =
+    useState<"all" | "movie" | "tv">("all");
+
+  const [favoriteSort, setFavoriteSort] =
+    useState("recent");
+
+  const favoriteItems = favorites.items
+    .filter(item =>
+      favoriteKind === "all" ||
+      item.media_type === favoriteKind
+    )
+    .sort((a, b) => {
+      if (favoriteSort === "title") {
+        return a.title.localeCompare(b.title);
+      }
+
+      if (favoriteSort === "rating") {
+        return (b.tmdb_rating ?? -1) -
+               (a.tmdb_rating ?? -1);
+      }
+
+      return b.added_at.localeCompare(a.added_at);
+    });
 
   const [kind, setKind] =
     useState<"movie" | "tv">("movie");
@@ -468,7 +515,7 @@ export default function CinemaPage({
   const requestKey = params.toString();
 
   useEffect(() => {
-    if (legacy) return;
+    if (legacy || showFavorites) return;
 
     const controller = new AbortController();
 
@@ -504,10 +551,10 @@ export default function CinemaPage({
     });
 
     return () => controller.abort();
-  }, [requestKey, page, revision, legacy]);
+  }, [requestKey, page, revision, legacy, showFavorites]);
 
   useEffect(() => {
-    if (kind !== "movie") return;
+    if (kind !== "movie" || showFavorites) return;
 
     const controller = new AbortController();
 
@@ -562,7 +609,7 @@ export default function CinemaPage({
     }
 
     return () => controller.abort();
-  }, [kind]);
+  }, [kind, showFavorites]);
 
   function chooseCollection(
     collection: typeof COLLECTIONS[number]
@@ -599,6 +646,7 @@ export default function CinemaPage({
   }
 
   function chooseMode(next: Mode) {
+    setShowFavorites(false);
     setLegacy(null);
     dismissTitle();
     setMode(next);
@@ -608,6 +656,7 @@ export default function CinemaPage({
   }
 
   function chooseKind(next: "movie" | "tv") {
+    setShowFavorites(false);
     setLegacy(null);
     dismissTitle();
 
@@ -963,8 +1012,8 @@ export default function CinemaPage({
         aria-label="Content navigation"
       >
         <button
-          className={kind === "movie" ? "active" : ""}
-          aria-pressed={kind === "movie"}
+          className={!showFavorites && kind === "movie" ? "active" : ""}
+          aria-pressed={!showFavorites && kind === "movie"}
           onClick={() => {
             dismissTitle();
             setLegacy(null);
@@ -975,8 +1024,8 @@ export default function CinemaPage({
         </button>
 
         <button
-          className={kind === "tv" ? "active" : ""}
-          aria-pressed={kind === "tv"}
+          className={!showFavorites && kind === "tv" ? "active" : ""}
+          aria-pressed={!showFavorites && kind === "tv"}
           onClick={() => {
             dismissTitle();
             setLegacy(null);
@@ -1013,6 +1062,25 @@ export default function CinemaPage({
         </a>
 
         <button
+          type="button"
+          className={
+            "cinema-downloads cinema-favorites-nav" +
+            (showFavorites ? " active" : "")
+          }
+          aria-label="Favorites"
+          aria-pressed={showFavorites}
+          title="Favorites"
+          onClick={() => dismissTitle(false, () => {
+            setLegacy(null);
+            setShowFavorites(true);
+            window.scrollTo({ top: 0, behavior: "instant" });
+          })}
+        >
+          <HeartIcon />
+          <span>Favorites</span>
+        </button>
+
+        <button
           className="cinema-downloads"
           aria-label="Downloads"
           onClick={() => dismissTitle(false, onBack)}
@@ -1036,6 +1104,19 @@ export default function CinemaPage({
         <IdentityPanel compact />
       </div>
     </header>
+
+      {favorites.error && (
+        <div className="cinema-favorites-error" role="alert">
+          {favorites.error}{" "}
+          <button
+            type="button"
+            disabled={favorites.pending.size > 0}
+            onClick={favorites.reload}
+          >
+            RETRY
+          </button>
+        </div>
+      )}
 
       {showBackToTop && (
         <button
@@ -1072,11 +1153,79 @@ export default function CinemaPage({
       <section className="cinema-page">
         {navigation}
 
+        <div className="cinema-favorites-detail">
+          <FavoriteButton item={selected} inline />
+        </div>
+
         <MovieDetail
           key={selected.key}
           item={selected}
           onBack={() => dismissTitle(true)}
         />
+      </section>
+    );
+  }
+
+  if (showFavorites) {
+    return (
+      <section className="cinema-page">
+        {navigation}
+
+        <div className="cinema-favorites-toolbar">
+          <h2>MY FAVORITES</h2>
+
+          <div className="cinema-favorites-controls">
+            <nav className="cinema-categories">
+              {(["all", "movie", "tv"] as const).map(value => (
+                <button
+                  type="button"
+                  key={value}
+                  className={favoriteKind === value ? "active" : ""}
+                  aria-pressed={favoriteKind === value}
+                  onClick={() => setFavoriteKind(value)}
+                >
+                  {value === "all"
+                    ? "All"
+                    : value === "movie" ? "Movies" : "TV Series"}
+                </button>
+              ))}
+            </nav>
+
+            <select
+              aria-label="Sort favorites"
+              value={favoriteSort}
+              onChange={event => setFavoriteSort(event.target.value)}
+            >
+              <option value="recent">Recently added</option>
+              <option value="title">Title A–Z</option>
+              <option value="rating">TMDB rating</option>
+            </select>
+          </div>
+        </div>
+
+        {!favorites.ready && !favorites.error && (
+          <p className="cinema-note">LOADING FAVORITES...</p>
+        )}
+
+        {favorites.ready && !favoriteItems.length && (
+          <p className="cinema-note">
+            No favorites yet. Select the heart on any title
+            to save it to your personal collection.
+          </p>
+        )}
+
+        <div className="cinema-movie-grid">
+          {favoriteItems.map(item => (
+            <CinemaCatalogCard
+              key={`${item.media_type}:${item.id}`}
+              item={item}
+              owned={Boolean(library?.has(item.key))}
+              ratingLogo={cinemaRatingTmdbLogo}
+              onOpen={() => openTitle(item)}
+              cachedOnly
+            />
+          ))}
+        </div>
       </section>
     );
   }
@@ -1675,6 +1824,7 @@ function CinemaCatalogCard({
   owned,
   ratingLogo,
   onOpen,
+  cachedOnly = false,
 }: {
   item: CinemaCardItem & {
     csfd_id?: number | null;
@@ -1683,6 +1833,7 @@ function CinemaCatalogCard({
   owned: boolean;
   ratingLogo: string;
   onOpen: () => void;
+  cachedOnly?: boolean;
 }) {
   const hasCachedRating =
     typeof item.csfd_rating === "number" &&
@@ -1692,7 +1843,7 @@ function CinemaCatalogCard({
   const { cardRef, result } = useCsfdRating<HTMLDivElement>(
     item.media_type,
     item.id,
-    !hasCachedRating,
+    !cachedOnly && !hasCachedRating,
   );
 
   const csfdRating = hasCachedRating
@@ -1704,6 +1855,11 @@ function CinemaCatalogCard({
       className="cinema-movie cinema-linked-card"
       ref={cardRef}
     >
+      <FavoriteButton item={{
+        ...item,
+        csfd_rating: csfdRating,
+        csfd_id: result?.csfd_id ?? item.csfd_id,
+      }} />
       <button
         type="button"
         className="cinema-card-open"
