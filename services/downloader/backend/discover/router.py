@@ -360,3 +360,8 @@ def streaming_metrics():
             status_code=503,
             detail="Streaming metrics unavailable",
         ) from None
+
+
+from .favorites_router import router as favorites_router
+
+router.include_router(favorites_router)

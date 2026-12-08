@@ -63,6 +63,16 @@ class CatalogStore:
         with closing(self.connect()) as db, db:
 
             db.executescript("""
+                CREATE TABLE IF NOT EXISTS scan_results (
+                    provider_id INTEGER NOT NULL,
+                    media_type TEXT NOT NULL,
+                    attempted_at TEXT NOT NULL,
+                    success INTEGER NOT NULL,
+                    attempts INTEGER NOT NULL,
+                    failures INTEGER NOT NULL,
+                    PRIMARY KEY (provider_id, media_type)
+                );
+
                 CREATE TABLE IF NOT EXISTS catalogs (
                     provider_id INTEGER NOT NULL,
                     media_type TEXT NOT NULL,
@@ -103,6 +113,30 @@ class CatalogStore:
 
         return db
 
+    def record_scan_result(self, provider_id, media_type, success):
+        timestamp = datetime.now(timezone.utc).isoformat()
+
+        with closing(self.connect()) as db, db:
+            db.execute("""
+                INSERT INTO scan_results (
+                    provider_id, media_type, attempted_at,
+                    success, attempts, failures
+                )
+                VALUES (?, ?, ?, ?, 1, ?)
+                ON CONFLICT(provider_id, media_type)
+                DO UPDATE SET
+                    attempted_at = excluded.attempted_at,
+                    success = excluded.success,
+                    attempts = scan_results.attempts + 1,
+                    failures = scan_results.failures + excluded.failures
+            """, (
+                provider_id,
+                media_type,
+                timestamp,
+                int(success),
+                int(not success),
+            ))
+
     def cleanup(self):
 
         cutoff = (
@@ -119,10 +153,7 @@ class CatalogStore:
                 (cutoff,),
             )
 
-            db.execute(
-                "DELETE FROM catalogs WHERE scanned_at < ?",
-                (cutoff,),
-            )
+            # Preserve the last successful catalog snapshot.
 
     def observe(
         self, provider_id, media_type, ids, *, metadata=None
@@ -146,10 +177,7 @@ class CatalogStore:
                 (cutoff,),
             )
 
-            db.execute(
-                "DELETE FROM catalogs WHERE scanned_at < ?",
-                (cutoff,),
-            )
+            # Preserve the last successful catalog snapshot.
 
             row = db.execute("""
                 SELECT confirmed, observed
@@ -411,6 +439,7 @@ def fetch_catalog_with_retry(
 
 
 def main():
+    from .tmdb import TMDBError
 
     parser = argparse.ArgumentParser()
 
@@ -434,7 +463,7 @@ def main():
     store.cleanup()
     print("CATALOG RETENTION CLEANUP: OK", flush=True)
 
-    client = TMDBClient()
+    client = TMDBClient(max_attempts=3)
 
     providers = (
         [args.provider]
@@ -449,6 +478,7 @@ def main():
     )
 
     failed = 0
+    successful = 0
 
     for provider_id in providers:
 
@@ -472,12 +502,19 @@ def main():
                     metadata=metadata,
                 )
 
+                store.record_scan_result(
+                    provider_id, media_type, True
+                )
+                successful += 1
                 result["metadata_indexed"] = len(metadata)
 
                 print(json.dumps(result), flush=True)
 
             except IncompleteCatalog as exc:
 
+                store.record_scan_result(
+                    provider_id, media_type, False
+                )
                 failed += 1
 
                 print(json.dumps({
@@ -489,17 +526,40 @@ def main():
 
                 continue
 
-            except Exception as exc:
+            except TMDBError as exc:
+
+                store.record_scan_result(
+                    provider_id, media_type, False
+                )
+                failed += 1
 
                 print(json.dumps({
                     "provider": PLATFORMS[provider_id],
                     "media_type": media_type,
                     "status": "failed",
                     "error": type(exc).__name__,
+                    "reason": str(exc),
                 }), flush=True)
 
-                # Stop on incomplete data or API failure.
+                continue
+
+            except Exception as exc:
+
+                print(json.dumps({
+                    "provider": PLATFORMS[provider_id],
+                    "media_type": media_type,
+                    "status": "fatal",
+                    "error": type(exc).__name__,
+                }), flush=True)
+
                 return 1
+
+    print(json.dumps({
+        "component": "availability-scanner",
+        "status": "partial_failure" if failed else "complete",
+        "successful": successful,
+        "failed": failed,
+    }), flush=True)
 
     if failed:
         print(f"CATALOG SCAN INCOMPLETE: {failed}", flush=True)

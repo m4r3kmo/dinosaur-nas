@@ -65,6 +65,7 @@ class Session:
     display_name: str
     authentication: str
     role: str = "media"
+    subject: str = ""
 
 
 sessions: dict[str, Session] = {}
@@ -297,6 +298,7 @@ async def oidc_callback(request: Request):
                 or "DinoLab User"
             )[:128],
             authentication="OIDC",
+            subject=str(claims["sub"]),
         )
 
     response = RedirectResponse("/", status_code=303)
