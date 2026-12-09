@@ -1,0 +1,127 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: media-pod-cleanup
+  namespace: {{ .Release.Namespace }}
+data:
+  cleanup.py: |
+    import json
+    import os
+    import ssl
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+    from datetime import datetime, timedelta, timezone
+
+    NAMESPACE = os.environ.get("POD_NAMESPACE", "media")
+    RETENTION_DAYS = int(os.environ.get("RETENTION_DAYS", "7"))
+    API = "https://kubernetes.default.svc"
+    SA_PATH = "/var/run/secrets/kubernetes.io/serviceaccount"
+
+    with open(f"{SA_PATH}/token", encoding="utf-8") as f:
+        token = f.read().strip()
+
+    context = ssl.create_default_context(cafile=f"{SA_PATH}/ca.crt")
+
+    def request(path, method="GET", body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(
+            API + path,
+            data=data,
+            method=method,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, context=context, timeout=30) as response:
+                body = response.read()
+                return json.loads(body) if body else None
+        except urllib.error.HTTPError as error:
+            if error.code in (404, 409):
+                return None
+            raise
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
+    continuation = None
+    deleted = 0
+    checked = 0
+
+    while True:
+        query = "?limit=500"
+        if continuation:
+            query += "&continue=" + urllib.parse.quote(continuation, safe="")
+
+        result = request(
+            f"/api/v1/namespaces/{urllib.parse.quote(NAMESPACE, safe='')}/pods{query}"
+        )
+
+        for pod in result.get("items", []):
+            checked += 1
+            name = pod["metadata"]["name"]
+            phase = pod.get("status", {}).get("phase")
+
+            if phase not in ("Succeeded", "Failed"):
+                continue
+
+            statuses = []
+            status = pod.get("status", {})
+            for key in (
+                "containerStatuses",
+                "initContainerStatuses",
+                "ephemeralContainerStatuses",
+            ):
+                statuses.extend(status.get(key) or [])
+
+            finished = []
+            for container in statuses:
+                terminated = container.get("state", {}).get("terminated")
+                if terminated and terminated.get("finishedAt"):
+                    finished.append(
+                        datetime.fromisoformat(
+                            terminated["finishedAt"].replace("Z", "+00:00")
+                        )
+                    )
+
+            if not finished:
+                print(f"SKIP {name}: no container finish timestamp")
+                continue
+
+            # Require all known containers to have terminated.
+            if len(finished) != len(statuses):
+                print(f"SKIP {name}: incomplete container termination data")
+                continue
+
+            last_finished = max(finished)
+            if last_finished >= cutoff:
+                continue
+
+            path = (
+                f"/api/v1/namespaces/{urllib.parse.quote(NAMESPACE, safe='')}"
+                f"/pods/{urllib.parse.quote(name, safe='')}"
+            )
+            response = request(
+                path,
+                method="DELETE",
+                body={
+                    "apiVersion": "v1",
+                    "kind": "DeleteOptions",
+                    "preconditions": {"uid": pod["metadata"]["uid"]},
+                },
+            )
+            if response is not None:
+                deleted += 1
+                print(f"DELETED {name}: last container finished at {last_finished.isoformat()}")
+            else:
+                print(f"SKIP {name}: pod disappeared or changed before deletion")
+
+        continuation = result.get("metadata", {}).get("continue")
+        if not continuation:
+            break
+
+    print(
+        f"Cleanup complete: checked={checked}, deleted={deleted}, "
+        f"retention_days={RETENTION_DAYS}"
+    )

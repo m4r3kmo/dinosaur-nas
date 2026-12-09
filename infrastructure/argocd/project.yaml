@@ -14,6 +14,12 @@ spec:
       server: https://kubernetes.default.svc
 
   namespaceResourceWhitelist:
+    - group: ""
+      kind: ServiceAccount
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
     - group: apps
       kind: Deployment
     - group: ""

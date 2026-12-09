@@ -1,0 +1,15 @@
+cleanup:
+  enabled: true
+  schedule: "*/15 * * * *"
+  timeZone: Europe/Bratislava
+  retentionDays: 7
+  startingDeadlineSeconds: 3600
+  activeDeadlineSeconds: 300
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+
+image:
+  repository: python
+  tag: "3.13-alpine"
+  pullPolicy: IfNotPresent
