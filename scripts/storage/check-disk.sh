@@ -132,9 +132,9 @@ st = d.get("ata_smart_data", {}).get("self_test", {}).get("status", {})
 val = st.get("value", 0)
 rem = st.get("remaining_percent")
 if 240 <= val <= 255:
-    print(f"running:{rem}")
+    print("running:" + str(rem))
 else:
-    print(f"done:{st.get(\"string\", \"unknown\")}")
+    print("done:" + str(st.get("string", "unknown")))
 ' "$TMP_JSON")"
             if [[ "$IN_PROGRESS" == done:* ]]; then
                 echo "Self-test finished: ${IN_PROGRESS#done:}"
