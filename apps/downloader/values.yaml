@@ -4,7 +4,7 @@ downloadWorkers: 2
 
 image:
   repository: localhost/dinosaur-downloader
-  tag: "0.8.5-test.2"
+  tag: "0.8.5-test.3"
   pullPolicy: Never
 
 credentials:
