@@ -1,5 +1,6 @@
 import io
 import unittest
+import urllib.error
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -100,6 +101,34 @@ class TransferControlTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             queue.control_transfer(self.job, "pause")
+
+    def test_resume_failed_resets_retry_state(self):
+        with queue.database() as db:
+            db.execute("""
+                UPDATE downloads
+                SET status = 'failed',
+                    error = 'ConnectionResetError',
+                    retry_count = 5,
+                    total_retries = 8,
+                    next_retry_at = 123456.0
+                WHERE id = ?
+            """, (self.job,))
+
+        status = queue.control_transfer(self.job, "resume")
+        self.assertEqual(status, "queued")
+
+        with queue.database() as db:
+            row = db.execute(
+                "SELECT status, error, retry_count, total_retries, next_retry_at "
+                "FROM downloads WHERE id = ?",
+                (self.job,),
+            ).fetchone()
+
+        self.assertEqual(row["status"], "queued")
+        self.assertIsNone(row["error"])
+        self.assertEqual(row["retry_count"], 0)
+        self.assertEqual(row["total_retries"], 0)
+        self.assertIsNone(row["next_retry_at"])
 
 
 class DownloadResumeTests(unittest.TestCase):
@@ -245,6 +274,346 @@ class DownloadResumeTests(unittest.TestCase):
             self.partial.read_bytes(), self.payload[:4]
         )
         self.assertFalse(self.target.exists())
+
+    def test_overlap_short_read_raises_incomplete_download(self):
+        offset = 80000
+        start = offset - 65536
+
+        original = self.payload[:offset]
+        self.partial.write_bytes(original)
+
+        # Simulate connection closing halfway through the 64 KiB overlap.
+        truncated = self.payload[start:start + 1024]
+        response = io.BytesIO(truncated)
+        response.status = 206
+        response.headers = {
+            "Content-Type": "application/octet-stream",
+            "Content-Length": str(len(self.payload) - start),
+            "Content-Range": (
+                f"bytes {start}-{len(self.payload)-1}/{len(self.payload)}"
+            ),
+        }
+        self.client.opener.open.return_value = response
+
+        with self.assertRaisesRegex(RuntimeError, "Incomplete download"):
+            download_file(
+                self.client,
+                self.item,
+                self.folder,
+                allow_resume=True,
+            )
+
+        self.assertEqual(self.partial.read_bytes(), original)
+        self.assertFalse(self.target.exists())
+
+
+class DownloadRetryTests(unittest.TestCase):
+
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+
+        self.root = Path(tmp.name)
+
+        config = patch.multiple(
+            queue,
+            STATE_DIR=self.root,
+            DB_PATH=self.root / "downloads.db",
+            DOWNLOAD_DIR=self.root / "downloads",
+            MAX_DOWNLOAD_RETRIES=3,
+            MAX_TOTAL_RETRIES=5,
+            RETRY_BASE_DELAY=15.0,
+            RETRY_MAX_DELAY=120.0,
+            RETRY_PROGRESS_DELAY=10.0,
+        )
+        config.start()
+        self.addCleanup(config.stop)
+
+        storage = patch.object(
+            queue, "storage_mounted", return_value=True
+        )
+        storage.start()
+        self.addCleanup(storage.stop)
+
+        env = patch.dict(
+            "os.environ",
+            {
+                "FASTSHARE_USERNAME": "user",
+                "FASTSHARE_PASSWORD": "secret",
+                "WEBSHARE_USERNAME": "ws-user",
+                "WEBSHARE_PASSWORD": "ws-secret",
+            },
+        )
+        env.start()
+        self.addCleanup(env.stop)
+
+        queue.STOP_EVENT.clear()
+        queue.initialize()
+
+    def job_row(self, job_id):
+        with queue.database() as db:
+            return db.execute(
+                "SELECT * FROM downloads WHERE id = ?",
+                (job_id,),
+            ).fetchone()
+
+    def enqueue_fastshare(self, ident="1001", filename="movie.mkv", size=2048):
+        return queue.enqueue({
+            "provider": "fastshare",
+            "id": ident,
+            "filename": filename,
+            "download_url": "https://data4.fastshare.cloud/download.php?id=1",
+            "data": {"value": size},
+        })
+
+    def test_transient_error_retries_with_backoff_and_does_not_block_queue(self):
+        first = self.enqueue_fastshare("1001", "first.mkv", 2048)
+        second = self.enqueue_fastshare("1002", "second.mkv", 2048)
+
+        now = 1_000_000.0
+        with patch.object(queue.time, "time", return_value=now):
+            job = queue.claim_next_job()
+            self.assertEqual(job["id"], first)
+
+            with patch.object(queue, "FastShareClient") as fs_cls, \
+                 patch.object(
+                     queue,
+                     "download_file",
+                     side_effect=ConnectionResetError("peer reset"),
+                 ):
+                fs_cls.return_value.login.return_value = {"authenticated": True}
+                queue.process_job(job)
+
+            row = self.job_row(first)
+            self.assertEqual(row["status"], "queued")
+            self.assertEqual(row["error"], "ConnectionResetError")
+            self.assertEqual(row["retry_count"], 1)
+            self.assertEqual(row["total_retries"], 1)
+            self.assertEqual(row["next_retry_at"], now + 15.0)
+
+            # While first job is in backoff, worker picks second job.
+            other = queue.claim_next_job()
+            self.assertEqual(other["id"], second)
+
+        # Once backoff elapses, first job becomes eligible again.
+        with patch.object(queue.time, "time", return_value=now + 15.0):
+            retried = queue.claim_next_job()
+            self.assertEqual(retried["id"], first)
+
+    def test_progress_resets_consecutive_retries_and_resumes_part_file(self):
+        payload = bytes(range(256)) * 512  # 131072 bytes
+        job_id = self.enqueue_fastshare("2001", "remux.mkv", len(payload))
+        now = 2_000_000.0
+
+        def flaky_download(client, item, destination, should_pause=None, allow_resume=False):
+            self.assertTrue(allow_resume)
+            destination.mkdir(parents=True, exist_ok=True)
+            partial = destination / f"{item['filename']}.part"
+            if not partial.exists():
+                partial.write_bytes(payload[:70000])
+                raise RuntimeError("Incomplete download")
+            # Second attempt sees preserved .part and finishes cleanly.
+            self.assertEqual(partial.stat().st_size, 70000)
+            target = destination / item["filename"]
+            target.write_bytes(payload)
+            partial.unlink()
+            return target
+
+        with patch.object(queue, "FastShareClient") as fs_cls, \
+             patch.object(queue, "download_file", side_effect=flaky_download):
+            fs_cls.return_value.login.return_value = {"authenticated": True}
+
+            with patch.object(queue.time, "time", return_value=now):
+                job = queue.claim_next_job()
+                queue.process_job(job)
+
+            row = self.job_row(job_id)
+            self.assertEqual(row["status"], "queued")
+            self.assertEqual(row["error"], "Incomplete download")
+            # Progress was made, so consecutive retry_count stays 0 and delay is short.
+            self.assertEqual(row["retry_count"], 0)
+            self.assertEqual(row["total_retries"], 1)
+            self.assertEqual(row["next_retry_at"], now + 10.0)
+
+            with patch.object(queue.time, "time", return_value=now + 10.0):
+                job = queue.claim_next_job()
+                self.assertEqual(job["id"], job_id)
+                queue.process_job(job)
+
+        row = self.job_row(job_id)
+        self.assertEqual(row["status"], "completed")
+        self.assertIsNone(row["error"])
+        self.assertIsNone(row["next_retry_at"])
+
+    def test_exhausted_no_progress_retries_mark_failed(self):
+        job_id = self.enqueue_fastshare("3001", "dead.mkv", 4096)
+        now = 3_000_000.0
+
+        with patch.object(queue, "FastShareClient") as fs_cls, \
+             patch.object(
+                 queue,
+                 "download_file",
+                 side_effect=TimeoutError("timed out"),
+             ):
+            fs_cls.return_value.login.return_value = {"authenticated": True}
+
+            # 3 retries allowed (attempts 1..3 re-queue with 15s, 30s, 60s), 4th fails.
+            expected_delays = [15.0, 30.0, 60.0]
+            for idx, expected_delay in enumerate(expected_delays, start=1):
+                with patch.object(queue.time, "time", return_value=now):
+                    job = queue.claim_next_job()
+                    self.assertEqual(job["id"], job_id)
+                    queue.process_job(job)
+
+                row = self.job_row(job_id)
+                self.assertEqual(row["status"], "queued")
+                self.assertEqual(row["retry_count"], idx)
+                self.assertEqual(row["next_retry_at"], now + expected_delay)
+                now += expected_delay
+
+            with patch.object(queue.time, "time", return_value=now):
+                job = queue.claim_next_job()
+                self.assertEqual(job["id"], job_id)
+                queue.process_job(job)
+
+        row = self.job_row(job_id)
+        self.assertEqual(row["status"], "failed")
+        self.assertEqual(row["error"], "TimeoutError")
+        self.assertIsNone(row["next_retry_at"])
+
+    def test_total_retry_cap_stops_infinite_progress_retries(self):
+        job_id = self.enqueue_fastshare("3002", "trickle.mkv", 10000)
+        now = 4_000_000.0
+
+        def trickle(client, item, destination, should_pause=None, allow_resume=False):
+            destination.mkdir(parents=True, exist_ok=True)
+            partial = destination / f"{item['filename']}.part"
+            with partial.open("ab") as fh:
+                fh.write(b"x" * 16)
+            raise RuntimeError("Incomplete download")
+
+        with patch.object(queue, "FastShareClient") as fs_cls, \
+             patch.object(queue, "download_file", side_effect=trickle):
+            fs_cls.return_value.login.return_value = {"authenticated": True}
+
+            # MAX_TOTAL_RETRIES = 5 -> 5 retries re-queue, 6th fails.
+            for _ in range(5):
+                with patch.object(queue.time, "time", return_value=now):
+                    job = queue.claim_next_job()
+                    queue.process_job(job)
+                row = self.job_row(job_id)
+                self.assertEqual(row["status"], "queued")
+                now += 10.0
+
+            with patch.object(queue.time, "time", return_value=now):
+                job = queue.claim_next_job()
+                queue.process_job(job)
+
+        row = self.job_row(job_id)
+        self.assertEqual(row["status"], "failed")
+        self.assertEqual(row["total_retries"], 6)
+
+    def test_permanent_errors_fail_immediately(self):
+        permanent_errors = [
+            (
+                urllib.error.HTTPError(
+                    "https://data4.fastshare.cloud/download.php?id=1",
+                    404,
+                    "Not Found",
+                    {},
+                    None,
+                ),
+                "HTTP 404",
+            ),
+            (
+                RuntimeError("Not enough free disk space"),
+                "Not enough free disk space",
+            ),
+            (
+                RuntimeError("FastShare authentication failed"),
+                "Remote authentication failed",
+            ),
+        ]
+
+        for idx, (err, expected_reason) in enumerate(permanent_errors, start=1):
+            with self.subTest(reason=expected_reason):
+                job_id = self.enqueue_fastshare(f"400{idx}", f"perm-{idx}.mkv", 1024)
+                job = queue.claim_next_job()
+                self.assertEqual(job["id"], job_id)
+
+                with patch.object(queue, "FastShareClient") as fs_cls, \
+                     patch.object(queue, "download_file", side_effect=err):
+                    fs_cls.return_value.login.return_value = {"authenticated": True}
+                    queue.process_job(job)
+
+                row = self.job_row(job_id)
+                self.assertEqual(row["status"], "failed")
+                self.assertEqual(row["error"], expected_reason)
+                self.assertEqual(row["retry_count"], 0)
+                self.assertEqual(row["total_retries"], 0)
+
+    def test_http_429_honors_retry_after(self):
+        job_id = self.enqueue_fastshare("5001", "ratelimited.mkv", 1024)
+        now = 5_000_000.0
+        err = urllib.error.HTTPError(
+            "https://data4.fastshare.cloud/download.php?id=1",
+            429,
+            "Too Many Requests",
+            {"Retry-After": "45"},
+            None,
+        )
+
+        with patch.object(queue.time, "time", return_value=now):
+            job = queue.claim_next_job()
+            with patch.object(queue, "FastShareClient") as fs_cls, \
+                 patch.object(queue, "download_file", side_effect=err):
+                fs_cls.return_value.login.return_value = {"authenticated": True}
+                queue.process_job(job)
+
+        row = self.job_row(job_id)
+        self.assertEqual(row["status"], "queued")
+        self.assertEqual(row["error"], "HTTP 429")
+        self.assertEqual(row["next_retry_at"], now + 45.0)
+
+    def test_pause_and_shutdown_precedence_on_transient_error(self):
+        job_id = self.enqueue_fastshare("6001", "paused.mkv", 1024)
+        job = queue.claim_next_job()
+        queue.control_transfer(job_id, "pause")
+
+        with patch.object(queue, "FastShareClient") as fs_cls, \
+             patch.object(
+                 queue,
+                 "download_file",
+                 side_effect=ConnectionResetError("reset"),
+             ):
+            fs_cls.return_value.login.return_value = {"authenticated": True}
+            queue.process_job(job)
+
+        row = self.job_row(job_id)
+        self.assertEqual(row["status"], "paused")
+        self.assertIsNone(row["next_retry_at"])
+
+        # Shutdown during transient error re-queues cleanly without retry penalty.
+        queue.control_transfer(job_id, "resume")
+        job = queue.claim_next_job()
+        queue.STOP_EVENT.set()
+        try:
+            with patch.object(queue, "FastShareClient") as fs_cls, \
+                 patch.object(
+                     queue,
+                     "download_file",
+                     side_effect=ConnectionResetError("reset"),
+                 ):
+                fs_cls.return_value.login.return_value = {"authenticated": True}
+                queue.process_job(job)
+        finally:
+            queue.STOP_EVENT.clear()
+
+        row = self.job_row(job_id)
+        self.assertEqual(row["status"], "queued")
+        self.assertEqual(row["retry_count"], 0)
+        self.assertEqual(row["total_retries"], 0)
+        self.assertIsNone(row["next_retry_at"])
 
 
 if __name__ == "__main__":

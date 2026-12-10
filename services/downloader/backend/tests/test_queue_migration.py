@@ -87,6 +87,9 @@ class QueueMigrationTests(unittest.TestCase):
         self.assertEqual(row["source_id"], "8066239")
         self.assertEqual(row["status"], "completed")
         self.assertEqual(row["size"], 1048576)
+        self.assertEqual(row["retry_count"], 0)
+        self.assertEqual(row["total_retries"], 0)
+        self.assertIsNone(row["next_retry_at"])
 
     def test_migration_is_idempotent(self):
 
@@ -108,6 +111,9 @@ class QueueMigrationTests(unittest.TestCase):
             ).fetchone()[0]
 
         self.assertEqual(columns.count("provider"), 1)
+        self.assertEqual(columns.count("retry_count"), 1)
+        self.assertEqual(columns.count("total_retries"), 1)
+        self.assertEqual(columns.count("next_retry_at"), 1)
         self.assertEqual(count, 1)
 
     def test_legacy_enqueue_compatible(self):
