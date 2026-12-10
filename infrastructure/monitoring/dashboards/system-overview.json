@@ -498,7 +498,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=~\"/|/mnt/disk1|/mnt/disk2|/mnt/storage\"} / node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=~\"/|/mnt/disk1|/mnt/disk2|/mnt/storage\"})",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=~\"/|/mnt/disk[0-9]+|/mnt/storage\"} / node_filesystem_size_bytes{job=\"node-exporter\",mountpoint=~\"/|/mnt/disk[0-9]+|/mnt/storage\"})",
           "legendFormat": "{{mountpoint}}",
           "instant": true,
           "range": false
@@ -566,7 +566,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=~\"/|/mnt/disk1|/mnt/disk2|/mnt/storage\"}",
+          "expr": "node_filesystem_avail_bytes{job=\"node-exporter\",mountpoint=~\"/|/mnt/disk[0-9]+|/mnt/storage\"}",
           "legendFormat": "{{mountpoint}}",
           "instant": true,
           "range": false
