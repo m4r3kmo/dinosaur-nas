@@ -1,6 +1,7 @@
 import os
 from storage_config import storage_mounted
 import re
+import unicodedata
 
 from pathlib import Path
 
@@ -32,6 +33,33 @@ def validate_title(title):
     return title
 
 
+SERIES_TRAILING_TAG = re.compile(
+    r"(?:[\s._-]+"
+    r"(?:"
+    r"[\(\[]\s*(?:(?:CZ|SK|EN|CZE|SVK|ENG)(?:[\s._-]*(?:CZ|SK|EN|CZE|SVK|ENG))*"
+    r"(?:[\s._-]*(?:dab(?:ing)?|tit(?:ulky)?|sub(?:s)?))?|"
+    r"dab(?:ing)?|tit(?:ulky)?)\s*[\)\]]|"
+    r"(?:CZ|SK|EN|CZE|SVK|ENG)(?:[\s._-]*(?:CZ|SK|EN|CZE|SVK|ENG))*"
+    r"(?:[\s._-]*(?:dab(?:ing)?|tit(?:ulky)?|sub(?:s)?))|"
+    r"(?:CZ|SK)[\s._-]+(?:EN|SK|CZ)|"
+    r"CZEN|CZSK|CZdab|SKdab|CZtit|SKtit|"
+    r"dabing|titulky|"
+    r"4320p|2160p|1080p|720p|480p|4K|UHD"
+    r"))\s*$",
+    flags=re.IGNORECASE,
+)
+
+
+def strip_series_tags(title):
+    current = title
+    while True:
+        updated = SERIES_TRAILING_TAG.sub("", current).rstrip(" ._-")
+        if not updated or updated == current:
+            break
+        current = updated
+    return current
+
+
 def normalize_series_title(title):
     title = validate_title(title)
 
@@ -48,6 +76,9 @@ def normalize_series_title(title):
             title = title.replace(".", " ")
 
         title = re.sub(r"\s+", " ", title).strip()
+
+    title = strip_series_tags(title)
+    title = re.sub(r"\s+", " ", title).strip()
 
     return validate_title(title)
 
@@ -88,7 +119,11 @@ def series_key(title):
     if match:
         title = title[:match.start()]
 
-    key = re.sub(r"[ ._:-]+", " ", title.lower()).strip()
+    folded = "".join(
+        ch for ch in unicodedata.normalize("NFKD", title)
+        if not unicodedata.combining(ch)
+    )
+    key = re.sub(r"[ ._:-]+", " ", folded.lower()).strip()
 
     return key, year
 
@@ -283,6 +318,10 @@ def process_import(database, download_dir):
 
             # Publish without overwriting existing media.
             os.link(source, destination)
+            try:
+                os.chmod(destination, 0o644)
+            except OSError:
+                pass
 
             set_import_status(
                 database,

@@ -172,6 +172,39 @@ class MediaImportTests(unittest.TestCase):
                     series_root=root,
                 )
 
+    def test_series_language_tags_stripped_and_diacritics_matched(self):
+        self.assertEqual(
+            normalize_series_title("Země Gangů CZdab S01E02.mkv"),
+            "Země Gangů",
+        )
+        self.assertEqual(
+            normalize_series_title("Země Gangů (CZ-EN dabing) 1080p"),
+            "Země Gangů",
+        )
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            existing = "Země gangů"
+            (root / existing).mkdir()
+
+            for raw in (
+                "Země Gangů CZdab S01E02",
+                "Zeme gangu CZdab S01E10",
+                "Zeme.gangu.1080p.CZ.dabing.S01E05",
+            ):
+                with self.subTest(raw=raw):
+                    self.assertEqual(
+                        build_destination(
+                            filename="episode.mkv",
+                            library="series",
+                            title=raw,
+                            season=1,
+                            episode=2,
+                            series_root=root,
+                        ),
+                        f"series/{existing}/Season 01/{existing} S01E02.mkv",
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()
