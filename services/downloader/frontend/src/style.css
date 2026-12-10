@@ -2409,9 +2409,22 @@ main.downloader-shell {
 
 .downloader-shell .transfer-controls .history-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
   margin: 0 0 0 auto;
   padding: 0;
+}
+
+.downloader-shell .queue-paused-banner {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid #79653d;
+  border-radius: 6px;
+  background: #282317;
+  color: #d4ad55;
+  font-size: 12px;
 }
 
 .downloader-shell .transfer-monitor button.clear-history {

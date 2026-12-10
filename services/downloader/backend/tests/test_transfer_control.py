@@ -615,6 +615,95 @@ class DownloadRetryTests(unittest.TestCase):
         self.assertEqual(row["total_retries"], 0)
         self.assertIsNone(row["next_retry_at"])
 
+    def test_queue_pause_blocks_claim_and_persists_across_restart(self):
+        job_id = self.enqueue_fastshare("7001", "hold.mkv", 1024)
+
+        self.assertFalse(queue.is_queue_paused())
+        self.assertEqual(queue.set_queue_paused(True), {"paused": True})
+        self.assertTrue(queue.is_queue_paused())
+        self.assertIsNone(queue.claim_next_job())
+
+        # Restart keeps queue paused.
+        queue.initialize()
+        self.assertTrue(queue.is_queue_paused())
+        self.assertIsNone(queue.claim_next_job())
+
+        # Resuming allows claiming the queued job.
+        self.assertEqual(queue.set_queue_paused(False), {"paused": False})
+        job = queue.claim_next_job()
+        self.assertIsNotNone(job)
+        self.assertEqual(job["id"], job_id)
+
+    def test_queue_pause_stops_active_transfer_and_requeues(self):
+        job_id = self.enqueue_fastshare("7002", "active.mkv", 4096)
+        job = queue.claim_next_job()
+        self.assertEqual(job["id"], job_id)
+
+        queue.set_queue_paused(True)
+        self.assertTrue(queue.should_pause_transfer(job_id))
+
+        with patch.object(queue, "FastShareClient") as fs_cls, \
+             patch.object(
+                 queue,
+                 "download_file",
+                 side_effect=queue.DownloadPaused(),
+             ):
+            fs_cls.return_value.login.return_value = {"authenticated": True}
+            queue.process_job(job)
+
+        row = self.job_row(job_id)
+        self.assertEqual(row["status"], "queued")
+        self.assertIsNone(row["error"])
+        self.assertIsNone(queue.claim_next_job())
+
+        queue.set_queue_paused(False)
+        resumed = queue.claim_next_job()
+        self.assertIsNotNone(resumed)
+        self.assertEqual(resumed["id"], job_id)
+
+    def test_individual_pause_precedence_over_queue_pause(self):
+        job_id = self.enqueue_fastshare("7003", "manual-pause.mkv", 4096)
+        job = queue.claim_next_job()
+
+        queue.control_transfer(job_id, "pause")
+        queue.set_queue_paused(True)
+
+        with patch.object(queue, "FastShareClient") as fs_cls, \
+             patch.object(
+                 queue,
+                 "download_file",
+                 side_effect=queue.DownloadPaused(),
+             ):
+            fs_cls.return_value.login.return_value = {"authenticated": True}
+            queue.process_job(job)
+
+        row = self.job_row(job_id)
+        self.assertEqual(row["status"], "paused")
+
+        queue.set_queue_paused(False)
+        self.assertIsNone(queue.claim_next_job())
+
+    def test_queue_pause_during_transient_error_skips_retry_penalty(self):
+        job_id = self.enqueue_fastshare("7004", "transient.mkv", 4096)
+        job = queue.claim_next_job()
+        queue.set_queue_paused(True)
+
+        with patch.object(queue, "FastShareClient") as fs_cls, \
+             patch.object(
+                 queue,
+                 "download_file",
+                 side_effect=ConnectionResetError("reset"),
+             ):
+            fs_cls.return_value.login.return_value = {"authenticated": True}
+            queue.process_job(job)
+
+        row = self.job_row(job_id)
+        self.assertEqual(row["status"], "queued")
+        self.assertIsNone(row["error"])
+        self.assertEqual(row["retry_count"], 0)
+        self.assertEqual(row["total_retries"], 0)
+        self.assertIsNone(row["next_retry_at"])
+
 
 if __name__ == "__main__":
     unittest.main()

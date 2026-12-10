@@ -81,3 +81,93 @@ spec:
           annotations:
             summary: "SMART Exporter unavailable"
             description: "Prometheus cannot collect SMART metrics."
+
+        - alert: DiskWdReadErrorRate
+          expr: |
+            (smartctl_device_attribute{
+              attribute_id="1",
+              attribute_value_type="raw"
+            } > 0)
+            * on(instance, device)
+            group_left(model_name, serial_number)
+            smartctl_device{model_name=~"WDC .*"}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Read errors on WD disk {{ $labels.model_name }}"
+            description: "WD disk {{ $labels.serial_number }} reports Raw_Read_Error_Rate={{ $value }} (expected 0)."
+
+        - alert: DiskSataCrcErrorIncrease
+          expr: |
+            (increase(smartctl_device_attribute{
+              attribute_id="199",
+              attribute_value_type="raw"
+            }[1h]) > 0)
+            * on(instance, device)
+            group_left(model_name, serial_number)
+            smartctl_device
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Increasing SATA CRC errors on {{ $labels.model_name }}"
+            description: "Disk {{ $labels.serial_number }} recorded {{ $value | humanize }} new UDMA CRC errors in the last hour. Check SATA cable or backplane."
+
+        - alert: DiskSmartErrorLogNonEmpty
+          expr: |
+            (max by (instance, device) (smartctl_device_error_log_count) > 0)
+            * on(instance, device)
+            group_left(model_name, serial_number)
+            smartctl_device
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "SMART error log non-empty on {{ $labels.model_name }}"
+            description: "Disk {{ $labels.serial_number }} reports {{ $value }} SMART error log entries."
+
+        - alert: DiskSmartSelfTestFailed
+          expr: |
+            (smartctl_device_smartctl_exit_status >= 128)
+            * on(instance, device)
+            group_left(model_name, serial_number)
+            smartctl_device
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "SMART self-test failed on {{ $labels.model_name }}"
+            description: "Disk {{ $labels.serial_number }} reported a SMART self-test failure (smartctl exit status {{ $value }})."
+
+        - alert: DiskHighWriteLatency
+          expr: |
+            (
+              rate(node_disk_write_time_seconds_total{device=~"sd[a-z]+"}[5m])
+              /
+              clamp_min(rate(node_disk_writes_completed_total{device=~"sd[a-z]+"}[5m]), 0.1)
+            ) > 0.5
+            and
+            rate(node_disk_writes_completed_total{device=~"sd[a-z]+"}[5m]) >= 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High write latency on /dev/{{ $labels.device }}"
+            description: "Disk /dev/{{ $labels.device }} average write latency is {{ $value | printf \"%.2f\" }}s over 5m (threshold 0.50s)."
+
+        - alert: DiskHighReadLatency
+          expr: |
+            (
+              rate(node_disk_read_time_seconds_total{device=~"sd[a-z]+"}[5m])
+              /
+              clamp_min(rate(node_disk_reads_completed_total{device=~"sd[a-z]+"}[5m]), 0.1)
+            ) > 0.5
+            and
+            rate(node_disk_reads_completed_total{device=~"sd[a-z]+"}[5m]) >= 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High read latency on /dev/{{ $labels.device }}"
+            description: "Disk /dev/{{ $labels.device }} average read latency is {{ $value | printf \"%.2f\" }}s over 5m (threshold 0.50s)."

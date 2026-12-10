@@ -29,9 +29,11 @@ help:
 	@echo ""
 	@echo "Storage infrastructure:"
 	@echo "  make storage-status     - Disk and filesystem overview"
+	@echo "  make storage-check-disk - Read-only SMART + speed check (DEV=/dev/disk/by-id/...)"
 	@echo "  make storage-init       - Initialize disks (DESTRUCTIVE)"
 	@echo "  make storage-mount      - Mount NAS storage"
 	@echo "  make storage-verify     - Verify NAS storage"
+	@echo "  make storage-tuning     - Apply Linux writeback sysctl tuning"
 	@echo "  make storage-dependencies - Configure K3s storage dependencies"
 	@echo "  make storage-layout     - Create media directories"
 	@echo "  make lint-storage       - Validate storage Helm chart"
@@ -141,14 +143,23 @@ clean-gpu-test:
 # Storage infrastructure
 # ---------------------------------------------------------------------------
 
-.PHONY: storage-status storage-init
+.PHONY: storage-status storage-check-disk storage-init storage-tuning
 
 storage-status:
 	lsblk -o NAME,SIZE,MODEL,SERIAL,FSTYPE,UUID,MOUNTPOINTS
 	df -hT
 
+storage-check-disk:
+	@test -n "$(DEV)" || { echo "ERROR: Specify DEV=/dev/disk/by-id/..."; exit 1; }
+	sudo bash scripts/storage/check-disk.sh "$(DEV)"
+
 storage-init:
 	sudo bash scripts/storage/prepare-disks.sh "$(CONFIRM)"
+
+storage-tuning:
+	sudo install -m 0644 infrastructure/sysctl/99-dinosaur-storage.conf \
+		/etc/sysctl.d/99-dinosaur-storage.conf
+	sudo sysctl -p /etc/sysctl.d/99-dinosaur-storage.conf
 
 .PHONY: storage-mount storage-verify storage-dependencies
 
@@ -173,10 +184,16 @@ storage-dependencies: storage-verify
 storage-layout: storage-verify
 	sudo install -d -m 2775 \
 		-o "$$(id -u)" -g "$$(id -g)" \
-		/mnt/storage/media \
-		/mnt/storage/media/movies \
-		/mnt/storage/media/series \
-		/mnt/storage/media/music
+		/mnt/disk1/media \
+		/mnt/disk1/media/movies \
+		/mnt/disk1/media/series \
+		/mnt/disk1/media/music \
+		/mnt/disk1/media/downloads \
+		/mnt/disk2/media \
+		/mnt/disk2/media/movies \
+		/mnt/disk2/media/series \
+		/mnt/disk2/media/music \
+		/mnt/disk2/media/downloads
 
 lint-storage:
 	helm lint ./storage/nas-storage
