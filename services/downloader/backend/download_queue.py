@@ -1,6 +1,11 @@
+import http.client
 import os
 import re
 import shutil
+import socket
+import ssl
+import time
+import urllib.error
 from storage_config import storage_mounted
 import uuid
 import sqlite3
@@ -27,6 +32,53 @@ STATE_DIR = Path(
 )
 DOWNLOAD_DIR = Path("/mnt/storage/media/downloads")
 DB_PATH = STATE_DIR / "downloads.db"
+
+MAX_DOWNLOAD_RETRIES = max(
+    0, int(os.getenv("DOWNLOAD_MAX_RETRIES", "5"))
+)
+MAX_TOTAL_RETRIES = max(
+    MAX_DOWNLOAD_RETRIES,
+    int(os.getenv("DOWNLOAD_MAX_TOTAL_RETRIES", "25")),
+)
+RETRY_BASE_DELAY = max(
+    1.0, float(os.getenv("DOWNLOAD_RETRY_BASE_DELAY", "15"))
+)
+RETRY_MAX_DELAY = max(
+    RETRY_BASE_DELAY,
+    float(os.getenv("DOWNLOAD_RETRY_MAX_DELAY", "300")),
+)
+RETRY_PROGRESS_DELAY = max(
+    1.0, float(os.getenv("DOWNLOAD_RETRY_PROGRESS_DELAY", "10"))
+)
+
+RETRYABLE_HTTP_STATUS = frozenset({
+    408, 425, 429, 500, 502, 503, 504,
+})
+RETRYABLE_RUNTIME_MESSAGES = frozenset({
+    "Incomplete download",
+    "Storage unavailable",
+})
+SAFE_RUNTIME_MESSAGES = frozenset({
+    "Unsupported provider",
+    "Webshare credentials missing",
+    "Webshare authentication failed",
+    "Unexpected Webshare download URL",
+    "Invalid Webshare file ID",
+    "Authentication required",
+    "Unexpected download URL",
+    "Invalid filename",
+    "Invalid authentication token",
+    "Unexpected token format",
+    "File already exists",
+    "Not enough free disk space",
+    "Unexpected HTTP status",
+    "Unexpected response type",
+    "Unexpected file size",
+    "File exceeds expected size",
+    "Incomplete download",
+    "Storage unavailable",
+    "Unexpected symbolic link",
+})
 
 STOP_EVENT = threading.Event()
 
@@ -62,6 +114,35 @@ def migrate_providers(db):
         """)
 
 
+def migrate_retries(db):
+    columns = {
+        row["name"]
+        for row in db.execute(
+            "PRAGMA table_info(downloads)"
+        )
+    }
+
+    if "retry_count" not in columns:
+        db.execute("""
+            ALTER TABLE downloads
+            ADD COLUMN retry_count INTEGER
+            NOT NULL DEFAULT 0
+        """)
+
+    if "total_retries" not in columns:
+        db.execute("""
+            ALTER TABLE downloads
+            ADD COLUMN total_retries INTEGER
+            NOT NULL DEFAULT 0
+        """)
+
+    if "next_retry_at" not in columns:
+        db.execute("""
+            ALTER TABLE downloads
+            ADD COLUMN next_retry_at REAL
+        """)
+
+
 def initialize():
     if not storage_mounted():
         raise RuntimeError("NAS storage is not mounted")
@@ -86,20 +167,23 @@ def initialize():
             )
         """)
 
-        # Apply media import database migrations.
+        # Apply media import and queue migrations.
         migrate(db)
         migrate_providers(db)
+        migrate_retries(db)
 
         # Recover interrupted jobs after restart.
         db.execute("""
             UPDATE downloads
-            SET status = 'queued'
+            SET status = 'queued',
+                next_retry_at = NULL
             WHERE status = 'running'
         """)
 
         db.execute("""
             UPDATE downloads
-            SET status = 'paused'
+            SET status = 'paused',
+                next_retry_at = NULL
             WHERE status = 'pausing'
         """)
 
@@ -207,20 +291,32 @@ def control_transfer(job_id, action):
             else:
                 raise ValueError("Transfer cannot be paused")
 
+            db.execute("""
+                UPDATE downloads
+                SET status = ?,
+                    error = NULL,
+                    next_retry_at = NULL
+                WHERE id = ?
+            """, (new_status, job_id))
+
         elif action == "resume":
-            if status not in ("paused", "interrupted"):
+            if status not in ("paused", "interrupted", "failed"):
                 raise ValueError("Transfer cannot be resumed")
 
             new_status = "queued"
 
+            db.execute("""
+                UPDATE downloads
+                SET status = ?,
+                    error = NULL,
+                    retry_count = 0,
+                    total_retries = 0,
+                    next_retry_at = NULL
+                WHERE id = ?
+            """, (new_status, job_id))
+
         else:
             raise ValueError("Unknown transfer action")
-
-        db.execute("""
-            UPDATE downloads
-            SET status = ?, error = NULL
-            WHERE id = ?
-        """, (new_status, job_id))
 
         return new_status
 
@@ -236,6 +332,75 @@ def should_pause_transfer(job_id):
         """, (job_id,)).fetchone()
 
     return not row or row["status"] != "running"
+
+
+def partial_file_size(job_id, filename):
+    try:
+        return (
+            DOWNLOAD_DIR / job_id / f"{filename}.part"
+        ).stat().st_size
+    except OSError:
+        return 0
+
+
+def classify_error_reason(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return f"HTTP {error.code}"
+
+    if isinstance(error, RuntimeError):
+        message = str(error)
+        if message in SAFE_RUNTIME_MESSAGES:
+            return message
+        if message == "FastShare authentication failed":
+            return "Remote authentication failed"
+
+    return type(error).__name__
+
+
+def is_retryable_error(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in RETRYABLE_HTTP_STATUS
+
+    if isinstance(
+        error,
+        (
+            urllib.error.URLError,
+            http.client.HTTPException,
+            ConnectionError,
+            TimeoutError,
+            socket.timeout,
+            ssl.SSLError,
+        ),
+    ):
+        return True
+
+    if (
+        isinstance(error, RuntimeError)
+        and str(error) in RETRYABLE_RUNTIME_MESSAGES
+    ):
+        return True
+
+    return False
+
+
+def extract_retry_after(error):
+    if not isinstance(error, urllib.error.HTTPError):
+        return None
+
+    headers = getattr(error, "headers", None)
+    if not headers:
+        return None
+
+    raw = headers.get("Retry-After")
+    if not raw:
+        return None
+
+    try:
+        value = float(str(raw).strip())
+    except ValueError:
+        return None
+
+    return value if value > 0 else None
 
 
 def finish_transfer(job_id, status, error=None):
@@ -261,9 +426,106 @@ def finish_transfer(job_id, status, error=None):
 
         db.execute("""
             UPDATE downloads
-            SET status = ?, error = ?
+            SET status = ?,
+                error = ?,
+                next_retry_at = NULL
             WHERE id = ?
         """, (status, error, job_id))
+
+
+def schedule_retry(
+    job_id,
+    reason,
+    made_progress=False,
+    retry_after=None,
+):
+
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+
+        row = db.execute("""
+            SELECT status, retry_count, total_retries
+            FROM downloads
+            WHERE id = ?
+        """, (job_id,)).fetchone()
+
+        if not row or row["status"] not in (
+            "running", "pausing"
+        ):
+            return None
+
+        if row["status"] == "pausing":
+            db.execute("""
+                UPDATE downloads
+                SET status = 'paused',
+                    error = NULL,
+                    next_retry_at = NULL
+                WHERE id = ?
+            """, (job_id,))
+            return ("paused", 0, 0, 0.0)
+
+        if STOP_EVENT.is_set():
+            db.execute("""
+                UPDATE downloads
+                SET status = 'queued',
+                    error = NULL,
+                    next_retry_at = NULL
+                WHERE id = ?
+            """, (job_id,))
+            return ("queued", 0, 0, 0.0)
+
+        next_total = (row["total_retries"] or 0) + 1
+        next_consecutive = (
+            0 if made_progress
+            else (row["retry_count"] or 0) + 1
+        )
+
+        if (
+            MAX_DOWNLOAD_RETRIES <= 0
+            or next_consecutive > MAX_DOWNLOAD_RETRIES
+            or next_total > MAX_TOTAL_RETRIES
+        ):
+            db.execute("""
+                UPDATE downloads
+                SET status = 'failed',
+                    error = ?,
+                    retry_count = ?,
+                    total_retries = ?,
+                    next_retry_at = NULL
+                WHERE id = ?
+            """, (reason, next_consecutive, next_total, job_id))
+            return ("failed", next_consecutive, next_total, 0.0)
+
+        if made_progress:
+            delay = RETRY_PROGRESS_DELAY
+        else:
+            delay = min(
+                RETRY_MAX_DELAY,
+                RETRY_BASE_DELAY * (2 ** (next_consecutive - 1)),
+            )
+
+        if retry_after is not None:
+            delay = max(delay, min(RETRY_MAX_DELAY, retry_after))
+
+        next_retry_at = time.time() + delay
+
+        db.execute("""
+            UPDATE downloads
+            SET status = 'queued',
+                error = ?,
+                retry_count = ?,
+                total_retries = ?,
+                next_retry_at = ?
+            WHERE id = ?
+        """, (
+            reason,
+            next_consecutive,
+            next_total,
+            next_retry_at,
+            job_id,
+        ))
+
+        return ("retrying", next_consecutive, next_total, delay)
 
 
 def list_downloads():
@@ -276,6 +538,9 @@ def list_downloads():
                    size,
                    status,
                    error,
+                   retry_count,
+                   total_retries,
+                   next_retry_at,
                    created_at,
                    destination,
                    import_status,
@@ -325,202 +590,237 @@ def import_worker():
         STOP_EVENT.wait(2)
 
 
+def claim_next_job():
+    now = time.time()
+
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+
+        row = db.execute("""
+            SELECT *
+            FROM downloads
+            WHERE status = 'queued'
+              AND (next_retry_at IS NULL OR next_retry_at <= ?)
+            ORDER BY created_at ASC
+            LIMIT 1
+        """, (now,)).fetchone()
+
+        if row and not storage_mounted():
+            return None
+
+        if row:
+            running_rows = db.execute(
+                "SELECT id, filename, size "
+                "FROM downloads WHERE status = 'running'"
+            ).fetchall()
+
+            reserved = sum(
+                max(
+                    0,
+                    item["size"] - partial_file_size(
+                        item["id"], item["filename"]
+                    ),
+                )
+                for item in running_rows
+            )
+
+            remaining = max(
+                0,
+                row["size"] - partial_file_size(
+                    row["id"], row["filename"]
+                ),
+            )
+
+            free = shutil.disk_usage(DOWNLOAD_DIR).free
+
+            if reserved and reserved + remaining > free:
+                return None
+
+            job = dict(row)
+
+            db.execute("""
+                UPDATE downloads
+                SET status = 'running',
+                    error = NULL,
+                    next_retry_at = NULL
+                WHERE id = ?
+            """, (job["id"],))
+
+            return job
+
+    return None
+
+
+def process_job(job):
+    bytes_before = partial_file_size(
+        job["id"], job["filename"]
+    )
+
+    try:
+        # Prevent writes to the system disk when NAS
+        # storage is unavailable.
+        if not storage_mounted():
+            raise RuntimeError("Storage unavailable")
+
+        destination = DOWNLOAD_DIR / job["id"]
+
+        target = destination / job["filename"]
+        partial = destination / (job["filename"] + ".part")
+
+        # Reject unexpected symbolic links.
+        if target.is_symlink() or partial.is_symlink():
+            raise RuntimeError("Unexpected symbolic link")
+
+        # Recover completed downloads after restart.
+        if target.exists():
+            if target.stat().st_size == job["size"]:
+                finish_transfer(job["id"], "completed")
+            else:
+                finish_transfer(
+                    job["id"],
+                    "failed",
+                    "File size mismatch",
+                )
+
+            return
+
+        print(
+            f"Starting download: {job['id']}",
+            flush=True,
+        )
+
+        provider = job["provider"]
+
+        if provider == "fastshare":
+
+            client = FastShareClient()
+
+            client.login(
+                os.environ["FASTSHARE_USERNAME"],
+                os.environ["FASTSHARE_PASSWORD"],
+            )
+
+            ident = job["source_id"]
+
+        elif provider == "webshare":
+
+            username = os.getenv("WEBSHARE_USERNAME")
+            password = os.getenv("WEBSHARE_PASSWORD")
+
+            if not username or not password:
+                raise RuntimeError(
+                    "Webshare credentials missing"
+                )
+
+            client = WebShareProvider()
+            client.login(username, password)
+
+            ident = job["source_id"].removeprefix(
+                "webshare:"
+            )
+
+        else:
+            raise RuntimeError("Unsupported provider")
+
+        item = {
+            "provider": provider,
+            "id": ident,
+            "filename": job["filename"],
+            "download_url": job["download_url"],
+            "data": {
+                "value": job["size"]
+            },
+        }
+
+        # Download the file to persistent NAS storage.
+        download_file(
+            client,
+            item,
+            destination,
+            should_pause=lambda: should_pause_transfer(
+                job["id"]
+            ),
+            allow_resume=True,
+        )
+
+        finish_transfer(
+            job["id"],
+            "completed",
+        )
+
+        print(
+            f"Download completed: {job['id']}",
+            flush=True,
+        )
+
+    except DownloadPaused:
+
+        finish_transfer(job["id"], "paused")
+
+    except ResumeNotSupported as error:
+
+        finish_transfer(
+            job["id"],
+            "paused",
+            str(error),
+        )
+
+    except Exception as error:
+        reason = classify_error_reason(error)
+
+        if is_retryable_error(error):
+            bytes_after = partial_file_size(
+                job["id"], job["filename"]
+            )
+            made_progress = bytes_after > bytes_before
+            outcome = schedule_retry(
+                job["id"],
+                reason,
+                made_progress=made_progress,
+                retry_after=extract_retry_after(error),
+            )
+
+            if outcome and outcome[0] == "retrying":
+                _, attempt, total, delay = outcome
+                delta = max(0, bytes_after - bytes_before)
+                print(
+                    f"Retrying download: {job['id']} "
+                    f"({reason}, attempt {attempt}/{MAX_DOWNLOAD_RETRIES}, "
+                    f"total {total}/{MAX_TOTAL_RETRIES}, "
+                    f"delay {delay:.0f}s, progress +{delta} B)",
+                    flush=True,
+                )
+            elif outcome and outcome[0] == "failed":
+                print(
+                    f"Download failed after retries: {job['id']} "
+                    f"({reason})",
+                    flush=True,
+                )
+            return
+
+        finish_transfer(
+            job["id"],
+            "failed",
+            reason,
+        )
+
+        print(
+            f"Download failed: {job['id']} "
+            f"({reason})",
+            flush=True,
+        )
+
+
 def worker():
     print("Download worker started", flush=True)
 
     while not STOP_EVENT.is_set():
+        job = claim_next_job()
 
-
-        # Select the next queued download.
-        with database() as db:
-            db.execute("BEGIN IMMEDIATE")
-
-            row = db.execute("""
-                SELECT *
-                FROM downloads
-                WHERE status = 'queued'
-                ORDER BY created_at ASC
-                LIMIT 1
-            """).fetchone()
-
-            if row and not storage_mounted():
-                row = None
-
-            if row:
-                reserved = db.execute(
-                    "SELECT COALESCE(SUM(size), 0) "
-                    "FROM downloads WHERE status = 'running'"
-                ).fetchone()[0]
-
-                free = shutil.disk_usage(DOWNLOAD_DIR).free
-
-                if reserved and reserved + row["size"] > free:
-                    row = None
-
-            if row:
-                job = dict(row)
-
-                db.execute("""
-                    UPDATE downloads
-                    SET status = 'running',
-                        error = NULL
-                    WHERE id = ?
-                """, (job["id"],))
-
-        if not row:
+        if not job:
             STOP_EVENT.wait(2)
             continue
 
-        try:
-            # Prevent writes to the system disk when NAS
-            # storage is unavailable.
-            if not storage_mounted():
-                raise RuntimeError("Storage unavailable")
-
-            destination = DOWNLOAD_DIR / job["id"]
-
-            target = destination / job["filename"]
-            partial = destination / (job["filename"] + ".part")
-
-            # Reject unexpected symbolic links.
-            if target.is_symlink() or partial.is_symlink():
-                raise RuntimeError("Unexpected symbolic link")
-
-            # Recover completed downloads after restart.
-            if target.exists():
-                if target.stat().st_size == job["size"]:
-                    finish_transfer(job["id"], "completed")
-                else:
-                    finish_transfer(
-                        job["id"],
-                        "failed",
-                        "File size mismatch",
-                    )
-
-                continue
-
-            print(
-                f"Starting download: {job['id']}",
-                flush=True,
-            )
-
-            provider = job["provider"]
-
-            if provider == "fastshare":
-
-                client = FastShareClient()
-
-                client.login(
-                    os.environ["FASTSHARE_USERNAME"],
-                    os.environ["FASTSHARE_PASSWORD"],
-                )
-
-                ident = job["source_id"]
-
-            elif provider == "webshare":
-
-                username = os.getenv("WEBSHARE_USERNAME")
-                password = os.getenv("WEBSHARE_PASSWORD")
-
-                if not username or not password:
-                    raise RuntimeError(
-                        "Webshare credentials missing"
-                    )
-
-                client = WebShareProvider()
-                client.login(username, password)
-
-                ident = job["source_id"].removeprefix(
-                    "webshare:"
-                )
-
-            else:
-                raise RuntimeError("Unsupported provider")
-
-            item = {
-                "provider": provider,
-                "id": ident,
-                "filename": job["filename"],
-                "download_url": job["download_url"],
-                "data": {
-                    "value": job["size"]
-                },
-            }
-
-            # Download the file to persistent NAS storage.
-            download_file(
-                client,
-                item,
-                destination,
-                should_pause=lambda: should_pause_transfer(
-                    job["id"]
-                ),
-                allow_resume=True,
-            )
-
-            finish_transfer(
-                job["id"],
-                "completed",
-            )
-
-            print(
-                f"Download completed: {job['id']}",
-                flush=True,
-            )
-
-        except DownloadPaused:
-
-            finish_transfer(job["id"], "paused")
-
-        except ResumeNotSupported as error:
-
-            finish_transfer(
-                job["id"],
-                "paused",
-                str(error),
-            )
-
-        except Exception as error:
-            safe_messages = {
-                "Unsupported provider",
-                "Webshare credentials missing",
-                "Webshare authentication failed",
-                "Unexpected Webshare download URL",
-                "Invalid Webshare file ID",
-                "Authentication required",
-                "Unexpected download URL",
-                "Invalid filename",
-                "Invalid authentication token",
-                "Unexpected token format",
-                "File already exists",
-                "Not enough free disk space",
-                "Unexpected HTTP status",
-                "Unexpected response type",
-                "Unexpected file size",
-                "File exceeds expected size",
-                "Incomplete download",
-                "Storage unavailable",
-                "Unexpected symbolic link",
-            }
-
-            reason = type(error).__name__
-
-            if isinstance(error, RuntimeError):
-                if str(error) in safe_messages:
-                    reason = str(error)
-                elif str(error) == "FastShare authentication failed":
-                    reason = "Remote authentication failed"
-
-            finish_transfer(
-                job["id"],
-                "failed",
-                reason,
-            )
-
-            print(
-                f"Download failed: {job['id']} "
-                f"({reason})",
-                flush=True,
-            )
+        process_job(job)
 
     print("Download worker stopped", flush=True)

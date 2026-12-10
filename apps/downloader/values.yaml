@@ -1,10 +1,10 @@
 replicaCount: 1
 
-downloadWorkers: 3
+downloadWorkers: 2
 
 image:
   repository: localhost/dinosaur-downloader
-  tag: "0.8.4-test.2"
+  tag: "0.8.5-test.1"
   pullPolicy: Never
 
 credentials:

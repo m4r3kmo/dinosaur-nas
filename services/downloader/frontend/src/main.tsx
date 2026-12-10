@@ -43,6 +43,9 @@ type Download = {
   progress: number;
   status: string;
   error: string | null;
+  retry_count?: number;
+  total_retries?: number;
+  next_retry_at?: number | null;
   destination: string | null;
   import_status: string;
   import_error: string | null;
@@ -118,6 +121,21 @@ function formatETA(remaining: number, rate?: number) {
   return hours > 0
     ? `${hours}h ${minutes}m`
     : `${minutes}m ${String(rest).padStart(2, "0")}s`;
+}
+
+function formatRetryWait(nextRetryAt?: number | null) {
+  if (!nextRetryAt) return "";
+
+  const seconds = Math.ceil(nextRetryAt - Date.now() / 1000);
+
+  if (seconds <= 0) return "shortly";
+
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+
+  return minutes > 0
+    ? `in ${minutes}m ${String(rest).padStart(2, "0")}s`
+    : `in ${seconds}s`;
 }
 
 function canRemoveTransfer(job: Download) {
@@ -1686,7 +1704,7 @@ function App() {
                 </button>
               )}
 
-            {["running", "queued", "paused", "pausing", "interrupted"]
+            {["running", "queued", "paused", "pausing", "interrupted", "failed"]
               .includes(job.status) && (
                 <div className="transfer-job-actions">
 
@@ -1712,7 +1730,7 @@ function App() {
                     </button>
                   )}
 
-                  {["paused", "interrupted"].includes(job.status) && (
+                  {["paused", "interrupted", "failed"].includes(job.status) && (
                     <button
                       type="button"
                       className="transfer-control-button resume"
@@ -1723,14 +1741,23 @@ function App() {
                         aria-hidden="true">
                         <path d="M7 4L20 12L7 20Z" />
                       </svg>
-                      Resume
+                      {job.status === "failed" ? "Retry" : "Resume"}
                     </button>
                   )}
 
                 </div>
             )}
 
-            {job.error && (
+            {job.status === "queued" && job.next_retry_at && (
+              <p className="transfer-retry-notice">
+                {job.retry_count && job.retry_count > 0
+                  ? `Retry ${job.retry_count} scheduled ${formatRetryWait(job.next_retry_at)}`
+                  : `Resuming ${formatRetryWait(job.next_retry_at)}`}
+                {job.error ? ` · ${publicError(job.error)}` : ""}
+              </p>
+            )}
+
+            {job.error && !(job.status === "queued" && job.next_retry_at) && (
               <p className="error">
                 {[
                   "Provider rejected resume; partial file preserved",

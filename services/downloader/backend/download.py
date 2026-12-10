@@ -214,7 +214,10 @@ def download_file(
 
             actual_bytes = response.read(overlap)
 
-            if actual_bytes != expected_bytes or len(actual_bytes) != overlap:
+            if len(actual_bytes) < overlap:
+                raise RuntimeError("Incomplete download")
+
+            if actual_bytes != expected_bytes:
                 raise ResumeNotSupported(
                     "Remote file differs; partial file preserved"
                 )

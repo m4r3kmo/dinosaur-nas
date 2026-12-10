@@ -2736,8 +2736,10 @@ main.downloader-shell {
   line-height: 1.5;
 }
 
-.downloader-shell .transfer-pausing {
+.downloader-shell .transfer-pausing,
+.downloader-shell .transfer-retry-notice {
   font-size: 12px;
+  color: #d4ad55;
 }
 
 @media (max-width: 700px) {
