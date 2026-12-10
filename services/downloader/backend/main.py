@@ -31,6 +31,8 @@ from download_queue import (
     enqueue,
     list_downloads,
     control_transfer,
+    get_queue_state,
+    set_queue_paused,
     worker,
     import_worker,
     database,
@@ -431,6 +433,25 @@ def create_download(request: DownloadRequest):
             status_code=400,
             detail=str(error),
         )
+
+
+@app.get("/api/downloads/queue")
+def download_queue_status():
+    return get_queue_state()
+
+
+@app.post("/api/downloads/queue")
+def download_queue_control(
+    action: Literal["pause", "resume"],
+):
+
+    if action == "resume" and not storage_mounted():
+        raise HTTPException(
+            status_code=503,
+            detail="NAS storage unavailable",
+        )
+
+    return set_queue_paused(action == "pause")
 
 
 @app.post("/api/downloads/{job_id}/control")

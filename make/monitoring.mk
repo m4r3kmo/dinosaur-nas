@@ -70,14 +70,18 @@ SMARTCTL_VALUES := infrastructure/monitoring/exporters/smartctl/values.yaml
 
 .PHONY: help-smartctl template-smartctl deploy-smartctl
 .PHONY: status-smartctl logs-smartctl
+.PHONY: deploy-smartctl-rules deploy-smartd status-smartd
 
 help-smartctl:
 	@echo ""
-	@echo "SMART Exporter:"
-	@echo "  make template-smartctl - Render Helm templates"
-	@echo "  make deploy-smartctl   - Deploy SMART Exporter"
-	@echo "  make status-smartctl   - Exporter status"
-	@echo "  make logs-smartctl     - Follow exporter logs"
+	@echo "SMART Exporter & smartd:"
+	@echo "  make template-smartctl     - Render Helm templates"
+	@echo "  make deploy-smartctl       - Deploy SMART Exporter"
+	@echo "  make deploy-smartctl-rules - Apply SMART & disk latency alert rules"
+	@echo "  make deploy-smartd         - Install scheduled smartd self-tests"
+	@echo "  make status-smartd         - Show smartd service and test schedule"
+	@echo "  make status-smartctl       - Exporter status"
+	@echo "  make logs-smartctl         - Follow exporter logs"
 
 template-smartctl:
 	helm template smartctl-exporter \
@@ -104,10 +108,19 @@ logs-smartctl:
 		-l app.kubernetes.io/instance=smartctl-exporter \
 		--tail=100 -f
 
-.PHONY: deploy-smartctl-rules
-
 deploy-smartctl-rules:
+	kubectl apply --dry-run=server -f infrastructure/monitoring/exporters/smartctl/rules.yaml
 	kubectl apply -f infrastructure/monitoring/exporters/smartctl/rules.yaml
+
+deploy-smartd:
+	sudo install -m 0644 infrastructure/smartd/smartd.conf /etc/smartd.conf
+	sudo systemctl enable --now smartmontools.service
+	sudo systemctl restart smartmontools.service
+	sudo /usr/sbin/smartd -c /etc/smartd.conf -q showtests
+
+status-smartd:
+	systemctl status smartmontools.service --no-pager
+	sudo /usr/sbin/smartd -c /etc/smartd.conf -q showtests
 
 # ---------------------------------------------------------------------------
 # Grafana dashboards

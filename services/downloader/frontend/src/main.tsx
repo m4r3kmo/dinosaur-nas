@@ -320,6 +320,7 @@ function App() {
   const [searchedQuery, setSearchedQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [downloads, setDownloads] = useState<Download[]>([]);
+  const [queuePaused, setQueuePaused] = useState(false);
 
   const [transferFilter, setTransferFilter] =
     useState<TransferFilter>("all");
@@ -422,9 +423,10 @@ function App() {
     const sequence = ++refreshSequence.current;
 
     try {
-      const [jobs, disk] = await Promise.all([
+      const [jobs, disk, queueState] = await Promise.all([
         api<Download[]>("downloads"),
         api<Storage>("storage"),
+        api<{ paused: boolean }>("downloads/queue"),
       ]);
 
       if (sequence !== refreshSequence.current) return;
@@ -432,6 +434,7 @@ function App() {
       updateTelemetry(jobs);
       setDownloads(jobs);
       setStorage(disk);
+      setQueuePaused(Boolean(queueState?.paused));
       setConnected(true);
     } catch {
       if (sequence !== refreshSequence.current) return;
@@ -965,6 +968,27 @@ function App() {
         </div>
       </nav>
     );
+  }
+
+  async function toggleQueuePause() {
+    if (!connected || historyBusy) return;
+
+    setHistoryBusy(true);
+    setHistoryError("");
+
+    try {
+      const action = queuePaused ? "resume" : "pause";
+      const state = await api<{ paused: boolean }>(
+        `downloads/queue?action=${action}`,
+        { method: "POST" }
+      );
+      setQueuePaused(Boolean(state.paused));
+      await refresh();
+    } catch (err) {
+      setHistoryError(String(err));
+    } finally {
+      setHistoryBusy(false);
+    }
   }
 
   async function controlTransfer(
@@ -1595,6 +1619,30 @@ function App() {
           <div className="history-actions">
             <button
               type="button"
+              className={`transfer-control-button queue-toggle ${queuePaused ? "resume" : "pause"}`}
+              disabled={!connected || historyBusy}
+              onClick={toggleQueuePause}
+            >
+              {queuePaused ? (
+                <>
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M7 4L20 12L7 20Z" />
+                  </svg>
+                  Resume queue
+                </>
+              ) : (
+                <>
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="4" width="4" height="16" />
+                    <rect x="14" y="4" width="4" height="16" />
+                  </svg>
+                  Pause queue
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
               className="clear-history"
               disabled={
                 !connected ||
@@ -1607,6 +1655,14 @@ function App() {
             </button>
           </div>
         </div>
+
+        {queuePaused && (
+          <p className="queue-paused-banner" role="status">
+            {transferCounts.active > 0
+              ? "Queue paused — stopping active transfers cleanly; no new queued jobs will start."
+              : "Queue paused — queued downloads are held until you resume the queue."}
+          </p>
+        )}
 
         {historyError && (
           <p className="error">

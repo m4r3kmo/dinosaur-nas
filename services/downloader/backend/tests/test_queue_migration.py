@@ -90,6 +90,7 @@ class QueueMigrationTests(unittest.TestCase):
         self.assertEqual(row["retry_count"], 0)
         self.assertEqual(row["total_retries"], 0)
         self.assertIsNone(row["next_retry_at"])
+        self.assertFalse(queue.is_queue_paused())
 
     def test_migration_is_idempotent(self):
 

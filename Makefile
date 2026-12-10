@@ -28,12 +28,16 @@ help:
 	@echo "  make clean-gpu-test      - Remove GPU smoke test"
 	@echo ""
 	@echo "Storage infrastructure:"
+	@echo "  make storage-disks      - Table of all connected disks and BY-ID paths"
 	@echo "  make storage-status     - Disk and filesystem overview"
+	@echo "  make storage-check-disk - Read-only SMART + speed check (DEV=/dev/disk/by-id/...)"
+	@echo "  make storage-add-disk   - Test, format, mount & hot-add new disk (DEV=/dev/disk/by-id/...)"
 	@echo "  make storage-init       - Initialize disks (DESTRUCTIVE)"
-	@echo "  make storage-mount      - Mount NAS storage"
+	@echo "  make storage-mount      - Mount / live-sync NAS storage pool"
 	@echo "  make storage-verify     - Verify NAS storage"
+	@echo "  make storage-tuning     - Apply Linux writeback sysctl tuning"
 	@echo "  make storage-dependencies - Configure K3s storage dependencies"
-	@echo "  make storage-layout     - Create media directories"
+	@echo "  make storage-layout     - Create media directories on pool disks"
 	@echo "  make lint-storage       - Validate storage Helm chart"
 	@echo "  make template-storage   - Render storage Helm templates"
 	@echo "  make deploy-storage     - Deploy Kubernetes storage"
@@ -141,14 +145,40 @@ clean-gpu-test:
 # Storage infrastructure
 # ---------------------------------------------------------------------------
 
-.PHONY: storage-status storage-init
+.PHONY: storage-disks storage-status storage-check-disk storage-add-disk storage-init storage-tuning
+
+storage-disks:
+	bash scripts/storage/list-disks.sh
 
 storage-status:
 	lsblk -o NAME,SIZE,MODEL,SERIAL,FSTYPE,UUID,MOUNTPOINTS
 	df -hT
 
+storage-check-disk:
+	@if [ -z "$(DEV)" ]; then \
+		bash scripts/storage/list-disks.sh; \
+		echo ""; \
+		echo "Run: make storage-check-disk DEV=/dev/disk/by-id/..."; \
+		exit 1; \
+	fi
+	sudo bash scripts/storage/check-disk.sh "$(DEV)"
+
+storage-add-disk:
+	@if [ -z "$(DEV)" ]; then \
+		bash scripts/storage/list-disks.sh; \
+		echo ""; \
+		echo "Run: make storage-add-disk DEV=/dev/disk/by-id/..."; \
+		exit 1; \
+	fi
+	sudo bash scripts/storage/add-disk.sh "$(DEV)"
+
 storage-init:
 	sudo bash scripts/storage/prepare-disks.sh "$(CONFIRM)"
+
+storage-tuning:
+	sudo install -m 0644 infrastructure/sysctl/99-dinosaur-storage.conf \
+		/etc/sysctl.d/99-dinosaur-storage.conf
+	sudo sysctl -p /etc/sysctl.d/99-dinosaur-storage.conf
 
 .PHONY: storage-mount storage-verify storage-dependencies
 
@@ -159,10 +189,7 @@ storage-verify:
 	bash scripts/storage/verify-storage.sh
 
 storage-dependencies: storage-verify
-	sudo mkdir -p /etc/systemd/system/k3s.service.d
-	sudo install -m 644 infrastructure/systemd/k3s-storage.conf \
-		/etc/systemd/system/k3s.service.d/storage.conf
-	sudo systemctl daemon-reload
+	sudo bash scripts/storage/sync-k3s-dependencies.sh
 
 # ---------------------------------------------------------------------------
 # Kubernetes storage
@@ -171,12 +198,7 @@ storage-dependencies: storage-verify
 .PHONY: storage-layout lint-storage template-storage deploy-storage
 
 storage-layout: storage-verify
-	sudo install -d -m 2775 \
-		-o "$$(id -u)" -g "$$(id -g)" \
-		/mnt/storage/media \
-		/mnt/storage/media/movies \
-		/mnt/storage/media/series \
-		/mnt/storage/media/music
+	sudo bash scripts/storage/ensure-media-layout.sh
 
 lint-storage:
 	helm lint ./storage/nas-storage

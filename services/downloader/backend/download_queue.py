@@ -143,6 +143,48 @@ def migrate_retries(db):
         """)
 
 
+def migrate_queue_settings(db):
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS queue_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        )
+    """)
+
+
+def _is_queue_paused(db):
+    row = db.execute("""
+        SELECT value
+        FROM queue_settings
+        WHERE key = 'queue_paused'
+    """).fetchone()
+
+    return bool(row and row["value"] == "1")
+
+
+def is_queue_paused():
+    with database() as db:
+        return _is_queue_paused(db)
+
+
+def get_queue_state():
+    return {"paused": is_queue_paused()}
+
+
+def set_queue_paused(paused):
+    flag = "1" if paused else "0"
+
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("""
+            INSERT INTO queue_settings (key, value)
+            VALUES ('queue_paused', ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        """, (flag,))
+
+    return {"paused": bool(paused)}
+
+
 def initialize():
     if not storage_mounted():
         raise RuntimeError("NAS storage is not mounted")
@@ -171,6 +213,7 @@ def initialize():
         migrate(db)
         migrate_providers(db)
         migrate_retries(db)
+        migrate_queue_settings(db)
 
         # Recover interrupted jobs after restart.
         db.execute("""
@@ -327,6 +370,9 @@ def should_pause_transfer(job_id):
         return True
 
     with database() as db:
+        if _is_queue_paused(db):
+            return True
+
         row = db.execute("""
             SELECT status FROM downloads WHERE id = ?
         """, (job_id,)).fetchone()
@@ -420,7 +466,9 @@ def finish_transfer(job_id, status, error=None):
         if status != "completed":
             if row["status"] == "pausing":
                 status = "paused"
-            elif STOP_EVENT.is_set():
+            elif STOP_EVENT.is_set() or (
+                status == "paused" and _is_queue_paused(db)
+            ):
                 status = "queued"
                 error = None
 
@@ -464,7 +512,7 @@ def schedule_retry(
             """, (job_id,))
             return ("paused", 0, 0, 0.0)
 
-        if STOP_EVENT.is_set():
+        if STOP_EVENT.is_set() or _is_queue_paused(db):
             db.execute("""
                 UPDATE downloads
                 SET status = 'queued',
@@ -595,6 +643,9 @@ def claim_next_job():
 
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
+
+        if _is_queue_paused(db):
+            return None
 
         row = db.execute("""
             SELECT *
