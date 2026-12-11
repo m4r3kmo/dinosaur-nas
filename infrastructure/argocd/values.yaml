@@ -42,6 +42,10 @@ configs:
 
   params:
     server.insecure: true
+    # Private companion repositories (e.g. pi-home) are not required by
+    # Dinosaur NAS Argo CD apps, which track this public repo over HTTPS.
+    reposerver.enable.git.submodule: "false"
+    applicationsetcontroller.enable.git.submodule: "false"
 
 crds:
   install: true
