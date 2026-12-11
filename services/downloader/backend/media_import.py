@@ -15,6 +15,34 @@ VIDEO_EXTENSIONS = {
 }
 
 
+def sanitize_title(title):
+    if not isinstance(title, str):
+        raise ValueError("Media title required")
+
+    title = title.strip()
+
+    if (
+        not title
+        or title in (".", "..")
+        or "/" in title
+        or "\\" in title
+        or re.search(r"[\x00-\x1f]", title)
+    ):
+        raise ValueError("Invalid media title")
+
+    # Remove filesystem-unsafe punctuation that cannot be stored portably.
+    title = re.sub(r'[<>"?*]+', "", title)
+    title = title.strip().rstrip(".").strip()
+    # Strip leading/trailing colons or pipes; turn inner ones into " - ".
+    title = re.sub(r"^\s*[:|]+\s*", "", title)
+    title = re.sub(r"\s*[:|]+\s*$", "", title)
+    title = re.sub(r"\s*(?:-\s*)*[:|]+\s*(?:-\s*)*", " - ", title)
+    # Collapse whitespace and remove trailing dots (invalid on Windows/SMB).
+    title = re.sub(r"\s+", " ", title).strip().rstrip(".").strip()
+
+    return title
+
+
 def validate_title(title):
     if not isinstance(title, str):
         raise ValueError("Media title required")
@@ -61,7 +89,7 @@ def strip_series_tags(title):
 
 
 def normalize_series_title(title):
-    title = validate_title(title)
+    title = sanitize_title(title)
 
     match = re.search(
         r"(?<![A-Za-z0-9])S\d{1,3}[\s._-]*E\d{1,3}(?!\d)",
@@ -84,7 +112,7 @@ def normalize_series_title(title):
 
 
 def normalize_movie_title(title):
-    title = validate_title(title)
+    title = sanitize_title(title)
 
     release = re.search(
         r"[ ._-]+(?:4320p|2160p|1080p|720p|480p|"
@@ -186,7 +214,7 @@ def build_destination(
     if extension not in VIDEO_EXTENSIONS:
         raise ValueError("Unsupported video extension")
 
-    title = validate_title(title)
+    title = sanitize_title(title)
 
     if library == "movies":
         title = normalize_movie_title(title)

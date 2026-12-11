@@ -1,6 +1,7 @@
 import CsfdRatingLink from "./CsfdRatingLink";
 import FileTechnicalMetadata from "./FileTechnicalMetadata";
 import { detectQuality } from "../fileQuality";
+import { sanitizeMediaTitle } from "../mediaTitle";
 import RatingLogos from "./RatingLogos";
 import { useEffect, useRef, useState } from "react";
 import { authFetch } from "../authFetch";
@@ -330,6 +331,10 @@ export default function MovieDetail({
       /S([0-9]{1,3})E([0-9]{1,3})/i
     );
 
+    const rawTitle = item.year
+      ? `${item.title} (${item.year})`
+      : item.title;
+
     setSelectionError("");
 
     setSelection({
@@ -337,9 +342,7 @@ export default function MovieDetail({
       query: result.query,
       library: item.media_type === "tv"
         ? "series" : "movies",
-      title: item.year
-        ? `${item.title} (${item.year})`
-        : item.title,
+      title: sanitizeMediaTitle(rawTitle, true),
       season: episodeMatch?.[1]
         ? String(Number(episodeMatch[1])) : "",
       episode: episodeMatch?.[2]
@@ -359,11 +362,16 @@ export default function MovieDetail({
       file.size <= 0
     ) return;
 
+    const sanitizedTitle =
+      selection.library === "downloads"
+        ? null
+        : sanitizeMediaTitle(selection.title);
+
     if (
       selection.library !== "downloads" &&
       (
-        !selection.title.trim() ||
-        selection.title.trim().length > 180
+        !sanitizedTitle ||
+        sanitizedTitle.length > 180
       )
     ) {
       setSelectionError("Enter a valid media title.");
@@ -403,8 +411,7 @@ export default function MovieDetail({
           provider: file.provider,
           file_id: file.id,
           library: selection.library,
-          title: selection.library === "downloads"
-            ? null : selection.title.trim(),
+          title: sanitizedTitle,
           season: selection.library === "series"
             ? Number(selection.season) : null,
           episode: selection.library === "series"
@@ -424,11 +431,14 @@ export default function MovieDetail({
       }));
 
     } catch (err) {
+      const message = err instanceof Error
+        ? err.message
+        : String(err);
+
+      setSelectionError(message);
       setMessages(previous => ({
         ...previous,
-        [key]: err instanceof Error
-          ? err.message
-          : String(err),
+        [key]: message,
       }));
     } finally {
       setBusy(null);
@@ -992,10 +1002,13 @@ export default function MovieDetail({
                       <select
                         value={selected.library}
                         disabled={!!busy}
-                        onChange={event => setSelection({
-                          ...selected,
-                          library: event.target.value as Library,
-                        })}
+                        onChange={event => {
+                          setSelectionError("");
+                          setSelection({
+                            ...selected,
+                            library: event.target.value as Library,
+                          });
+                        }}
                       >
                         <option value="movies">Movies</option>
                         <option value="series">TV Series</option>
@@ -1013,10 +1026,13 @@ export default function MovieDetail({
                           maxLength={180}
                           disabled={!!busy}
                           value={selected.title}
-                          onChange={event => setSelection({
-                            ...selected,
-                            title: event.target.value,
-                          })}
+                          onChange={event => {
+                            setSelectionError("");
+                            setSelection({
+                              ...selected,
+                              title: event.target.value,
+                            });
+                          }}
                         />
                       </label>
                     )}
