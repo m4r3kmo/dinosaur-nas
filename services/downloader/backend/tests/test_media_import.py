@@ -6,6 +6,7 @@ from media_import import (
     build_destination,
     normalize_movie_title,
     normalize_series_title,
+    sanitize_title,
 )
 
 
@@ -115,8 +116,103 @@ class MediaImportTests(unittest.TestCase):
         )
 
     def test_unsafe_title(self):
-        with self.assertRaises(ValueError):
-            normalize_series_title("../unsafe")
+        for unsafe in (
+            "../unsafe",
+            "movies/evil",
+            "movies\\evil",
+            ".",
+            "..",
+            "...",
+            ":::",
+            "???",
+            "bad\x00title",
+            "bad\ntitle",
+        ):
+            with self.subTest(unsafe=unsafe):
+                with self.assertRaises(ValueError):
+                    normalize_series_title(unsafe)
+                with self.assertRaises(ValueError):
+                    normalize_movie_title(unsafe)
+
+    def test_movie_and_series_punctuation_sanitized(self):
+        cases = [
+            (
+                "Home Alone 2: Lost in New York (1992)",
+                "Home Alone 2 - Lost in New York (1992)",
+            ),
+            (
+                "Sám doma 2: Ztracen v New Yorku (1992)",
+                "Sám doma 2 - Ztracen v New Yorku (1992)",
+            ),
+            (
+                "Who Framed Roger Rabbit? (1988)",
+                "Who Framed Roger Rabbit (1988)",
+            ),
+            (
+                "What If...? (2021)",
+                "What If... (2021)",
+            ),
+            (
+                "What If...?",
+                "What If",
+            ),
+            (
+                "Monsters, Inc.",
+                "Monsters, Inc",
+            ),
+            (
+                'The "Burbs" (1989)',
+                "The Burbs (1989)",
+            ),
+            (
+                "M*A*S*H (1972)",
+                "MASH (1972)",
+            ),
+            (
+                "Spider-Man: No Way Home (2021)",
+                "Spider-Man - No Way Home (2021)",
+            ),
+            (
+                "Title: - Subtitle",
+                "Title - Subtitle",
+            ),
+            (
+                "Title: .",
+                "Title",
+            ),
+        ]
+
+        for raw, expected in cases:
+            with self.subTest(raw=raw):
+                self.assertEqual(sanitize_title(raw), expected)
+                self.assertEqual(normalize_movie_title(raw), expected)
+
+        self.assertEqual(
+            build_destination(
+                filename="movie.mkv",
+                library="movies",
+                title="Home Alone 2: Lost in New York (1992)",
+            ),
+            "movies/Home Alone 2 - Lost in New York (1992)/"
+            "Home Alone 2 - Lost in New York (1992).mkv",
+        )
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            existing = "The Lord of the Rings - The Rings of Power (2022)"
+            (root / existing).mkdir()
+
+            self.assertEqual(
+                build_destination(
+                    filename="episode.mkv",
+                    library="series",
+                    title="The Lord of the Rings: The Rings of Power (2022)",
+                    season=2,
+                    episode=3,
+                    series_root=root,
+                ),
+                f"series/{existing}/Season 02/{existing} S02E03.mkv",
+            )
 
 
     def test_existing_series_matching(self):

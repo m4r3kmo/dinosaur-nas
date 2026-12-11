@@ -1,4 +1,5 @@
 import { detectQuality } from "./fileQuality";
+import { sanitizeMediaTitle } from "./mediaTitle";
 import IdentityPanel from "./IdentityPanel";
 import { authFetch } from "./authFetch";
 import { safeThumbnail } from "./safeThumbnail";
@@ -615,7 +616,7 @@ function App() {
   }
 
   function normalizeMovieTitle(value: string) {
-    let name = value.trim();
+    let name = sanitizeMediaTitle(value);
 
     const release = name.match(
       /[ ._-]+(?:4320p|2160p|1080p|720p|480p|UHD|Blu[ ._-]?Ray|WEB[ ._-]?(?:DL|Rip)|HEVC|[hx][ ._-]?26[45])(?=$|[\s._()-])/i
@@ -631,22 +632,26 @@ function App() {
       }
     }
 
-    return name.replace(
-      /(\((?:19|20)\d{2}\))\s*\((?:CZ[- ._]?EN|CZ[- ._]?SK|CZ|EN|SK|CZE|ENG|SVK)\)$/i,
-      "$1"
-    ).trim();
+    return sanitizeMediaTitle(
+      name.replace(
+        /(\((?:19|20)\d{2}\))\s*\((?:CZ[- ._]?EN|CZ[- ._]?SK|CZ|EN|SK|CZE|ENG|SVK)\)$/i,
+        "$1"
+      )
+    );
   }
 
   function normalizeSeriesTitle(value: string) {
-    const match = value.match(
+    const clean = sanitizeMediaTitle(value);
+
+    const match = clean.match(
       /(?<![A-Za-z0-9])S\d{1,3}[\s._-]*E\d{1,3}(?!\d)/i
     );
 
     if (!match || match.index === undefined) {
-      return value.trim();
+      return clean;
     }
 
-    let name = value
+    let name = clean
       .slice(0, match.index)
       .replace(/[ ._-]+$/, "");
 
@@ -654,7 +659,7 @@ function App() {
       name = name.replace(/\./g, " ");
     }
 
-    return name.replace(/\s+/g, " ").trim();
+    return sanitizeMediaTitle(name.replace(/\s+/g, " "));
   }
 
   function seriesKey(value: string) {
@@ -666,8 +671,12 @@ function App() {
       ? value.slice(0, match.index ?? 0)
       : value;
 
+    const folded = name
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "");
+
     return {
-      key: name.toLowerCase()
+      key: folded.toLowerCase()
         .replace(/[ ._:-]+/g, " ").trim(),
       year: match?.[1] || null,
     };
@@ -767,7 +776,7 @@ function App() {
 
     if (
       library !== "downloads" &&
-      !title.trim()
+      !sanitizeMediaTitle(title)
     ) {
       setDialogError("Media title is required");
       return;
@@ -2005,9 +2014,10 @@ function App() {
                     required
                     maxLength={180}
                     value={title}
-                    onChange={(e) =>
-                      setTitle(e.target.value)
-                    }
+                    onChange={(e) => {
+                      setDialogError("");
+                      setTitle(e.target.value);
+                    }}
                     placeholder={
                       library === "movies"
                         ? "Movie Title (2026)"
