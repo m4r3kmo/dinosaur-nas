@@ -153,7 +153,7 @@ class WebShareProvider:
         if (
             parsed.scheme != "https"
             or not re.fullmatch(
-                r"vip[.][0-9]+[.]dl[.]wsfiles[.]cz",
+                r"(?:vip[.])?[0-9]+[.]dl[.]wsfiles[.]cz",
                 parsed.hostname or "",
             )
             or parsed.username
