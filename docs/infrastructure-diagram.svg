@@ -1,0 +1,400 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1840 1200" width="1840" height="1200" role="img" aria-label="Dinosaur NAS and PiHome Infrastructure Diagram">
+  <defs>
+    <radialGradient id="glow-lime" cx="50%" cy="0%" r="65%"><stop offset="0%" stop-color="#a3e635" stop-opacity="0.11"/><stop offset="100%" stop-color="#070c09" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#1c2b21"/></pattern>
+    <marker id="arr-lime" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#a3e635"/></marker>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#38bdf8"/></marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#f59e0b"/></marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#c084fc"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#34d399"/></marker>
+  </defs>
+  <rect width="1840" height="1200" fill="#070c09"/>
+  <rect width="1840" height="1200" fill="url(#grid)" opacity="0.65"/>
+  <rect width="1840" height="420" fill="url(#glow-lime)"/>
+  <rect x="36" y="18" width="1768" height="74" rx="12" fill="#0e1611" stroke="#24382b" stroke-width="1.4"/>
+  <g transform="translate(56, 31) scale(2.0)" shape-rendering="crispEdges">
+    <path fill="#a3e635" d="M13 1H22V2H23V8H17V10H21V11H16V13H19V16H17V15H16V18H14V21H16V23H12V19H10V20H9V23H5V21H7V17H5V16H3V14H1V8H2V11H4V13H6V12H8V11H10V9H12V2H13Z"/>
+    <path fill="#080a09" d="M15 3H17V5H15Z"/>
+  </g>
+  <text x="120" y="50" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="0.6">DINOSAUR NAS &amp; DINOLAB INFRASTRUCTURE</text>
+  <text x="120" y="72" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">TWO-NODE HOMELAB ARCHITECTURE · LAN 192.168.100.0/24 · PIHOME (.33) &lt;-&gt; DINOSAUR NAS (.50)</text>
+  <circle cx="1120" cy="55" r="5" fill="#38bdf8"/>
+  <text x="1131" y="59" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">DNS / HTTPS / Network</text>
+  <circle cx="1310" cy="55" r="5" fill="#a3e635"/>
+  <text x="1321" y="59" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">Media / Storage / GPU</text>
+  <circle cx="1495" cy="55" r="5" fill="#f59e0b"/>
+  <text x="1506" y="59" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">SSO / Power Guard</text>
+  <circle cx="1660" cy="55" r="5" fill="#c084fc"/>
+  <text x="1671" y="59" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">Control / Metrics</text>
+  <rect x="36" y="112" width="1768" height="96" rx="12" fill="#0e1611" fill-opacity="0.7" stroke="#24382b" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="54" y="131" fill="#6c7f73" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">HOME LAN · 192.168.100.0/24</text>
+<g class="node">
+  <rect x="56" y="140" width="520" height="56" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="56" y="148" width="4" height="40" rx="2" fill="#38bdf8"/>
+  <text x="72" y="165" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700">LAN Clients — Browsers &amp; Mobile PWA</text>
+  <rect x="518.0" y="150" width="48.0" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="542.0" y="163.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">USERS</text>
+  <text x="72" y="185" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">HTTPS :443 (*.dinolab.space) · DNS :53 → Pi-hole (.33)</text>
+</g>
+<g class="node">
+  <rect x="616" y="140" width="580" height="56" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="616" y="148" width="4" height="40" rx="2" fill="#a3e635"/>
+  <text x="632" y="165" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700">Smart TVs, Media Players &amp; Desktop SMB Clients</text>
+  <rect x="1138.0" y="150" width="48.0" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1162.0" y="163.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">MEDIA</text>
+  <text x="632" y="185" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Jellyfin :8096 / HTTPS · Samba SMB :445 (//192.168.100.50/media)</text>
+</g>
+<g class="node">
+  <rect x="1236" y="140" width="548" height="56" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="1236" y="148" width="4" height="40" rx="2" fill="#94a39b"/>
+  <text x="1252" y="165" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700">Home Router / LAN Gateway</text>
+  <rect x="1712.4" y="150" width="61.6" height="20" rx="5" fill="#94a39b" fill-opacity="0.14" stroke="#94a39b" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1743.2" y="163.5" text-anchor="middle" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">GATEWAY</text>
+  <text x="1252" y="185" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">192.168.100.1 · DHCP (DNS=.33) · Broadcast .255 (Wake-on-LAN)</text>
+</g>
+  <rect x="36" y="268" width="610" height="718" rx="14" fill="#0e1611" stroke="#0c4a6e" stroke-width="1.8"/>
+  <rect x="36" y="268" width="610" height="62" rx="14" fill="#0c1b26"/>
+  <rect x="36" y="314" width="610" height="16" fill="#0c1b26"/>
+  <line x1="36" y1="330" x2="646" y2="330" stroke="#0c4a6e" stroke-width="1.2"/>
+  <text x="56" y="296" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16" font-weight="800">PIHOME — RASPBERRY PI 4B</text>
+  <text x="56" y="317" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Debian 13 ARM64 · K3s v1.34.5 · 4 GB RAM · Always-On · pi-home/</text>
+<rect x="509.2" y="282.0" width="105.6" height="20" rx="10" fill="#0e1611" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="562.0" y="295.6" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">192.168.100.33</text>
+<g class="node">
+  <rect x="56" y="348" width="246" height="92" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="56" y="356" width="4" height="76" rx="2" fill="#f59e0b"/>
+  <text x="72" y="373" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">nftables Firewall</text>
+  <rect x="250.8" y="358" width="41.2" height="20" rx="5" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="271.4" y="371.5" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">HOST</text>
+  <text x="72" y="393" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">inet pihome_guard (eth0)</text>
+  <text x="72" y="410" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Allows LAN :22 :53 :80 :443</text>
+  <text x="72" y="427" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Drops :6443 :8081 :8472 :10250</text>
+</g>
+<g class="node">
+  <rect x="330" y="348" width="296" height="92" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="330" y="356" width="4" height="76" rx="2" fill="#38bdf8"/>
+  <text x="346" y="373" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Traefik v3 Ingress</text>
+  <rect x="554.4" y="358" width="61.6" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="585.2" y="371.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">v3.7.20</text>
+  <text x="346" y="393" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">hostNetwork · :80 -&gt; :443</text>
+  <text x="346" y="410" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">dinolab.space · auth · dns</text>
+  <text x="346" y="427" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Header &amp; encoded-char hardening</text>
+</g>
+<path d="M 302 394 L 326 394" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-amber)"/>
+<g class="node">
+  <rect x="56" y="466" width="286" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="56" y="474" width="4" height="86" rx="2" fill="#38bdf8"/>
+  <text x="72" y="491" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Pi-hole DNS</text>
+  <rect x="297.6" y="476" width="34.4" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="314.8" y="489.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS</text>
+  <text x="72" y="511" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">dns.dinolab.space · TCP/UDP :53</text>
+  <text x="72" y="528" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Ad/Tracker blocklists + DNSSEC</text>
+  <text x="72" y="545" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Git-managed local A-records (.33/.50)</text>
+  <text x="72" y="562" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Admin UI protected by Authelia</text>
+</g>
+<g class="node">
+  <rect x="378" y="466" width="248" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="378" y="474" width="4" height="86" rx="2" fill="#38bdf8"/>
+  <text x="394" y="491" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Stubby DoT Proxy</text>
+  <rect x="581.6" y="476" width="34.4" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="598.8" y="489.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DoT</text>
+  <text x="394" y="511" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">127.0.0.1:8053 (loopback)</text>
+  <text x="394" y="528" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Strict TLS authentication</text>
+  <text x="394" y="545" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">No plaintext fallback</text>
+  <text x="394" y="562" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Upstream -&gt; Quad9 :853</text>
+</g>
+<path d="M 342 517 L 374 517" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-cyan)"/>
+<g class="node">
+  <rect x="56" y="594" width="280" height="152" rx="10" fill="#21190c" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="56" y="602" width="4" height="136" rx="2" fill="#f59e0b"/>
+  <text x="72" y="619" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Authelia SSO</text>
+  <rect x="264.4" y="604" width="61.6" height="20" rx="5" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="295.2" y="617.5" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">OIDC+FA</text>
+  <text x="72" y="639" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">https://auth.dinolab.space</text>
+  <text x="72" y="656" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">DinoLab Identity (1FA · RS256)</text>
+  <text x="72" y="673" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">OIDC: Hub · Jellyfin · Downloader</text>
+  <text x="72" y="690" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">OIDC: Grafana · Argo CD</text>
+  <text x="72" y="707" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">ForwardAuth: Pi-hole · Prom · AM</text>
+  <text x="72" y="724" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Groups: admins · monitoring</text>
+</g>
+<g class="node">
+  <rect x="354" y="594" width="272" height="152" rx="10" fill="#1b1326" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="354" y="602" width="4" height="136" rx="2" fill="#c084fc"/>
+  <text x="370" y="619" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">DinoLab Hub</text>
+  <rect x="554.4" y="604" width="61.6" height="20" rx="5" fill="#c084fc" fill-opacity="0.14" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="585.2" y="617.5" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">v0.4.13</text>
+  <text x="370" y="639" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">https://dinolab.space (:8088)</text>
+  <text x="370" y="656" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">FastAPI + React PWA (hostNet)</text>
+  <text x="370" y="673" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Wake-on-LAN (UDP :9 broadcast)</text>
+  <text x="370" y="690" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Restricted SSH Power Control</text>
+  <text x="370" y="707" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">10s Prometheus NAS Telemetry</text>
+  <text x="370" y="724" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Direct HTTPS probes (8 services)</text>
+</g>
+<g class="node">
+  <rect x="56" y="774" width="280" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="56" y="782" width="4" height="86" rx="2" fill="#34d399"/>
+  <text x="72" y="799" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Certbot CronJob</text>
+  <rect x="284.8" y="784" width="41.2" height="20" rx="5" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="305.4" y="797.5" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">ACME</text>
+  <text x="72" y="819" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Schedule: every 6 hours</text>
+  <text x="72" y="836" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Let&#x27;s Encrypt wildcard *.dinolab.space</text>
+  <text x="72" y="853" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Cloudflare DNS-01 validation</text>
+  <text x="72" y="870" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Syncs TLS secret -&gt; dinolab-tls</text>
+</g>
+<g class="node">
+  <rect x="354" y="774" width="272" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="354" y="782" width="4" height="86" rx="2" fill="#94a39b"/>
+  <text x="370" y="799" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">K3s Platform &amp; Storage</text>
+  <rect x="581.6" y="784" width="34.4" height="20" rx="5" fill="#94a39b" fill-opacity="0.14" stroke="#94a39b" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="598.8" y="797.5" text-anchor="middle" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">K3S</text>
+  <text x="370" y="819" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">local-path PVs (Retain)</text>
+  <text x="370" y="836" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">pihole · authelia · certbot</text>
+  <text x="370" y="853" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">metrics-server (ARM64)</text>
+  <text x="370" y="870" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Zero external secret leaks in Git</text>
+</g>
+<path d="M 420 440 L 420 454 L 356 454 L 356 584 L 220 584 L 220 591" fill="none" stroke="#f59e0b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#arr-amber)"/>
+<path d="M 510 440 L 510 454 L 636 454 L 636 582 L 490 582 L 490 591" fill="none" stroke="#c084fc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#arr-violet)"/>
+  <rect x="56" y="900" width="570" height="64" rx="8" fill="#101914" stroke="#24382b" stroke-width="1"/>
+  <text x="72" y="924" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">EDGE ROLE:</text>
+  <text x="154" y="924" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Always-on control plane: DNS, SSO, monitoring, wake &amp; guarded shutdown.</text>
+  <text x="72" y="947" fill="#6c7f73" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8">Pod status: authelia · certbot · dinolab-hub · pihole · stubby · traefik (all 1/1)</text>
+  <rect x="804" y="268" width="1000" height="718" rx="14" fill="#0e1611" stroke="#365314" stroke-width="1.8"/>
+  <rect x="804" y="268" width="1000" height="62" rx="14" fill="#132010"/>
+  <rect x="804" y="314" width="1000" height="16" fill="#132010"/>
+  <line x1="804" y1="330" x2="1804" y2="330" stroke="#365314" stroke-width="1.2"/>
+  <text x="824" y="296" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16" font-weight="800">DINOSAUR NAS — XEON E5-2650 v4 · 32 GB ECC · GTX 1050 Ti</text>
+  <text x="824" y="317" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Debian 13 x86_64 · K3s v1.37.2 (vxlan, encrypted secrets) · 7.2 TiB mergerfs · dinosaur-nas</text>
+<rect x="1665.2" y="282.0" width="105.6" height="20" rx="10" fill="#0e1611" stroke="#a3e635" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="1718.0" y="295.6" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">192.168.100.50</text>
+<g class="node">
+  <rect x="824" y="348" width="380" height="92" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="824" y="356" width="4" height="76" rx="2" fill="#38bdf8"/>
+  <text x="840" y="373" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Traefik Ingress (:80 / :443)</text>
+  <rect x="1132.4" y="358" width="61.6" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1163.2" y="371.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">INGRESS</text>
+  <text x="840" y="393" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">*.dinolab.space &amp; legacy *.dinosaur.lan</text>
+  <text x="840" y="410" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">ForwardAuth -&gt; auth.dinolab.space</text>
+  <text x="840" y="427" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Telemetry route: /dinolab-api/query</text>
+</g>
+<g class="node">
+  <rect x="1222" y="348" width="276" height="92" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="1222" y="356" width="4" height="76" rx="2" fill="#38bdf8"/>
+  <text x="1238" y="373" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">CoreDNS Custom</text>
+  <rect x="1453.6" y="358" width="34.4" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1470.8" y="371.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS</text>
+  <text x="1238" y="393" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">kube-system/coredns-custom</text>
+  <text x="1238" y="410" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Forwards dinolab.space &amp; .lan</text>
+  <text x="1238" y="427" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">directly to Pi-hole (192.168.100.33)</text>
+</g>
+<g class="node">
+  <rect x="1516" y="348" width="268" height="92" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="1516" y="356" width="4" height="76" rx="2" fill="#34d399"/>
+  <text x="1532" y="373" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">cert-manager</text>
+  <rect x="1739.6" y="358" width="34.4" height="20" rx="5" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1756.8" y="371.5" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">TLS</text>
+  <text x="1532" y="393" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">letsencrypt-prod (DNS-01)</text>
+  <text x="1532" y="410" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Certs: media · monitoring · argocd</text>
+  <text x="1532" y="427" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">dinosaur-ca -&gt; *.dinosaur.lan</text>
+</g>
+  <rect x="824" y="462" width="502" height="304" rx="12" fill="#132010" fill-opacity="0.45" stroke="#365314" stroke-width="1.3"/>
+  <text x="840" y="483" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">NAMESPACE: media  ·  ARGO CD MANAGED</text>
+<g class="node">
+  <rect x="840" y="496" width="224" height="130" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="840" y="504" width="4" height="114" rx="2" fill="#a3e635"/>
+  <text x="856" y="521" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Jellyfin</text>
+  <rect x="978.8" y="506" width="75.2" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1016.4" y="519.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">NVENC GPU</text>
+  <text x="856" y="541" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">jellyfin.dinolab.space</text>
+  <text x="856" y="558" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">DINOCINEMA UI · LB :8096</text>
+  <text x="856" y="575" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">GTX 1050 Ti (NVENC GPU)</text>
+  <text x="856" y="592" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Authelia OIDC SSO Plugin</text>
+  <text x="856" y="609" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">20 Gi config PV</text>
+</g>
+<g class="node">
+  <rect x="1088" y="496" width="222" height="130" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="1088" y="504" width="4" height="114" rx="2" fill="#a3e635"/>
+  <text x="1104" y="521" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Downloader</text>
+  <rect x="1245.2" y="506" width="54.8" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1272.6" y="519.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">v0.8.5</text>
+  <text x="1104" y="541" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">download.dinolab.space</text>
+  <text x="1104" y="558" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">DinoCinema · 2 Workers</text>
+  <text x="1104" y="575" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">FastShare + Webshare VIP</text>
+  <text x="1104" y="592" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">TMDB + CSFD + Auto-Retry</text>
+  <text x="1104" y="609" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">SQLite WAL + OIDC</text>
+</g>
+<path d="M 1088 560 L 1068 560" fill="none" stroke="#a3e635" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-lime)"/>
+<g class="node">
+  <rect x="840" y="646" width="224" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="840" y="654" width="4" height="86" rx="2" fill="#a3e635"/>
+  <text x="856" y="671" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Samba SMB Server</text>
+  <rect x="1019.6" y="656" width="34.4" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1036.8" y="669.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">SMB</text>
+  <text x="856" y="691" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">LoadBalancer TCP :445</text>
+  <text x="856" y="708" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Share: //192.168.100.50/media</text>
+  <text x="856" y="725" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">dockurr/samba 4.23.10</text>
+  <text x="856" y="742" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Direct LAN file access</text>
+</g>
+<g class="node">
+  <rect x="1088" y="646" width="222" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="1088" y="654" width="4" height="86" rx="2" fill="#a3e635"/>
+  <text x="1104" y="671" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Media CronJobs</text>
+  <rect x="1258.8" y="656" width="41.2" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1279.4" y="669.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">CRON</text>
+  <text x="1104" y="691" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">availability-scanner 06:00</text>
+  <text x="1104" y="708" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">csfd-enrichment (suspended)</text>
+  <text x="1104" y="725" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">media-pod-cleanup (*/15m,</text>
+  <text x="1104" y="742" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">7d retention, auto-prunes)</text>
+</g>
+  <rect x="1344" y="462" width="440" height="304" rx="12" fill="#1b1326" fill-opacity="0.45" stroke="#581c87" stroke-width="1.3"/>
+  <text x="1360" y="483" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">GITOPS · POWER GUARD · OBSERVABILITY</text>
+<g class="node">
+  <rect x="1360" y="496" width="200" height="118" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="1360" y="504" width="4" height="102" rx="2" fill="#c084fc"/>
+  <text x="1376" y="521" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Argo CD GitOps</text>
+  <rect x="1495.2" y="506" width="54.8" height="20" rx="5" fill="#c084fc" fill-opacity="0.14" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1522.6" y="519.5" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">v3.6.3</text>
+  <text x="1376" y="541" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">argocd.dinolab.space</text>
+  <text x="1376" y="558" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">4 Media Apps (manual)</text>
+  <text x="1376" y="575" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Authelia OIDC + RBAC</text>
+  <text x="1376" y="592" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Submodules disabled</text>
+</g>
+<g class="node">
+  <rect x="1574" y="496" width="194" height="118" rx="10" fill="#21190c" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="1574" y="504" width="4" height="102" rx="2" fill="#f59e0b"/>
+  <text x="1590" y="521" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Power Guard</text>
+  <rect x="1723.6" y="506" width="34.4" height="20" rx="5" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1740.8" y="519.5" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">SSH</text>
+  <text x="1590" y="541" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">dinosaur-control :22</text>
+  <text x="1590" y="558" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Forced cmd whitelist</text>
+  <text x="1590" y="575" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Checks DL + Jellyfin</text>
+  <text x="1590" y="592" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Blocks busy shutdown</text>
+</g>
+<g class="node">
+  <rect x="1360" y="632" width="408" height="118" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="1360" y="640" width="4" height="102" rx="2" fill="#c084fc"/>
+  <text x="1376" y="657" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Observability Stack</text>
+  <rect x="1676.0" y="642" width="82.0" height="20" rx="5" fill="#c084fc" fill-opacity="0.14" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1717.0" y="655.5" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">monitoring</text>
+  <text x="1376" y="677" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">grafana · prometheus · alertmanager (.dinolab.space)</text>
+  <text x="1376" y="694" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Prometheus (15d / 15 GiB) · Alertmanager · Grafana (8 dashboards)</text>
+  <text x="1376" y="711" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Exporters: smartctl · blackbox · NVIDIA GPU · PKI timers · smartd</text>
+  <text x="1376" y="728" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Dedicated /dinolab-api/query endpoint (Basic Auth) -&gt; DinoLab Hub</text>
+</g>
+  <rect x="824" y="788" width="960" height="176" rx="12" fill="#101914" stroke="#365314" stroke-width="1.4"/>
+  <text x="842" y="810" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">STORAGE POOL &amp; PERSISTENT VOLUMES  ·  /mnt/storage (7.2 TiB · mergerfs epmfs)</text>
+<g class="node">
+  <rect x="842" y="822" width="188" height="126" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="842" y="830" width="4" height="110" rx="2" fill="#94a39b"/>
+  <text x="858" y="847" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">OS SSD</text>
+  <rect x="965.2" y="832" width="54.8" height="20" rx="5" fill="#94a39b" fill-opacity="0.14" stroke="#94a39b" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="992.6" y="845.5" text-anchor="middle" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">240 GB</text>
+  <text x="858" y="867" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">/ (Debian 13 + K3s)</text>
+  <text x="858" y="884" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">local-path storage:</text>
+  <text x="858" y="901" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Jellyfin config (20 Gi)</text>
+  <text x="858" y="918" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Downloader DB (1 Gi)</text>
+</g>
+  <rect x="1046" y="822" width="468" height="126" rx="10" fill="#132010" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1.2"/>
+  <text x="1062" y="843" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">mergerfs Pool (/mnt/storage) · category.create=epmfs · sysctl 256M</text>
+  <rect x="1062" y="856" width="136" height="78" rx="8" fill="#131e17" stroke="#33523d" stroke-width="1.2"/>
+  <text x="1072" y="877" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">/mnt/disk1</text>
+  <text x="1072" y="897" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">2 TB WD Red</text>
+  <text x="1072" y="917" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">ext4 · +Mon PVs</text>
+  <rect x="1214" y="856" width="136" height="78" rx="8" fill="#131e17" stroke="#33523d" stroke-width="1.2"/>
+  <text x="1224" y="877" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">/mnt/disk2</text>
+  <text x="1224" y="897" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">2 TB WD Red</text>
+  <text x="1224" y="917" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">ext4 · Media</text>
+  <rect x="1366" y="856" width="136" height="78" rx="8" fill="#131e17" stroke="#33523d" stroke-width="1.2"/>
+  <text x="1376" y="877" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">/mnt/disk3</text>
+  <text x="1376" y="897" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">4 TB Red CMR</text>
+  <text x="1376" y="917" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">ext4 · Media</text>
+<g class="node">
+  <rect x="1534" y="822" width="234" height="126" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="1534" y="830" width="4" height="110" rx="2" fill="#a3e635"/>
+  <text x="1550" y="847" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">K8s Media PVC</text>
+  <rect x="1703.2" y="832" width="54.8" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1730.6" y="845.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">Retain</text>
+  <text x="1550" y="867" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">dinosaur-media-pvc</text>
+  <text x="1550" y="884" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Path: /mnt/storage/media</text>
+  <text x="1550" y="901" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Reclaim: Retain · K3s dep</text>
+  <text x="1550" y="918" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Hot add/remove via make</text>
+</g>
+<path d="M 1514 885 L 1531 885" fill="none" stroke="#a3e635" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-lime)"/>
+<path d="M 1076 766 L 1076 784" fill="none" stroke="#a3e635" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-lime)"/>
+<path d="M 1640 750 L 1640 784" fill="none" stroke="#c084fc" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#arr-violet)"/>
+<path d="M 804 394 L 650 394" fill="none" stroke="#38bdf8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-cyan)"/>
+<rect x="669.0" y="366.0" width="112.0" height="20" rx="10" fill="#070c09" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="725.0" y="379.6" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS Forward :53</text>
+<path d="M 650 634 L 800 634" fill="none" stroke="#f59e0b" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-start="url(#arr-amber)" marker-end="url(#arr-amber)"/>
+<rect x="675.4" y="604.0" width="99.2" height="20" rx="10" fill="#070c09" stroke="#f59e0b" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="725.0" y="617.6" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">SSO OIDC + FA</text>
+<path d="M 650 698 L 800 698" fill="none" stroke="#f59e0b" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-amber)"/>
+<rect x="665.8" y="668.0" width="118.4" height="20" rx="10" fill="#070c09" stroke="#f59e0b" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="725.0" y="681.6" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">WoL :9 + SSH :22</text>
+<path d="M 650 760 L 800 760" fill="none" stroke="#c084fc" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-violet)"/>
+<rect x="659.4" y="730.0" width="131.2" height="20" rx="10" fill="#070c09" stroke="#c084fc" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="725.0" y="743.6" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">Telemetry + Probes</text>
+<path d="M 260 196 L 260 264" fill="none" stroke="#38bdf8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-cyan)"/>
+<rect x="188.0" y="223.0" width="144.0" height="20" rx="10" fill="#070c09" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="260.0" y="236.6" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS :53 + HTTPS :443</text>
+<path d="M 460 196 L 460 232 L 980 232 L 980 264" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-cyan)"/>
+<rect x="637.4" y="222.0" width="195.2" height="20" rx="10" fill="#070c09" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="735.0" y="235.6" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">HTTPS :443 (*.dinolab.space)</text>
+<path d="M 1148 196 L 1148 264" fill="none" stroke="#a3e635" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-lime)"/>
+<rect x="1060.0" y="222.0" width="176.0" height="20" rx="10" fill="#070c09" stroke="#a3e635" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="1148.0" y="235.6" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">Jellyfin :8096 · SMB :445</text>
+  <rect x="36" y="1046" width="1768" height="122" rx="12" fill="#0e1611" fill-opacity="0.7" stroke="#24382b" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="54" y="1065" fill="#6c7f73" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">EXTERNAL UPSTREAMS (OUTBOUND TLS / HTTPS)</text>
+<g class="node">
+  <rect x="56" y="1076" width="400" height="76" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="56" y="1084" width="4" height="60" rx="2" fill="#38bdf8"/>
+  <text x="72" y="1101" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Quad9 Encrypted DNS</text>
+  <rect x="411.6" y="1086" width="34.4" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="428.8" y="1099.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DoT</text>
+  <text x="72" y="1121" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">9.9.9.9 / 149.112.112.112 · DoT TCP :853</text>
+  <text x="72" y="1138" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Strict TLS hostname: dns.quad9.net</text>
+</g>
+<g class="node">
+  <rect x="486" y="1076" width="430" height="76" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="486" y="1084" width="4" height="60" rx="2" fill="#34d399"/>
+  <text x="502" y="1101" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Cloudflare DNS &amp; Let&#x27;s Encrypt ACME</text>
+  <rect x="864.8" y="1086" width="41.2" height="20" rx="5" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="885.4" y="1099.5" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">ACME</text>
+  <text x="502" y="1121" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">DNS-01 Challenge · *.dinolab.space</text>
+  <text x="502" y="1138" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Automated TLS renewal for both clusters</text>
+</g>
+<g class="node">
+  <rect x="946" y="1076" width="410" height="76" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="946" y="1084" width="4" height="60" rx="2" fill="#a3e635"/>
+  <text x="962" y="1101" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Media Providers &amp; Metadata APIs</text>
+  <rect x="1298.0" y="1086" width="48.0" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1322.0" y="1099.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">MEDIA</text>
+  <text x="962" y="1121" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Webshare · FastShare · TMDB · CSFD (CZDB)</text>
+  <text x="962" y="1138" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">HTTPS search, VIP transfers &amp; catalog enrichment</text>
+</g>
+<g class="node">
+  <rect x="1386" y="1076" width="398" height="76" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
+  <rect x="1386" y="1084" width="4" height="60" rx="2" fill="#c084fc"/>
+  <text x="1402" y="1101" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">GitHub Repositories &amp; CI</text>
+  <rect x="1719.2" y="1086" width="54.8" height="20" rx="5" fill="#c084fc" fill-opacity="0.14" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="1746.6" y="1099.5" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">GITOPS</text>
+  <text x="1402" y="1121" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">m4r3kmo/dinosaur-nas (public) · pi-home (private)</text>
+  <text x="1402" y="1138" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Argo CD GitOps sync + Actions CI (Helm / Gitleaks)</text>
+</g>
+<path d="M 378 986 L 378 1072" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-cyan)"/>
+<rect x="331.6" y="1008.0" width="92.8" height="20" rx="10" fill="#070c09" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="378.0" y="1021.6" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DoT TCP :853</text>
+<path d="M 540 986 L 540 1072" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-emerald)"/>
+<rect x="484.0" y="1008.0" width="112.0" height="20" rx="10" fill="#070c09" stroke="#34d399" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="540.0" y="1021.6" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS-01 (PiHome)</text>
+<path d="M 880 986 L 880 1018 L 760 1018 L 760 1072" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-emerald)"/>
+<rect x="768.6" y="1008.0" width="92.8" height="20" rx="10" fill="#070c09" stroke="#34d399" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="815.0" y="1021.6" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS-01 (NAS)</text>
+<path d="M 1150 986 L 1150 1072" fill="none" stroke="#a3e635" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-lime)"/>
+<rect x="1071.6" y="1008.0" width="156.8" height="20" rx="10" fill="#070c09" stroke="#a3e635" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="1150.0" y="1021.6" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">HTTPS Downloads &amp; APIs</text>
+<path d="M 1585 986 L 1585 1072" fill="none" stroke="#c084fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-violet)"/>
+<rect x="1532.2" y="1008.0" width="105.6" height="20" rx="10" fill="#070c09" stroke="#c084fc" stroke-opacity="0.7" stroke-width="1.1"/>
+<text x="1585.0" y="1021.6" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">Git HTTPS Sync</text>
+  <text x="40" y="1188" fill="#6c7f73" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Generated for m4r3kmo/dinosaur-nas · See docs/architecture.md for detailed tables, RBAC &amp; runbooks</text>
+  <text x="1800" y="1188" text-anchor="end" fill="#6c7f73" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">PiHome (.33) + Dinosaur NAS (.50) · 7.2 TiB mergerfs · Zero secrets in Git</text>
+</svg>

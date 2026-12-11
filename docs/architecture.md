@@ -2,6 +2,8 @@
 
 This document describes the complete two-node homelab architecture combining **Dinosaur NAS** (`dinosaur-nas`, `192.168.100.50`) and the **PiHome** control plane (`pi-home` submodule, `192.168.100.33`).
 
+![Dinosaur NAS & DinoLab Infrastructure Diagram](infrastructure-diagram.svg)
+
 ---
 
 ## 1. System Overview
