@@ -329,9 +329,13 @@ def process_import(database, download_dir):
                 "scan_pending",
             )
 
-            # Remove original download after publication.
+            # Remove original download and empty job folder after publication.
             try:
                 source.unlink()
+                try:
+                    source.parent.rmdir()
+                except OSError:
+                    pass
             except OSError:
                 print(
                     "Import cleanup required:",

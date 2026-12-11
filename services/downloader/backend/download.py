@@ -14,6 +14,10 @@ from fastshare import FastShareClient, NoRedirect
 
 DOWNLOAD_DIR = Path("/mnt/storage/media/downloads")
 CHUNK_SIZE = 1024 * 1024
+FASTSHARE_DOWNLOAD_HOST_RE = re.compile(
+    r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+fastshare\.cloud$",
+    flags=re.IGNORECASE,
+)
 
 
 class DownloadPaused(Exception):
@@ -54,18 +58,20 @@ def download_file(
         url = item["download_url"]
 
         parsed = urllib.parse.urlsplit(url)
+        hostname = parsed.hostname or ""
 
         if (
             parsed.scheme != "https"
-            or not re.fullmatch(
-                r"(?:data[0-9]*|s[0-9]+)\.fastshare\.cloud",
-                parsed.hostname or "",
-            )
+            or not FASTSHARE_DOWNLOAD_HOST_RE.fullmatch(hostname)
             or parsed.username
             or parsed.password
             or parsed.port not in (None, 443)
             or parsed.path != "/download.php"
         ):
+            print(
+                f"Rejected FastShare download host: {hostname}",
+                flush=True,
+            )
             raise RuntimeError("Unexpected download URL")
 
         if any(c in client.token for c in ';\r\n \t,"\\'):

@@ -1024,12 +1024,16 @@ function App() {
 
     const warning = job.import_status === "not_requested" &&
       job.status === "completed"
-      ? "\\nManual import from Downloader will no longer be available."
+      ? "\nManual import from Downloader will no longer be available."
       : "";
 
+    const note = ["failed", "interrupted"].includes(job.status)
+      ? "Incomplete .part file will be removed; imported media on NAS will not be deleted."
+      : "Files on NAS will not be deleted.";
+
     if (!window.confirm(
-      `Remove ${job.filename} from history?\\n` +
-      "Files on NAS will not be deleted." + warning
+      `Remove ${job.filename} from history?\n` +
+      note + warning
     )) return;
 
     setHistoryBusy(true);
@@ -1052,8 +1056,8 @@ function App() {
     if (historyBusy) return;
 
     if (!window.confirm(
-      "Clear imported and failed transfers from history?\\n" +
-      "Files on NAS will not be deleted."
+      "Clear imported and failed transfers from history?\n" +
+      "Incomplete .part files from failed transfers will be removed; imported media on NAS will not be deleted."
     )) return;
 
     setHistoryBusy(true);

@@ -12,7 +12,8 @@ DOWNLOADER_LOCAL_PORT ?= 18085
 .PHONY: help-downloader
 .PHONY: lint-downloader template-downloader
 .PHONY: build-downloader import-downloader
-.PHONY: deploy-downloader update-downloader
+.PHONY: deploy-downloader deploy-downloader-graceful update-downloader
+.PHONY: deploy-downloader-test deploy-downloader-test-graceful
 .PHONY: restart-downloader status-downloader
 .PHONY: logs-downloader port-forward-downloader
 .PHONY: check-downloader-idle check-downloader-image
@@ -30,6 +31,8 @@ help-downloader:
 	@echo "  make lint-downloader         - Validate Helm chart"
 	@echo "  make template-downloader     - Render Helm templates"
 	@echo "  make deploy-downloader       - Deploy Downloader"
+	@echo "  make deploy-downloader-graceful - Scale to 0 cleanly, deploy from main, resume"
+	@echo "  make deploy-downloader-test-graceful - Scale to 0 cleanly, deploy test branch, resume"
 	@echo "  make update-downloader       - Build, import and deploy"
 	@echo "  make restart-downloader      - Restart Downloader"
 	@echo "  make status-downloader       - Check deployment status"
@@ -107,7 +110,7 @@ check-downloader-idle:
 	if [ -z "$$replicas" ] || [ "$$replicas" = "0" ]; then \
 		echo "Downloader is not running"; \
 	else \
-		kubectl -n "$(DOWNLOADER_NAMESPACE)" exec deployment/"$(DOWNLOADER_RELEASE)" -- python -c 'import sqlite3,sys; db=sqlite3.connect("file:/state/downloads.db?mode=ro",uri=True); count=db.execute("SELECT COUNT(*) FROM downloads WHERE status IN (?,?) OR (status=? AND import_status IN (?,?))",("queued","running","completed","pending","scan_pending")).fetchone()[0]; sys.exit(f"Update blocked: {count} active or queued jobs") if count else print("Downloader is idle")'; \
+		kubectl -n "$(DOWNLOADER_NAMESPACE)" exec deployment/"$(DOWNLOADER_RELEASE)" -- python -c 'import sqlite3,sys; db=sqlite3.connect("file:/state/downloads.db?mode=ro",uri=True); paused=db.execute("SELECT value FROM queue_settings WHERE key=?",("queue_paused",)).fetchone() if db.execute("SELECT 1 FROM sqlite_master WHERE type=? AND name=?",("table","queue_settings")).fetchone() else None; is_paused=bool(paused and paused[0]=="1"); active=db.execute("SELECT COUNT(*) FROM downloads WHERE status IN (?,?) OR (status=? AND import_status IN (?,?))",("running","pausing","completed","pending","scan_pending")).fetchone()[0]; queued=db.execute("SELECT COUNT(*) FROM downloads WHERE status=?",("queued",)).fetchone()[0]; sys.exit(f"Update blocked: {active} active transfers or pending imports") if active else (print(f"Downloader queue is paused and idle ({queued} queued held)") if is_paused else (sys.exit(f"Update blocked: {queued} queued jobs") if queued else print("Downloader is idle")))'; \
 	fi
 
 check-downloader-new-version:
@@ -155,11 +158,19 @@ port-forward-downloader:
 		$(DOWNLOADER_LOCAL_PORT):8085 \
 		--address 127.0.0.1
 
+deploy-downloader-graceful:
+	kubectl -n "$(DOWNLOADER_NAMESPACE)" scale deployment/"$(DOWNLOADER_RELEASE)" --replicas=0
+	kubectl -n "$(DOWNLOADER_NAMESPACE)" rollout status deployment/"$(DOWNLOADER_RELEASE)" --timeout=60s
+	$(MAKE) deploy-downloader
+
+deploy-downloader-test-graceful:
+	kubectl -n "$(DOWNLOADER_NAMESPACE)" scale deployment/"$(DOWNLOADER_RELEASE)" --replicas=0
+	kubectl -n "$(DOWNLOADER_NAMESPACE)" rollout status deployment/"$(DOWNLOADER_RELEASE)" --timeout=60s
+	$(MAKE) deploy-downloader-test
+
 # ---------------------------------------------------------------------------
 # Feature branch test deployment
 # ---------------------------------------------------------------------------
-
-.PHONY: deploy-downloader-test
 
 deploy-downloader-test: storage-verify lint-downloader check-downloader-image check-downloader-idle
 	@set -eu; \

@@ -90,6 +90,38 @@ class WebshareDownloadTests(unittest.TestCase):
 
             request.assert_not_called()
 
+    def test_account_status_vip_and_expired(self):
+
+        active = ET.fromstring(
+            "<response><vip>1</vip><vip_days>18</vip_days>"
+            "<vip_until>2026-12-29 17:26:21</vip_until></response>"
+        )
+
+        with patch.object(self.client, "request", return_value=active):
+            self.assertEqual(
+                self.client.account_status(),
+                {
+                    "vip": True,
+                    "vip_days": 18,
+                    "vip_until": "2026-12-29 17:26:21",
+                },
+            )
+
+        expired = ET.fromstring(
+            "<response><vip>0</vip><vip_days>0</vip_days>"
+            "<vip_until></vip_until></response>"
+        )
+
+        with patch.object(self.client, "request", return_value=expired):
+            self.assertEqual(
+                self.client.account_status(),
+                {
+                    "vip": False,
+                    "vip_days": 0,
+                    "vip_until": None,
+                },
+            )
+
 
 class MultiProviderQueueTests(unittest.TestCase):
 

@@ -32,6 +32,7 @@ help:
 	@echo "  make storage-status     - Disk and filesystem overview"
 	@echo "  make storage-check-disk - Read-only SMART + speed check (DEV=/dev/disk/by-id/...)"
 	@echo "  make storage-add-disk   - Test, format, mount & hot-add new disk (DEV=/dev/disk/by-id/...)"
+	@echo "  make storage-remove-disk - Safely hot-remove & unmount pool disk (SLOT=3)"
 	@echo "  make storage-init       - Initialize disks (DESTRUCTIVE)"
 	@echo "  make storage-mount      - Mount / live-sync NAS storage pool"
 	@echo "  make storage-verify     - Verify NAS storage"
@@ -145,7 +146,7 @@ clean-gpu-test:
 # Storage infrastructure
 # ---------------------------------------------------------------------------
 
-.PHONY: storage-disks storage-status storage-check-disk storage-add-disk storage-init storage-tuning
+.PHONY: storage-disks storage-status storage-check-disk storage-add-disk storage-remove-disk storage-init storage-tuning
 
 storage-disks:
 	bash scripts/storage/list-disks.sh
@@ -171,6 +172,15 @@ storage-add-disk:
 		exit 1; \
 	fi
 	sudo bash scripts/storage/add-disk.sh "$(DEV)"
+
+storage-remove-disk:
+	@if [ -z "$(SLOT)" ]; then \
+		bash scripts/storage/list-disks.sh; \
+		echo ""; \
+		echo "Run: make storage-remove-disk SLOT=3"; \
+		exit 1; \
+	fi
+	sudo bash scripts/storage/remove-disk.sh "$(SLOT)"
 
 storage-init:
 	sudo bash scripts/storage/prepare-disks.sh "$(CONFIRM)"

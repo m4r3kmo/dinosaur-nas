@@ -389,6 +389,40 @@ def partial_file_size(job_id, filename):
         return 0
 
 
+def cleanup_download_dir(job_id, remove_partial=False):
+    if not isinstance(job_id, str) or not re.fullmatch(
+        r"[a-zA-Z0-9_-]{1,64}", job_id
+    ):
+        return
+
+    try:
+        root = DOWNLOAD_DIR.resolve()
+        folder = DOWNLOAD_DIR / job_id
+        if folder.is_symlink() or not folder.is_dir():
+            return
+        if not folder.resolve().is_relative_to(root):
+            return
+
+        if remove_partial:
+            for entry in folder.iterdir():
+                if (
+                    entry.name.endswith(".part")
+                    and not entry.is_symlink()
+                    and entry.is_file()
+                ):
+                    try:
+                        entry.unlink()
+                    except OSError:
+                        pass
+
+        try:
+            folder.rmdir()
+        except OSError:
+            pass
+    except OSError:
+        pass
+
+
 def classify_error_reason(error):
     if isinstance(error, urllib.error.HTTPError):
         return f"HTTP {error.code}"
