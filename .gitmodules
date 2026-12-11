@@ -1,0 +1,3 @@
+[submodule "pi-home"]
+	path = pi-home
+	url = git@github.com:m4r3kmo/pi-home.git
