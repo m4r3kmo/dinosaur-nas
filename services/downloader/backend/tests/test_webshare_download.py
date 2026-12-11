@@ -15,38 +15,47 @@ class WebshareDownloadTests(unittest.TestCase):
 
     def test_valid_download_link(self):
 
-        url = (
-            "https://vip.5.dl.wsfiles.cz/"
-            "test-file.mp4"
-        )
+        urls = [
+            "https://vip.5.dl.wsfiles.cz/test-file.mp4",
+            "https://12.dl.wsfiles.cz/test-file.mkv",
+            "https://free.7.dl.wsfiles.cz/test-file.mkv",
+            "https://cdn-01.wsfiles.cz/test-file.mkv",
+            "https://dl2.webshare.cz/test-file.mkv",
+        ]
 
-        response = ET.fromstring(
-            f"<response><link>{url}</link></response>"
-        )
+        for url in urls:
+            with self.subTest(url=url):
+                response = ET.fromstring(
+                    f"<response><link>{url}</link></response>"
+                )
 
-        with patch.object(
-            self.client,
-            "request",
-            return_value=response,
-        ) as request:
+                with patch.object(
+                    self.client,
+                    "request",
+                    return_value=response,
+                ) as request:
 
-            result = self.client.file_link("abc123")
+                    result = self.client.file_link("abc123")
 
-            self.assertEqual(result, url)
+                    self.assertEqual(result, url)
 
-            request.assert_called_once_with(
-                "file_link",
-                ident="abc123",
-                wst="test-token",
-                download_type="file_download",
-                force_https=1,
-            )
+                    request.assert_called_once_with(
+                        "file_link",
+                        ident="abc123",
+                        wst="test-token",
+                        download_type="file_download",
+                        force_https=1,
+                    )
 
     def test_reject_unsafe_download_links(self):
 
         urls = [
             "http://vip.5.dl.wsfiles.cz/file",
             "https://example.com/file",
+            "https://evilwsfiles.cz/file",
+            "https://wsfiles.cz/file",
+            "https://webshare.cz/file",
+            "https://-bad.wsfiles.cz/file",
             "https://vip.5.dl.wsfiles.cz.example.com/file",
             "https://user@vip.5.dl.wsfiles.cz/file",
             "https://vip.5.dl.wsfiles.cz:8080/file",
