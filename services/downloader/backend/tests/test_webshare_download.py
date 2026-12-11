@@ -18,6 +18,9 @@ class WebshareDownloadTests(unittest.TestCase):
         urls = [
             "https://vip.5.dl.wsfiles.cz/test-file.mp4",
             "https://12.dl.wsfiles.cz/test-file.mkv",
+            "https://free.7.dl.wsfiles.cz/test-file.mkv",
+            "https://cdn-01.wsfiles.cz/test-file.mkv",
+            "https://dl2.webshare.cz/test-file.mkv",
         ]
 
         for url in urls:
@@ -49,6 +52,10 @@ class WebshareDownloadTests(unittest.TestCase):
         urls = [
             "http://vip.5.dl.wsfiles.cz/file",
             "https://example.com/file",
+            "https://evilwsfiles.cz/file",
+            "https://wsfiles.cz/file",
+            "https://webshare.cz/file",
+            "https://-bad.wsfiles.cz/file",
             "https://vip.5.dl.wsfiles.cz.example.com/file",
             "https://user@vip.5.dl.wsfiles.cz/file",
             "https://vip.5.dl.wsfiles.cz:8080/file",

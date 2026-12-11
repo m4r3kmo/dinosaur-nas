@@ -10,6 +10,11 @@ from .base import SearchResult
 
 API_URL = "https://webshare.cz/api/"
 TIMEOUT = 15
+DOWNLOAD_HOST_RE = re.compile(
+    r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
+    r"(?:wsfiles|webshare)\.cz$",
+    flags=re.IGNORECASE,
+)
 
 
 def password_digest(password, salt):
@@ -150,17 +155,20 @@ class WebShareProvider:
         link = response.findtext("link") or ""
         parsed = urllib.parse.urlsplit(link)
 
+        hostname = parsed.hostname or ""
+
         if (
             parsed.scheme != "https"
-            or not re.fullmatch(
-                r"(?:vip[.])?[0-9]+[.]dl[.]wsfiles[.]cz",
-                parsed.hostname or "",
-            )
+            or not DOWNLOAD_HOST_RE.fullmatch(hostname)
             or parsed.username
             or parsed.password
             or parsed.port not in (None, 443)
             or parsed.fragment
         ):
+            print(
+                f"Rejected Webshare download host: {hostname}",
+                flush=True,
+            )
             raise RuntimeError("Unexpected Webshare download URL")
 
         return link
