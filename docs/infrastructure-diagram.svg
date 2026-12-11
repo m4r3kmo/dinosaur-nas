@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1840 1200" width="1840" height="1200" role="img" aria-label="Dinosaur NAS and PiHome Infrastructure Diagram">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1840 1186" width="1840" height="1186" role="img" aria-label="Dinosaur NAS and PiHome Infrastructure Diagram">
   <defs>
     <radialGradient id="glow-lime" cx="50%" cy="0%" r="65%"><stop offset="0%" stop-color="#a3e635" stop-opacity="0.11"/><stop offset="100%" stop-color="#070c09" stop-opacity="0"/></radialGradient>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#1c2b21"/></pattern>
@@ -8,8 +8,8 @@
     <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#c084fc"/></marker>
     <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#34d399"/></marker>
   </defs>
-  <rect width="1840" height="1200" fill="#070c09"/>
-  <rect width="1840" height="1200" fill="url(#grid)" opacity="0.65"/>
+  <rect width="1840" height="1186" fill="#070c09"/>
+  <rect width="1840" height="1186" fill="url(#grid)" opacity="0.65"/>
   <rect width="1840" height="420" fill="url(#glow-lime)"/>
   <rect x="36" y="18" width="1768" height="74" rx="12" fill="#0e1611" stroke="#24382b" stroke-width="1.4"/>
   <g transform="translate(56, 31) scale(2.0)" shape-rendering="crispEdges">
@@ -395,6 +395,4 @@
 <path d="M 1585 986 L 1585 1072" fill="none" stroke="#c084fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-violet)"/>
 <rect x="1532.2" y="1008.0" width="105.6" height="20" rx="10" fill="#070c09" stroke="#c084fc" stroke-opacity="0.7" stroke-width="1.1"/>
 <text x="1585.0" y="1021.6" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">Git HTTPS Sync</text>
-  <text x="40" y="1188" fill="#6c7f73" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Generated for m4r3kmo/dinosaur-nas · See docs/architecture.md for detailed tables, RBAC &amp; runbooks</text>
-  <text x="1800" y="1188" text-anchor="end" fill="#6c7f73" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">PiHome (.33) + Dinosaur NAS (.50) · 7.2 TiB mergerfs · Zero secrets in Git</text>
 </svg>
