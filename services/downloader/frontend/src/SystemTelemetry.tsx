@@ -2,16 +2,24 @@ import { authFetch } from "./authFetch";
 import { useEffect, useState } from "react";
 import "@fontsource/share-tech-mono";
 
+type WebshareVip = {
+  vip: boolean;
+  vip_days: number | null;
+  vip_until: string | null;
+};
+
 type SystemMetrics = {
   cpu_temp: number | null;
   gpu_temp: number | null;
   ram_usage: number | null;
+  webshare_vip?: WebshareVip | null;
 };
 
 const emptyMetrics: SystemMetrics = {
   cpu_temp: null,
   gpu_temp: null,
   ram_usage: null,
+  webshare_vip: null,
 };
 
 const timeFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -65,6 +73,41 @@ function Metric({
       <span className="hardware-label">{label}</span>
       <span className={`hardware-value ${state}`}>
         {value == null ? "—" : `${Math.round(value)}${unit}`}
+      </span>
+    </div>
+  );
+}
+
+function WebshareVipMetric({
+  status,
+}: {
+  status: WebshareVip;
+}) {
+  const days = status.vip_days;
+  const expired = !status.vip || (days != null && days <= 0);
+  const state = expired
+    ? "critical"
+    : days != null && days <= 5
+      ? "warning"
+      : "normal";
+
+  const label = expired
+    ? "EXP"
+    : days != null
+      ? `${days}d`
+      : "ON";
+
+  const title = expired
+    ? "Webshare VIP expired"
+    : status.vip_until
+      ? `Webshare VIP until ${status.vip_until}`
+      : "Webshare VIP active";
+
+  return (
+    <div className="hardware-metric" title={title}>
+      <span className="hardware-label">WS VIP</span>
+      <span className={`hardware-value ${state}`}>
+        {label}
       </span>
     </div>
   );
@@ -186,7 +229,11 @@ export default function SystemTelemetry({
         </div>
       </div>
 
-      <div className="hardware-telemetry">
+      <div
+        className={`hardware-telemetry${
+          metrics.webshare_vip ? " with-vip" : ""
+        }`}
+      >
         <Metric
           label="CPU TEMP"
           value={metrics.cpu_temp}
@@ -210,6 +257,10 @@ export default function SystemTelemetry({
           warning={80}
           critical={95}
         />
+
+        {metrics.webshare_vip && (
+          <WebshareVipMetric status={metrics.webshare_vip} />
+        )}
       </div>
     </div>
   );

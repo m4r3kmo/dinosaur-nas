@@ -4,7 +4,7 @@ downloadWorkers: 2
 
 image:
   repository: localhost/dinosaur-downloader
-  tag: "0.8.5-test.4"
+  tag: "0.8.5-test.5"
   pullPolicy: Never
 
 credentials:
@@ -71,7 +71,8 @@ availabilityScanner:
 
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 3
-  backoffLimit: 0
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 604800
 
   credentials:
     existingSecret: dinosaur-discover-credentials

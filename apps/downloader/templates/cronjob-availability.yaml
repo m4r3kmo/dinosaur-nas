@@ -24,6 +24,9 @@ spec:
     spec:
       backoffLimit: {{ .Values.availabilityScanner.backoffLimit }}
       activeDeadlineSeconds: {{ .Values.availabilityScanner.activeDeadlineSeconds }}
+      {{- if .Values.availabilityScanner.ttlSecondsAfterFinished }}
+      ttlSecondsAfterFinished: {{ .Values.availabilityScanner.ttlSecondsAfterFinished }}
+      {{- end }}
 
       template:
         metadata:

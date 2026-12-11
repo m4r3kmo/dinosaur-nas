@@ -25,9 +25,6 @@ RUN npm run build
 FROM docker.io/library/python:3.13-slim-bookworm
 
 LABEL org.opencontainers.image.title="Dinosaur Downloader"
-ARG DOWNLOADER_VERSION
-LABEL org.opencontainers.image.version="${DOWNLOADER_VERSION}"
-ENV DOWNLOADER_VERSION="${DOWNLOADER_VERSION}"
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -72,6 +69,10 @@ COPY --from=frontend /build/dist /app/frontend
 
 RUN mkdir -p /state /mnt/storage/media \
     && chown -R 1000:1000 /app /state
+
+ARG DOWNLOADER_VERSION
+LABEL org.opencontainers.image.version="${DOWNLOADER_VERSION}"
+ENV DOWNLOADER_VERSION="${DOWNLOADER_VERSION}"
 
 USER 1000:1000
 

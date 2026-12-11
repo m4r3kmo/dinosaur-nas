@@ -31,6 +31,7 @@ from download_queue import (
     enqueue,
     list_downloads,
     control_transfer,
+    cleanup_download_dir,
     get_queue_state,
     set_queue_paused,
     worker,
@@ -550,6 +551,16 @@ def clear_download_history():
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
 
+        rows = db.execute("""
+            SELECT id, status
+            FROM downloads
+            WHERE status IN ('failed', 'interrupted')
+               OR (
+                   status = 'completed'
+                   AND import_status = 'imported'
+               )
+        """).fetchall()
+
         result = db.execute("""
             DELETE FROM downloads
             WHERE status IN ('failed', 'interrupted')
@@ -560,6 +571,12 @@ def clear_download_history():
         """)
 
         deleted = result.rowcount
+
+    for row in rows:
+        cleanup_download_dir(
+            row["id"],
+            remove_partial=row["status"] in ("failed", "interrupted"),
+        )
 
     return {"deleted": deleted}
 
@@ -602,6 +619,11 @@ def delete_download_history(job_id: str):
             DELETE FROM downloads
             WHERE id = ?
         """, (job_id,))
+
+    cleanup_download_dir(
+        job_id,
+        remove_partial=job["status"] in ("failed", "interrupted"),
+    )
 
     return {"deleted": 1, "id": job_id}
 

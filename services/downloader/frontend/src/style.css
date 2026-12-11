@@ -1652,6 +1652,10 @@ header.dinosaur-header {
   border-radius: 3px;
 }
 
+.hardware-telemetry.with-vip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .hardware-metric {
   display: flex;
   flex-direction: column;

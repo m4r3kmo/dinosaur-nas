@@ -704,6 +704,58 @@ class DownloadRetryTests(unittest.TestCase):
         self.assertEqual(row["total_retries"], 0)
         self.assertIsNone(row["next_retry_at"])
 
+    def test_cleanup_download_dir_removes_partial_and_empty_dirs(self):
+        job_dir = queue.DOWNLOAD_DIR / "abc123"
+        job_dir.mkdir(parents=True)
+        part_file = job_dir / "movie.mkv.part"
+        part_file.write_bytes(b"partial")
+
+        queue.cleanup_download_dir("abc123", remove_partial=True)
+        self.assertFalse(part_file.exists())
+        self.assertFalse(job_dir.exists())
+
+        # Completed file is preserved when remove_partial=False.
+        keep_dir = queue.DOWNLOAD_DIR / "keep456"
+        keep_dir.mkdir(parents=True)
+        final_file = keep_dir / "movie.mkv"
+        final_file.write_bytes(b"complete")
+
+        queue.cleanup_download_dir("keep456", remove_partial=False)
+        self.assertTrue(final_file.exists())
+        self.assertTrue(keep_dir.exists())
+
+        # Empty completed job directory is removed cleanly.
+        final_file.unlink()
+        queue.cleanup_download_dir("keep456", remove_partial=False)
+        self.assertFalse(keep_dir.exists())
+
+    def test_fastshare_host_allowlist_and_rejection(self):
+        from download import FASTSHARE_DOWNLOAD_HOST_RE
+
+        for host in (
+            "data.fastshare.cloud",
+            "data14.fastshare.cloud",
+            "s9.fastshare.cloud",
+            "cdn-01.fastshare.cloud",
+            "dl.eu1.fastshare.cloud",
+        ):
+            with self.subTest(valid=host):
+                self.assertIsNotNone(
+                    FASTSHARE_DOWNLOAD_HOST_RE.fullmatch(host)
+                )
+
+        for host in (
+            "fastshare.cloud",
+            "evilfastshare.cloud",
+            "data.fastshare.cloud.example.com",
+            "-bad.fastshare.cloud",
+            "127.0.0.1",
+        ):
+            with self.subTest(invalid=host):
+                self.assertIsNone(
+                    FASTSHARE_DOWNLOAD_HOST_RE.fullmatch(host)
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -108,6 +108,31 @@ class WebShareProvider:
 
         return {"authenticated": True}
 
+    def account_status(self):
+
+        if not self.token:
+            raise RuntimeError("Authentication required")
+
+        root = self.request("user_data", wst=self.token)
+        vip = root.findtext("vip") == "1"
+        raw_days = (root.findtext("vip_days") or "").strip()
+        vip_until = (root.findtext("vip_until") or "").strip() or None
+
+        try:
+            vip_days = (
+                int(raw_days)
+                if raw_days != ""
+                else (0 if not vip else None)
+            )
+        except ValueError:
+            vip_days = None
+
+        return {
+            "vip": vip,
+            "vip_days": vip_days,
+            "vip_until": vip_until,
+        }
+
     def request(self, endpoint, **params):
 
         request = urllib.request.Request(
