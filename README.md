@@ -2,7 +2,9 @@
 
 Self-hosted Kubernetes-based homelab media NAS (`192.168.100.50`) integrated with **PiHome / DinoLab** (`192.168.100.33`, linked as the `pi-home/` submodule) for always-on DNS, Single Sign-On, and guarded power management.
 
-For full architecture diagrams (network topology, DNS/TLS, Authelia SSO, storage pool, Power Guard, observability, and GitOps), see **[docs/architecture.md](docs/architecture.md)**.
+![Dinosaur NAS & DinoLab Infrastructure Diagram](docs/infrastructure-diagram.svg)
+
+For full architecture tables, sequence diagrams (DNS/TLS, Authelia SSO, storage pool, Power Guard, observability, and GitOps), see **[docs/architecture.md](docs/architecture.md)**.
 
 ---
 
