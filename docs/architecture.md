@@ -38,7 +38,7 @@ flowchart TB
         mon["Monitoring Stack (Prometheus / Grafana / Alertmanager)"]
         certmgr["cert-manager (Let's Encrypt + dinosaur-ca)"]
         sshguard["Restricted SSH (dinosaur-control + Power Guard)"]
-        storage["mergerfs Pool (/mnt/storage -> disk1 + disk2)"]
+        storage["mergerfs Pool (/mnt/storage -> disk1 + disk2 + disk3)"]
     end
 
     subgraph ext["External Services"]
@@ -93,7 +93,7 @@ flowchart TB
 | **Hardware** | ASUS X99-E WS/USB 3.1, Xeon E5-2650 v4, 32 GB DDR4 ECC, NVIDIA GTX 1050 Ti, TP-Link Archer TX55E | Raspberry Pi 4B, 4 GB RAM |
 | **OS & Arch** | Debian 13 (trixie), `x86_64` | Debian 13 (trixie), `arm64` |
 | **Kubernetes** | K3s `v1.37.2+k3s1` (`flannel-backend: vxlan`, `secrets-encryption: true`) | K3s `v1.34.5+k3s1` (`coredns`, bundled `traefik`, `servicelb` disabled; custom Traefik `v3.7.20`) |
-| **Storage** | 240 GB OS SSD + 2x 2 TB WD Red (`ext4`) pooled via `mergerfs` (`epmfs`) at `/mnt/storage` (expandable Icy Dock bays) | SD card with K3s `local-path` PVs (`Retain` policy) |
+| **Storage** | 240 GB OS SSD + 2x 2 TB WD Red + 1x 4 TB WD Red Plus CMR (`ext4`) pooled via `mergerfs` (`epmfs`, ~7.2 TiB) at `/mnt/storage` (expandable Icy Dock bays) | SD card with K3s `local-path` PVs (`Retain` policy) |
 | **Host Hardening** | Restricted SSH (`dinosaur-control`), `sudoers` whitelist, `sysctl` writeback tuning, `smartd` | `nftables` (`inet pihome_guard` on `eth0` allowing LAN `:22/:53/:80/:443`, blocking `:6443/:8081/:8472/:10250`) |
 | **Repository** | `m4r3kmo/dinosaur-nas` (public) | `m4r3kmo/pi-home` (private, linked as `pi-home/` submodule) |
 
@@ -191,9 +191,11 @@ flowchart TB
         ssd["OS SSD (240 GB) - Debian / K3s / local-path"]
         d1["/mnt/disk1 (2 TB WD Red ext4)"]
         d2["/mnt/disk2 (2 TB WD Red ext4)"]
-        mfs["mergerfs Pool (/mnt/storage, policy: epmfs)"]
+        d3["/mnt/disk3 (4 TB WD Red Plus CMR ext4)"]
+        mfs["mergerfs Pool (/mnt/storage, policy: epmfs, 7.2 TiB)"]
         d1 --> mfs
         d2 --> mfs
+        d3 --> mfs
         d1_mon["/mnt/disk1/monitoring/* (Local PVs: Retain)"]
         d1 --> d1_mon
     end

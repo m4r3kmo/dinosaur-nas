@@ -171,7 +171,7 @@ storage-add-disk:
 		echo "Run: make storage-add-disk DEV=/dev/disk/by-id/..."; \
 		exit 1; \
 	fi
-	sudo bash scripts/storage/add-disk.sh "$(DEV)"
+	sudo bash scripts/storage/add-disk.sh "$(DEV)" $(if $(filter 1 true yes,$(SKIP_CHECK)),--skip-check,)
 
 storage-remove-disk:
 	@if [ -z "$(SLOT)" ]; then \

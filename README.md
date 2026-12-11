@@ -13,7 +13,7 @@ For full architecture diagrams (network topology, DNS/TLS, Authelia SSO, storage
 | **Motherboard / CPU** | ASUS X99-E WS/USB 3.1 · Intel Xeon E5-2650 v4 |
 | **Memory** | 32 GB DDR4 ECC |
 | **GPU** | NVIDIA GTX 1050 Ti (NVENC hardware transcoding via NVIDIA Container Toolkit) |
-| **Storage Pool** | 240 GB OS SSD + 2x 2 TB WD Red (`ext4`) pooled via `mergerfs` (`epmfs`) at `/mnt/storage` (expandable Icy Dock bays) |
+| **Storage Pool** | 240 GB OS SSD + 2x 2 TB WD Red + 1x 4 TB WD Red Plus CMR (`ext4`) pooled via `mergerfs` (`epmfs`, ~7.2 TiB) at `/mnt/storage` (expandable Icy Dock bays) |
 | **Network** | Wired Ethernet (`enp15s0`, `192.168.100.50`) · TP-Link Archer TX55E |
 | **OS & Cluster** | Debian 13 (trixie) · K3s · Helm · Argo CD |
 | **Companion Control Plane** | Raspberry Pi 4B (`192.168.100.33`, `pi-home/` submodule) running Pi-hole, Stubby DoT, Authelia SSO, Certbot, and DinoLab Hub |
