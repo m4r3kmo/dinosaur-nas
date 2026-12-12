@@ -756,6 +756,176 @@ class DownloadRetryTests(unittest.TestCase):
                     FASTSHARE_DOWNLOAD_HOST_RE.fullmatch(host)
                 )
 
+    def test_cancel_paused_and_running_transfers_cleans_partial_files(self):
+        # Paused transfer cancels immediately and deletes .part file.
+        job_id = self.enqueue_fastshare(ident="999111", size=4096)
+        queue.control_transfer(job_id, "pause")
+        job_dir = queue.DOWNLOAD_DIR / job_id
+        job_dir.mkdir(parents=True)
+        part_file = job_dir / "movie.mkv.part"
+        part_file.write_bytes(b"x" * 1024)
+
+        result = queue.control_transfer(job_id, "cancel")
+        self.assertEqual(result, "cancelled")
+        self.assertIsNone(self.job_row(job_id))
+        self.assertFalse(part_file.exists())
+        self.assertFalse(job_dir.exists())
+
+        # Running transfer transitions to cancelling and deletes on worker exit.
+        running_id = self.enqueue_fastshare(ident="999888", size=4096)
+        queue.set_status(running_id, "running")
+        run_dir = queue.DOWNLOAD_DIR / running_id
+        run_dir.mkdir(parents=True)
+        run_part = run_dir / "movie.mkv.part"
+        run_part.write_bytes(b"y" * 512)
+
+        self.assertEqual(queue.control_transfer(running_id, "cancel"), "cancelling")
+        self.assertTrue(queue.should_pause_transfer(running_id))
+        queue.finish_transfer(running_id, "paused")
+        self.assertIsNone(self.job_row(running_id))
+        self.assertFalse(run_dir.exists())
+
+        # Completed transfer cannot be cancelled.
+        done_id = self.enqueue_fastshare(ident="999777", size=4096)
+        queue.set_status(done_id, "completed")
+        with self.assertRaises(ValueError):
+            queue.control_transfer(done_id, "cancel")
+
+        # Startup recovers leftover cancelling rows and deletes their files.
+        stale_id = self.enqueue_fastshare(ident="999666", size=4096)
+        queue.set_status(stale_id, "cancelling")
+        stale_dir = queue.DOWNLOAD_DIR / stale_id
+        stale_dir.mkdir(parents=True)
+        (stale_dir / "movie.mkv.part").write_bytes(b"z" * 128)
+        queue.initialize()
+        self.assertIsNone(self.job_row(stale_id))
+        self.assertFalse(stale_dir.exists())
+
+    def test_crash_zero_tail_recovers_and_completes_download(self):
+        # Simulate a file whose last 128 KiB were zero-filled during a crash.
+        total_size = 512 * 1024
+        full_data = bytes((i * 31 + 7) % 251 + 1 for i in range(total_size))
+        good_prefix_len = 256 * 1024
+        zero_tail_len = 128 * 1024
+
+        dest = queue.DOWNLOAD_DIR / "recover-job"
+        dest.mkdir(parents=True)
+        part = dest / "movie.mkv.part"
+        part.write_bytes(full_data[:good_prefix_len] + (b"\x00" * zero_tail_len))
+
+        class RangeResponse:
+            def __init__(self, start):
+                self.status = 206
+                self.headers = {
+                    "Content-Range": f"bytes {start}-{total_size - 1}/{total_size}",
+                    "Content-Length": str(total_size - start),
+                    "Content-Type": "application/octet-stream",
+                }
+                self._buf = io.BytesIO(full_data[start:])
+
+            def read(self, n=-1):
+                return self._buf.read(n)
+
+            def close(self):
+                self._buf.close()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        seen_ranges = []
+
+        class FakeOpener:
+            def open(self, req, timeout=60):
+                rng = req.get_header("Range")
+                seen_ranges.append(rng)
+                start = int(rng.removeprefix("bytes=").rstrip("-"))
+                return RangeResponse(start)
+
+        client = SimpleNamespace(token="tok123", opener=FakeOpener())
+        item = {
+            "provider": "fastshare",
+            "id": "123",
+            "filename": "movie.mkv",
+            "download_url": "https://data.fastshare.cloud/download.php",
+            "data": {"value": total_size},
+        }
+
+        target = download_file(client, item, dest, allow_resume=True)
+        self.assertEqual(target.read_bytes(), full_data)
+        self.assertEqual(len(seen_ranges), 2)
+        self.assertEqual(seen_ranges[1], f"bytes={good_prefix_len - 65536}-")
+
+    def test_fastshare_subscription_expiry_parser_and_account_status(self):
+        from datetime import date
+        from fastshare import FastShareClient, parse_subscription_expiry
+
+        html_renew = (
+            "<h1>Tvoje předplatné je aktivní</h1>"
+            "<p>Další platba: 9. 1. 2027.</p>"
+        )
+        until, days, renew = parse_subscription_expiry(
+            html_renew, today=date(2026, 12, 12)
+        )
+        self.assertEqual(until, "2027-01-09")
+        self.assertEqual(days, 28)
+        self.assertTrue(renew)
+
+        html_until = "<p>Platné do: 20.12.2026</p>"
+        until2, days2, renew2 = parse_subscription_expiry(
+            html_until, today=date(2026, 12, 12)
+        )
+        self.assertEqual(until2, "2026-12-20")
+        self.assertEqual(days2, 8)
+        self.assertFalse(renew2)
+
+        client = FastShareClient()
+        with patch.object(
+            client,
+            "request",
+            return_value={"user": {"hash": "fs-tok", "unlimited": True, "data": {"value": "0"}}},
+        ):
+            client.login("u", "p")
+
+        fake_resp = Mock()
+        fake_resp.read.return_value = html_renew.encode("utf-8")
+        fake_resp.__enter__ = Mock(return_value=fake_resp)
+        fake_resp.__exit__ = Mock(return_value=False)
+
+        with patch.object(client.opener, "open", return_value=fake_resp):
+            status = client.account_status()
+
+        self.assertTrue(status["vip"])
+        self.assertEqual(status["vip_until"], "2027-01-09")
+        self.assertTrue(status["auto_renew"])
+        self.assertEqual(status["credit_mb"], 0)
+
+    def test_library_index_disables_boxset_collapse(self):
+        from discover import library as discover_library
+
+        captured = {}
+
+        def fake_get(path, **params):
+            captured["path"] = path
+            captured["params"] = params
+            return {
+                "TotalRecordCount": 2,
+                "Items": [
+                    {"Type": "Movie", "ProviderIds": {"Tmdb": "772"}},
+                    {"Type": "Series", "ProviderIds": {"Tmdb": "84773"}},
+                ],
+            }
+
+        with patch.object(discover_library, "jellyfin_get", side_effect=fake_get):
+            idx = discover_library.get_library_index()
+
+        self.assertEqual(captured["params"].get("CollapseBoxSetItems"), "false")
+        self.assertEqual(idx["keys"], ["movie:772", "tv:84773"])
+        self.assertEqual(idx["movies"], 1)
+        self.assertEqual(idx["series"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

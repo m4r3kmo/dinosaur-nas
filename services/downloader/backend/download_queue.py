@@ -230,6 +230,25 @@ def initialize():
             WHERE status = 'pausing'
         """)
 
+        cancelling_rows = db.execute("""
+            SELECT id
+            FROM downloads
+            WHERE status = 'cancelling'
+        """).fetchall()
+
+        if cancelling_rows:
+            db.execute("""
+                DELETE FROM downloads
+                WHERE status = 'cancelling'
+            """)
+
+    for row in cancelling_rows:
+        cleanup_download_dir(
+            row["id"],
+            remove_partial=True,
+            remove_target=True,
+        )
+
 
 def enqueue(item, destination=None):
     provider = item.get("provider", "fastshare")
@@ -310,6 +329,8 @@ def set_status(job_id, status, error=None):
 
 def control_transfer(job_id, action):
 
+    removed = False
+
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
 
@@ -358,10 +379,45 @@ def control_transfer(job_id, action):
                 WHERE id = ?
             """, (new_status, job_id))
 
+        elif action == "cancel":
+            if status in ("running", "pausing"):
+                new_status = "cancelling"
+
+                db.execute("""
+                    UPDATE downloads
+                    SET status = ?,
+                        error = NULL,
+                        next_retry_at = NULL
+                    WHERE id = ?
+                """, (new_status, job_id))
+
+                return new_status
+
+            if status == "cancelling":
+                return status
+
+            if status in ("queued", "paused", "failed", "interrupted"):
+                db.execute("""
+                    DELETE FROM downloads
+                    WHERE id = ?
+                """, (job_id,))
+
+                removed = True
+                new_status = "cancelled"
+            else:
+                raise ValueError("Completed transfer cannot be cancelled")
+
         else:
             raise ValueError("Unknown transfer action")
 
-        return new_status
+    if removed:
+        cleanup_download_dir(
+            job_id,
+            remove_partial=True,
+            remove_target=True,
+        )
+
+    return new_status
 
 
 def should_pause_transfer(job_id):
@@ -389,7 +445,7 @@ def partial_file_size(job_id, filename):
         return 0
 
 
-def cleanup_download_dir(job_id, remove_partial=False):
+def cleanup_download_dir(job_id, remove_partial=False, remove_target=False):
     if not isinstance(job_id, str) or not re.fullmatch(
         r"[a-zA-Z0-9_-]{1,64}", job_id
     ):
@@ -403,13 +459,12 @@ def cleanup_download_dir(job_id, remove_partial=False):
         if not folder.resolve().is_relative_to(root):
             return
 
-        if remove_partial:
+        if remove_partial or remove_target:
             for entry in folder.iterdir():
-                if (
-                    entry.name.endswith(".part")
-                    and not entry.is_symlink()
-                    and entry.is_file()
-                ):
+                if entry.is_symlink() or not entry.is_file():
+                    continue
+                is_part = entry.name.endswith(".part")
+                if (remove_partial and is_part) or (remove_target and not is_part):
                     try:
                         entry.unlink()
                     except OSError:
@@ -485,6 +540,8 @@ def extract_retry_after(error):
 
 def finish_transfer(job_id, status, error=None):
 
+    cancelled = False
+
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
 
@@ -493,26 +550,40 @@ def finish_transfer(job_id, status, error=None):
         """, (job_id,)).fetchone()
 
         if not row or row["status"] not in (
-            "running", "pausing"
+            "running", "pausing", "cancelling"
         ):
             return
 
-        if status != "completed":
-            if row["status"] == "pausing":
-                status = "paused"
-            elif STOP_EVENT.is_set() or (
-                status == "paused" and _is_queue_paused(db)
-            ):
-                status = "queued"
-                error = None
+        if row["status"] == "cancelling":
+            db.execute("""
+                DELETE FROM downloads
+                WHERE id = ?
+            """, (job_id,))
+            cancelled = True
+        else:
+            if status != "completed":
+                if row["status"] == "pausing":
+                    status = "paused"
+                elif STOP_EVENT.is_set() or (
+                    status == "paused" and _is_queue_paused(db)
+                ):
+                    status = "queued"
+                    error = None
 
-        db.execute("""
-            UPDATE downloads
-            SET status = ?,
-                error = ?,
-                next_retry_at = NULL
-            WHERE id = ?
-        """, (status, error, job_id))
+            db.execute("""
+                UPDATE downloads
+                SET status = ?,
+                    error = ?,
+                    next_retry_at = NULL
+                WHERE id = ?
+            """, (status, error, job_id))
+
+    if cancelled:
+        cleanup_download_dir(
+            job_id,
+            remove_partial=True,
+            remove_target=True,
+        )
 
 
 def schedule_retry(
@@ -521,6 +592,8 @@ def schedule_retry(
     made_progress=False,
     retry_after=None,
 ):
+
+    cancelled = False
 
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
@@ -532,11 +605,17 @@ def schedule_retry(
         """, (job_id,)).fetchone()
 
         if not row or row["status"] not in (
-            "running", "pausing"
+            "running", "pausing", "cancelling"
         ):
             return None
 
-        if row["status"] == "pausing":
+        if row["status"] == "cancelling":
+            db.execute("""
+                DELETE FROM downloads
+                WHERE id = ?
+            """, (job_id,))
+            cancelled = True
+        elif row["status"] == "pausing":
             db.execute("""
                 UPDATE downloads
                 SET status = 'paused',
@@ -546,68 +625,77 @@ def schedule_retry(
             """, (job_id,))
             return ("paused", 0, 0, 0.0)
 
-        if STOP_EVENT.is_set() or _is_queue_paused(db):
+        if not cancelled:
+            if STOP_EVENT.is_set() or _is_queue_paused(db):
+                db.execute("""
+                    UPDATE downloads
+                    SET status = 'queued',
+                        error = NULL,
+                        next_retry_at = NULL
+                    WHERE id = ?
+                """, (job_id,))
+                return ("queued", 0, 0, 0.0)
+
+            next_total = (row["total_retries"] or 0) + 1
+            next_consecutive = (
+                0 if made_progress
+                else (row["retry_count"] or 0) + 1
+            )
+
+            if (
+                MAX_DOWNLOAD_RETRIES <= 0
+                or next_consecutive > MAX_DOWNLOAD_RETRIES
+                or next_total > MAX_TOTAL_RETRIES
+            ):
+                db.execute("""
+                    UPDATE downloads
+                    SET status = 'failed',
+                        error = ?,
+                        retry_count = ?,
+                        total_retries = ?,
+                        next_retry_at = NULL
+                    WHERE id = ?
+                """, (reason, next_consecutive, next_total, job_id))
+                return ("failed", next_consecutive, next_total, 0.0)
+
+            if made_progress:
+                delay = RETRY_PROGRESS_DELAY
+            else:
+                delay = min(
+                    RETRY_MAX_DELAY,
+                    RETRY_BASE_DELAY * (2 ** (next_consecutive - 1)),
+                )
+
+            if retry_after is not None:
+                delay = max(delay, min(RETRY_MAX_DELAY, retry_after))
+
+            next_retry_at = time.time() + delay
+
             db.execute("""
                 UPDATE downloads
                 SET status = 'queued',
-                    error = NULL,
-                    next_retry_at = NULL
-                WHERE id = ?
-            """, (job_id,))
-            return ("queued", 0, 0, 0.0)
-
-        next_total = (row["total_retries"] or 0) + 1
-        next_consecutive = (
-            0 if made_progress
-            else (row["retry_count"] or 0) + 1
-        )
-
-        if (
-            MAX_DOWNLOAD_RETRIES <= 0
-            or next_consecutive > MAX_DOWNLOAD_RETRIES
-            or next_total > MAX_TOTAL_RETRIES
-        ):
-            db.execute("""
-                UPDATE downloads
-                SET status = 'failed',
                     error = ?,
                     retry_count = ?,
                     total_retries = ?,
-                    next_retry_at = NULL
+                    next_retry_at = ?
                 WHERE id = ?
-            """, (reason, next_consecutive, next_total, job_id))
-            return ("failed", next_consecutive, next_total, 0.0)
+            """, (
+                reason,
+                next_consecutive,
+                next_total,
+                next_retry_at,
+                job_id,
+            ))
 
-        if made_progress:
-            delay = RETRY_PROGRESS_DELAY
-        else:
-            delay = min(
-                RETRY_MAX_DELAY,
-                RETRY_BASE_DELAY * (2 ** (next_consecutive - 1)),
-            )
+            return ("retrying", next_consecutive, next_total, delay)
 
-        if retry_after is not None:
-            delay = max(delay, min(RETRY_MAX_DELAY, retry_after))
-
-        next_retry_at = time.time() + delay
-
-        db.execute("""
-            UPDATE downloads
-            SET status = 'queued',
-                error = ?,
-                retry_count = ?,
-                total_retries = ?,
-                next_retry_at = ?
-            WHERE id = ?
-        """, (
-            reason,
-            next_consecutive,
-            next_total,
-            next_retry_at,
+    if cancelled:
+        cleanup_download_dir(
             job_id,
-        ))
-
-        return ("retrying", next_consecutive, next_total, delay)
+            remove_partial=True,
+            remove_target=True,
+        )
+        return ("cancelled", 0, 0, 0.0)
 
 
 def list_downloads():

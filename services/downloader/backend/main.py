@@ -458,7 +458,7 @@ def download_queue_control(
 @app.post("/api/downloads/{job_id}/control")
 def transfer_control(
     job_id: str,
-    action: Literal["pause", "resume"],
+    action: Literal["pause", "resume", "cancel"],
 ):
 
     if action == "resume" and not storage_mounted():

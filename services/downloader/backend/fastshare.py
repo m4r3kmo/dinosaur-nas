@@ -1,13 +1,63 @@
+from datetime import date, datetime
 import json
 import re
 import urllib.parse
 import urllib.request
 import urllib.error
+from zoneinfo import ZoneInfo
 
 from getpass import getpass
 
 
 API_URL = "https://fastshare.cz/api/api_kodi.php"
+SUBSCRIPTION_URL = "https://fastshare.cz/moje-predplatne"
+LOCAL_TZ = ZoneInfo("Europe/Bratislava")
+
+SUBSCRIPTION_DATE_RE = re.compile(
+    r"(?P<label>"
+    r"Dal[šs][ií]\s+platba|"
+    r"Platn[eéáa]\s+do|Platnost\s+do|Aktivn[ií]\s+do|"
+    r"Vypr[šs][ií]|Kon[čc][ií]|"
+    r"Next\s+payment|Valid\s+until|Expires?"
+    r")\s*:?\s*"
+    r"(?:(?P<d>\d{1,2})\.\s*(?P<m>\d{1,2})\.\s*(?P<y>20\d{2})"
+    r"|(?P<iy>20\d{2})-(?P<im>\d{2})-(?P<id>\d{2}))",
+    flags=re.IGNORECASE,
+)
+
+
+def parse_subscription_expiry(html, today=None):
+    if not isinstance(html, str) or not html:
+        return None, None, False
+
+    plain = re.sub(r"<[^>]+>", " ", html)
+    plain = re.sub(r"\s+", " ", plain)
+    match = SUBSCRIPTION_DATE_RE.search(plain)
+    if not match:
+        return None, None, False
+
+    try:
+        if match.group("y"):
+            expiry = date(
+                int(match.group("y")),
+                int(match.group("m")),
+                int(match.group("d")),
+            )
+        else:
+            expiry = date(
+                int(match.group("iy")),
+                int(match.group("im")),
+                int(match.group("id")),
+            )
+    except ValueError:
+        return None, None, False
+
+    ref_today = today or datetime.now(LOCAL_TZ).date()
+    days = max(0, (expiry - ref_today).days)
+    label = (match.group("label") or "").lower()
+    auto_renew = ("platba" in label) or ("payment" in label)
+
+    return expiry.isoformat(), days, auto_renew
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -20,6 +70,7 @@ class FastShareClient:
     def __init__(self):
         self.token = None
         self.opener = urllib.request.build_opener(NoRedirect())
+        self._login_info = None
 
     def request(self, **params):
         query = urllib.parse.urlencode(params)
@@ -45,10 +96,51 @@ class FastShareClient:
         if not self.token:
             raise RuntimeError("FastShare authentication failed")
 
-        return {
+        info = {
             "authenticated": True,
-            "unlimited": user.get("unlimited"),
+            "unlimited": bool(user.get("unlimited")),
             "credit": user.get("data", {}).get("value"),
+        }
+        self._login_info = info
+        return info
+
+    def account_status(self):
+        if not self.token:
+            raise RuntimeError("Authentication required")
+
+        info = self._login_info or {}
+        unlimited = bool(info.get("unlimited"))
+        raw_credit = info.get("credit")
+        try:
+            credit_mb = max(0, int(float(raw_credit))) if raw_credit not in (None, "") else 0
+        except (TypeError, ValueError):
+            credit_mb = 0
+
+        vip_until = None
+        vip_days = None if unlimited else 0
+        auto_renew = False
+
+        if unlimited and not any(c in self.token for c in ';\r\n \t,"\\'):
+            try:
+                req = urllib.request.Request(
+                    SUBSCRIPTION_URL,
+                    headers={
+                        "Cookie": f"FASTSHARE={self.token}",
+                        "User-Agent": "DinoCinema/0.8.5",
+                    },
+                )
+                with self.opener.open(req, timeout=10) as response:
+                    html = response.read(262144).decode("utf-8", errors="replace")
+                vip_until, vip_days, auto_renew = parse_subscription_expiry(html)
+            except Exception:
+                pass
+
+        return {
+            "vip": unlimited,
+            "vip_days": vip_days,
+            "vip_until": vip_until,
+            "auto_renew": auto_renew,
+            "credit_mb": credit_mb,
         }
 
     def search(self, term, pagination=20):

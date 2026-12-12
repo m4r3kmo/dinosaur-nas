@@ -1652,8 +1652,12 @@ header.dinosaur-header {
   border-radius: 3px;
 }
 
-.hardware-telemetry.with-vip {
+.hardware-telemetry.cols-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.hardware-telemetry.cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .hardware-metric {
@@ -1748,6 +1752,14 @@ header.dinosaur-header {
 
   .hardware-telemetry {
     padding: 7px 0;
+  }
+
+  .hardware-telemetry.cols-5 .hardware-label {
+    font-size: 9px;
+  }
+
+  .hardware-telemetry.cols-5 .hardware-value {
+    font-size: 16px;
   }
 }
 
@@ -2687,6 +2699,12 @@ main.downloader-shell {
   color: #d4ad55;
 }
 
+.downloader-shell .transfer-monitor .status.cancelling,
+.downloader-shell .transfer-cancelling {
+  font-size: 12px;
+  color: #f08a8a;
+}
+
 .downloader-shell .transfer-job-actions {
   display: flex;
   align-items: center;
@@ -2730,6 +2748,12 @@ main.downloader-shell {
 .downloader-shell #transfer-monitor button.resume {
   background: #b4ef22;
   color: #101610;
+}
+
+.downloader-shell #transfer-monitor button.cancel {
+  color: #f08a8a;
+  border-color: #7d3e3e;
+  background: #281717;
 }
 
 .downloader-shell .transfer-import-notice {

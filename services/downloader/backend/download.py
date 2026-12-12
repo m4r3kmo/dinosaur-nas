@@ -1,3 +1,4 @@
+from contextlib import ExitStack
 import os
 import re
 import shutil
@@ -26,6 +27,35 @@ class DownloadPaused(Exception):
 
 class ResumeNotSupported(Exception):
     pass
+
+
+def _find_crash_zero_tail_end(partial, offset, max_scan=64 * 1024 * 1024):
+    if offset <= 65536:
+        return None
+
+    scan_limit = max(0, offset - max_scan)
+    pos = offset
+    last_nonzero = None
+
+    with partial.open("rb") as handle:
+        while pos > scan_limit:
+            chunk_len = min(CHUNK_SIZE, pos - scan_limit)
+            pos -= chunk_len
+            handle.seek(pos)
+            data = handle.read(chunk_len)
+            trimmed = data.rstrip(b"\x00")
+            if trimmed:
+                last_nonzero = pos + len(trimmed)
+                break
+
+    if last_nonzero is None:
+        return None
+
+    safe_end = (last_nonzero // 4096) * 4096
+    if safe_end < 65536 or safe_end >= offset:
+        return None
+
+    return safe_end
 
 
 def download_file(
@@ -109,109 +139,115 @@ def download_file(
         raise RuntimeError("Not enough free disk space")
 
     if provider == "fastshare":
-
-        request = urllib.request.Request(
-            url,
-            headers={
-                "Cookie": f"FASTSHARE={client.token}",
-                "Accept-Encoding": "identity",
-            },
-        )
-
         opener = client.opener
-
     else:
-
         url = client.file_link(item["id"])
-
-        request = urllib.request.Request(
-            url,
-            headers={
-                "Accept-Encoding": "identity",
-            },
-        )
-
         opener = urllib.request.build_opener(
             NoRedirect()
         )
+
+    def open_stream(req_range_start, req_offset):
+        if provider == "fastshare":
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "Cookie": f"FASTSHARE={client.token}",
+                    "Accept-Encoding": "identity",
+                },
+            )
+        else:
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "Accept-Encoding": "identity",
+                },
+            )
+
+        if req_offset:
+            req.add_header(
+                "Range",
+                f"bytes={req_range_start}-",
+            )
+
+        check_pause()
+
+        try:
+            resp = opener.open(req, timeout=60)
+        except urllib.error.HTTPError as error:
+            if req_offset and error.code in (400, 405, 416, 501):
+                error.close()
+                raise ResumeNotSupported(
+                    "Provider rejected resume; partial file preserved"
+                ) from None
+            raise
+
+        try:
+            check_pause()
+
+            if req_offset:
+                if resp.status != 206:
+                    raise ResumeNotSupported(
+                        "Provider does not support resume; partial file preserved"
+                    )
+
+                match = re.fullmatch(
+                    r"bytes ([0-9]+)-([0-9]+)/([0-9]+)",
+                    resp.headers.get("Content-Range", ""),
+                )
+
+                if not match or tuple(map(int, match.groups())) != (
+                    req_range_start,
+                    expected_size - 1,
+                    expected_size,
+                ):
+                    raise ResumeNotSupported(
+                        "Invalid Content-Range; partial file preserved"
+                    )
+
+            elif resp.status != 200:
+                raise RuntimeError("Unexpected HTTP status")
+
+            content_type = resp.headers.get(
+                "Content-Type", ""
+            )
+
+            if content_type.lower().startswith(
+                ("text/", "application/json")
+            ):
+                raise RuntimeError("Unexpected response type")
+
+            encoding = resp.headers.get(
+                "Content-Encoding", "identity"
+            ).lower()
+
+            if encoding not in ("", "identity"):
+                raise RuntimeError("Unexpected response type")
+
+            content_length = resp.headers.get(
+                "Content-Length"
+            )
+
+            response_size = expected_size - req_range_start
+
+            if content_length and int(content_length) != response_size:
+                raise RuntimeError("Unexpected file size")
+
+            return resp
+        except BaseException:
+            if hasattr(resp, "close"):
+                resp.close()
+            raise
 
     # Validate overlapping bytes before appending.
     overlap = min(offset, 65536)
     range_start = offset - overlap
 
-    if offset:
-        request.add_header(
-            "Range",
-            f"bytes={range_start}-",
-        )
-
     downloaded = offset
     started = time.monotonic()
     last_update = started
 
-    check_pause()
-
-    try:
-        response = opener.open(request, timeout=60)
-    except urllib.error.HTTPError as error:
-        if offset and error.code in (400, 405, 416, 501):
-            error.close()
-            raise ResumeNotSupported(
-                "Provider rejected resume; partial file preserved"
-            ) from None
-        raise
-
-    with response:
-
-        check_pause()
-
-        if offset:
-            if response.status != 206:
-                raise ResumeNotSupported(
-                    "Provider does not support resume; partial file preserved"
-                )
-
-            match = re.fullmatch(
-                r"bytes ([0-9]+)-([0-9]+)/([0-9]+)",
-                response.headers.get("Content-Range", ""),
-            )
-
-            if not match or tuple(map(int, match.groups())) != (
-                range_start,
-                expected_size - 1,
-                expected_size,
-            ):
-                raise ResumeNotSupported(
-                    "Invalid Content-Range; partial file preserved"
-                )
-
-        elif response.status != 200:
-            raise RuntimeError("Unexpected HTTP status")
-
-        content_type = response.headers.get(
-            "Content-Type", ""
-        )
-
-        if content_type.lower().startswith(
-            ("text/", "application/json")
-        ):
-            raise RuntimeError("Unexpected response type")
-
-        encoding = response.headers.get(
-            "Content-Encoding", "identity"
-        ).lower()
-
-        if encoding not in ("", "identity"):
-            raise RuntimeError("Unexpected response type")
-
-        content_length = response.headers.get(
-            "Content-Length"
-        )
-
-        response_size = expected_size - range_start
-
-        if content_length and int(content_length) != response_size:
-            raise RuntimeError("Unexpected file size")
+    with ExitStack() as stack:
+        response = stack.enter_context(open_stream(range_start, offset))
 
         if overlap:
             with partial.open("rb") as previous:
@@ -224,9 +260,51 @@ def download_file(
                 raise RuntimeError("Incomplete download")
 
             if actual_bytes != expected_bytes:
-                raise ResumeNotSupported(
-                    "Remote file differs; partial file preserved"
+                safe_end = (
+                    _find_crash_zero_tail_end(partial, offset)
+                    if expected_bytes == b"\x00" * overlap
+                    else None
                 )
+                if safe_end is None:
+                    raise ResumeNotSupported(
+                        "Remote file differs; partial file preserved"
+                    )
+
+                stack.close()
+                recovery_overlap = min(safe_end, 65536)
+                recovery_start = safe_end - recovery_overlap
+                response = stack.enter_context(
+                    open_stream(recovery_start, safe_end)
+                )
+
+                with partial.open("rb") as previous:
+                    previous.seek(recovery_start)
+                    expected_bytes = previous.read(recovery_overlap)
+
+                actual_bytes = response.read(recovery_overlap)
+
+                if len(actual_bytes) < recovery_overlap:
+                    raise RuntimeError("Incomplete download")
+
+                if actual_bytes != expected_bytes:
+                    raise ResumeNotSupported(
+                        "Remote file differs; partial file preserved"
+                    )
+
+                tfd = os.open(partial, os.O_WRONLY | os.O_NOFOLLOW)
+                try:
+                    os.ftruncate(tfd, safe_end)
+                    os.fsync(tfd)
+                finally:
+                    os.close(tfd)
+
+                print(
+                    f"Recovered {offset - safe_end} zero-filled tail bytes "
+                    f"before resuming",
+                    flush=True,
+                )
+                offset = safe_end
+                downloaded = safe_end
 
         check_pause()
 

@@ -8,11 +8,20 @@ type WebshareVip = {
   vip_until: string | null;
 };
 
+type FastShareVip = {
+  vip: boolean;
+  vip_days: number | null;
+  vip_until: string | null;
+  auto_renew?: boolean;
+  credit_mb?: number;
+};
+
 type SystemMetrics = {
   cpu_temp: number | null;
   gpu_temp: number | null;
   ram_usage: number | null;
   webshare_vip?: WebshareVip | null;
+  fastshare_vip?: FastShareVip | null;
 };
 
 const emptyMetrics: SystemMetrics = {
@@ -20,6 +29,7 @@ const emptyMetrics: SystemMetrics = {
   gpu_temp: null,
   ram_usage: null,
   webshare_vip: null,
+  fastshare_vip: null,
 };
 
 const timeFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -106,6 +116,49 @@ function WebshareVipMetric({
   return (
     <div className="hardware-metric" title={title}>
       <span className="hardware-label">WS VIP</span>
+      <span className={`hardware-value ${state}`}>
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function FastShareVipMetric({
+  status,
+}: {
+  status: FastShareVip;
+}) {
+  const days = status.vip_days;
+  const creditMb = status.credit_mb ?? 0;
+  const expired = !status.vip || (days != null && days <= 0);
+
+  let state: "normal" | "warning" | "critical";
+  let label: string;
+  let title: string;
+
+  if (!expired) {
+    state = days != null && days <= 5 ? "warning" : "normal";
+    label = days != null ? `${days}d` : "ON";
+    title = status.vip_until
+      ? status.auto_renew
+        ? `FastShare Unlimited (next payment ${status.vip_until})`
+        : `FastShare Unlimited until ${status.vip_until}`
+      : "FastShare Unlimited active";
+  } else if (creditMb > 0) {
+    state = "warning";
+    label = creditMb >= 1024
+      ? `${Math.round(creditMb / 1024)}G`
+      : `${creditMb}M`;
+    title = `FastShare credit: ${creditMb} MB (Unlimited inactive)`;
+  } else {
+    state = "critical";
+    label = "EXP";
+    title = "FastShare Unlimited inactive";
+  }
+
+  return (
+    <div className="hardware-metric" title={title}>
+      <span className="hardware-label">FS VIP</span>
       <span className={`hardware-value ${state}`}>
         {label}
       </span>
@@ -230,8 +283,10 @@ export default function SystemTelemetry({
       </div>
 
       <div
-        className={`hardware-telemetry${
-          metrics.webshare_vip ? " with-vip" : ""
+        className={`hardware-telemetry cols-${
+          3 +
+          (metrics.webshare_vip ? 1 : 0) +
+          (metrics.fastshare_vip ? 1 : 0)
         }`}
       >
         <Metric
@@ -260,6 +315,10 @@ export default function SystemTelemetry({
 
         {metrics.webshare_vip && (
           <WebshareVipMetric status={metrics.webshare_vip} />
+        )}
+
+        {metrics.fastshare_vip && (
+          <FastShareVipMetric status={metrics.fastshare_vip} />
         )}
       </div>
     </div>

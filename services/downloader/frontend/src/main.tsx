@@ -159,7 +159,7 @@ function canClearTransfer(job: Download) {
 
 function transferCategory(job: Download): TransferFilter {
   if (job.status === "paused") return "paused";
-  if (job.status === "pausing") return "active";
+  if (["pausing", "cancelling"].includes(job.status)) return "active";
   if (
     ["failed", "interrupted", "cancelled", "canceled"]
       .includes(job.status) ||
@@ -1002,9 +1002,17 @@ function App() {
 
   async function controlTransfer(
     job: Download,
-    action: "pause" | "resume" | "retry-import"
+    action: "pause" | "resume" | "cancel" | "retry-import"
   ) {
     if (!connected || historyBusy) return;
+
+    if (
+      action === "cancel" &&
+      !window.confirm(
+        `Cancel ${job.filename} and delete its incomplete .part file?\n` +
+        "Files already imported to Jellyfin will not be affected."
+      )
+    ) return;
 
     setHistoryBusy(true);
     setHistoryError("");
@@ -1773,13 +1781,19 @@ function App() {
                 </button>
               )}
 
-            {["running", "queued", "paused", "pausing", "interrupted", "failed"]
+            {["running", "queued", "paused", "pausing", "cancelling", "interrupted", "failed"]
               .includes(job.status) && (
                 <div className="transfer-job-actions">
 
                   {job.status === "pausing" && (
                     <span className="transfer-pausing">
                       Pausing transfer...
+                    </span>
+                  )}
+
+                  {job.status === "cancelling" && (
+                    <span className="transfer-cancelling">
+                      Cancelling transfer...
                     </span>
                   )}
 
@@ -1811,6 +1825,21 @@ function App() {
                         <path d="M7 4L20 12L7 20Z" />
                       </svg>
                       {job.status === "failed" ? "Retry" : "Resume"}
+                    </button>
+                  )}
+
+                  {["running", "queued", "paused", "pausing"].includes(job.status) && (
+                    <button
+                      type="button"
+                      className="transfer-control-button cancel"
+                      disabled={!connected || historyBusy}
+                      onClick={() => controlTransfer(job, "cancel")}
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                        <path d="M6 6L18 18M18 6L6 18" />
+                      </svg>
+                      Cancel
                     </button>
                   )}
 

@@ -67,6 +67,7 @@ def get_library_index():
             "Items",
             Recursive="true",
             IncludeItemTypes="Movie,Series",
+            CollapseBoxSetItems="false",
             Fields="ProviderIds",
             EnableImages="false",
             EnableUserData="false",
