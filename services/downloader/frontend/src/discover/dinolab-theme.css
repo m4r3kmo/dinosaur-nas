@@ -4291,28 +4291,109 @@ main.cinema-shell,
   cursor: pointer;
 }
 
-/* Consistent TMDB + CSFD rating alignment across all catalog cards */
-
-.cinema-shell .cinema-movie > .cinema-movie-info {
-  container-type: inline-size;
-}
+/* Keep TMDB and CSFD ratings side by side on one row across desktop and mobile */
 
 .cinema-shell .cinema-movie-info > .cinema-card-ratings {
+  display: flex;
+  flex-direction: row;
   flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
 }
 
-@container (max-width: 225px) {
+.cinema-shell .cinema-card-ratings > .cinema-rating,
+.cinema-shell .cinema-card-ratings > .cinema-csfd-link {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 1380px) {
   .cinema-shell .cinema-movie-info > .cinema-card-ratings {
-    flex-direction: column;
-    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .cinema-shell .cinema-card-ratings > .cinema-rating {
+    gap: 4px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-score-logo {
+    width: 24px;
+    height: 14px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-score-value,
+  .cinema-shell .cinema-card-ratings .cinema-csfd-link > strong {
+    font-size: 13px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-csfd-link {
     gap: 3px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-csfd-link > .cinema-score-csfd-logo {
+    height: 15px;
+    min-height: 15px;
+    padding: 0 3px;
+    font-size: 9.5px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-csfd-link > .cinema-csfd-external {
+    width: 10px;
+    height: 10px;
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 960px) {
+  .cinema-shell .cinema-movie > .cinema-movie-info {
+    padding: 9px 8px;
+  }
+
   .cinema-shell .cinema-movie-info > .cinema-card-ratings {
-    flex-direction: column;
-    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .cinema-shell .cinema-card-ratings > .cinema-rating {
     gap: 3px;
+    min-height: 22px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-score-logo {
+    width: 20px;
+    height: 12px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-score-value,
+  .cinema-shell .cinema-card-ratings .cinema-csfd-link > strong {
+    font-size: 11.5px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-score-value small,
+  .cinema-shell .cinema-card-ratings .cinema-csfd-link > strong > small {
+    font-size: 8.5px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-csfd-link {
+    gap: 3px;
+    height: 22px;
+    min-height: 22px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-csfd-link > .cinema-score-csfd-logo {
+    height: 14px;
+    min-height: 14px;
+    padding: 0 3px;
+    font-size: 9px;
+  }
+
+  .cinema-shell .cinema-card-ratings .cinema-csfd-link > .cinema-csfd-external {
+    width: 9px;
+    height: 9px;
+  }
+}
+
+@media (max-width: 359px) {
+  .cinema-shell .cinema-card-ratings .cinema-csfd-link > .cinema-csfd-external {
+    display: none;
   }
 }
