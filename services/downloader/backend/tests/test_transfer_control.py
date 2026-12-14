@@ -913,8 +913,16 @@ class DownloadRetryTests(unittest.TestCase):
             return {
                 "TotalRecordCount": 2,
                 "Items": [
-                    {"Type": "Movie", "ProviderIds": {"Tmdb": "772"}},
-                    {"Type": "Series", "ProviderIds": {"Tmdb": "84773"}},
+                    {
+                        "Id": "abc123movie",
+                        "Type": "Movie",
+                        "ProviderIds": {"Tmdb": "772"},
+                    },
+                    {
+                        "Id": "def456series",
+                        "Type": "Series",
+                        "ProviderIds": {"Tmdb": "84773"},
+                    },
                 ],
             }
 
@@ -923,6 +931,11 @@ class DownloadRetryTests(unittest.TestCase):
 
         self.assertEqual(captured["params"].get("CollapseBoxSetItems"), "false")
         self.assertEqual(idx["keys"], ["movie:772", "tv:84773"])
+        self.assertEqual(
+            idx["items"],
+            {"movie:772": "abc123movie", "tv:84773": "def456series"},
+        )
+        self.assertTrue(idx["jellyfin_url"].startswith("https://"))
         self.assertEqual(idx["movies"], 1)
         self.assertEqual(idx["series"], 1)
 

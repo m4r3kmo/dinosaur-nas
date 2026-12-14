@@ -1,4 +1,5 @@
 import json
+import re
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
@@ -466,6 +467,54 @@ class DiscoverCatalog:
             "items": items,
         }
 
+    @staticmethod
+    def select_trailer_url(videos):
+
+        if not isinstance(videos, dict):
+            return None
+
+        results = videos.get("results")
+
+        if not isinstance(results, list):
+            return None
+
+        best_priority = None
+        best_key = None
+
+        for video in results:
+            if not isinstance(video, dict):
+                continue
+
+            if video.get("site") != "YouTube":
+                continue
+
+            key = video.get("key")
+
+            if (
+                not isinstance(key, str)
+                or not re.fullmatch(r"[A-Za-z0-9_-]{6,32}", key)
+            ):
+                continue
+
+            video_type = video.get("type")
+            official = bool(video.get("official"))
+
+            if video_type == "Trailer":
+                priority = 0 if official else 1
+            elif video_type == "Teaser":
+                priority = 2 if official else 3
+            else:
+                continue
+
+            if best_priority is None or priority < best_priority:
+                best_priority = priority
+                best_key = key
+
+        if not best_key:
+            return None
+
+        return f"https://www.youtube.com/watch?v={best_key}"
+
     def details(self, media_type, tmdb_id):
 
         def load():
@@ -547,6 +596,9 @@ class DiscoverCatalog:
                 ],
                 "providers": providers,
                 "watch_url": availability.get("link"),
+                "trailer_url": self.select_trailer_url(
+                    data.get("videos")
+                ),
                 "tmdb_rating": (
                     round(data["vote_average"] * 10, 1)
                     if data.get("vote_count")
@@ -556,6 +608,6 @@ class DiscoverCatalog:
             }
 
         return self.cached(
-            f"detail-v3:{REGION}:{media_type}:{tmdb_id}",
+            f"detail-v4:{REGION}:{media_type}:{tmdb_id}",
             load,
         )

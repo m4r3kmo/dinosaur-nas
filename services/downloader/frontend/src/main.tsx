@@ -37,6 +37,7 @@ type Result = {
 
 type Download = {
   id: string;
+  provider?: Provider;
   source_id: string;
   filename: string;
   size: number;
@@ -51,6 +52,21 @@ type Download = {
   import_status: string;
   import_error: string | null;
 };
+
+function transferProvider(job: Download): Provider {
+  if (job.provider === "webshare" || job.source_id.startsWith("webshare:")) {
+    return "webshare";
+  }
+
+  return "fastshare";
+}
+
+function transferLibraryLabel(destination: string | null): string {
+  if (!destination) return "Downloads";
+  if (destination.includes("/movies/")) return "Movies";
+  if (destination.includes("/series/")) return "TV Series";
+  return "Downloads";
+}
 
 type Storage = {
   total: number;
@@ -418,6 +434,7 @@ function App() {
   >("size-desc");
   const [loading, setLoading] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [appVersion, setAppVersion] = useState("");
   const [error, setError] = useState("");
 
   const [selection, setSelection] =
@@ -533,6 +550,25 @@ function App() {
       stopped = true;
       clearTimeout(timer);
     };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    authFetch("/api/health", { signal: controller.signal })
+      .then(response => (response.ok ? response.json() : null))
+      .then(data => {
+        if (
+          !controller.signal.aborted &&
+          typeof data?.version === "string" &&
+          data.version.trim()
+        ) {
+          setAppVersion(data.version.trim());
+        }
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
   }, []);
 
   async function search(event: React.FormEvent) {
@@ -1267,6 +1303,10 @@ function App() {
         >
           <DiscoverPage
             active={discoverOpen}
+            activeDownloads={
+              transferCounts.active + transferCounts.queued
+            }
+            failedDownloads={transferCounts.failed}
             onBack={closeDiscover}
             onSearch={searchFromDiscover}
           />
@@ -1403,7 +1443,7 @@ function App() {
         id="file-search"
         tabIndex={-1}
       >
-        <h2>NAS / File Search</h2>
+        <h2>File Search</h2>
 
         <form className="nas-search-form" onSubmit={search}>
           <input
@@ -1670,7 +1710,7 @@ function App() {
         tabIndex={-1}
       >
         <div className="transfer-heading">
-          <h2>02 / TRANSFER MONITOR</h2>
+          <h2>Transfer Monitor</h2>
           <div className="transfer-throughput">
             {connected && transferCounts.active > 0 && (
               <div className="transfer-dino-track" aria-hidden="true">
@@ -1805,13 +1845,23 @@ function App() {
             />
 
             <div className="transfer-meta">
-              <small>
-                {job.status === "completed"
-                  ? formatSize(job.size)
-                  : `${formatSize(job.downloaded)} / ${formatSize(job.size)}`}
-                {" · "}
-                {Math.min(100, job.progress).toFixed(1)}%
-              </small>
+              <div className="transfer-meta-left">
+                <small>
+                  {job.status === "completed"
+                    ? formatSize(job.size)
+                    : `${formatSize(job.downloaded)} / ${formatSize(job.size)}`}
+                  {" · "}
+                  {Math.min(100, job.progress).toFixed(1)}%
+                </small>
+
+                <span className={`transfer-tag provider ${transferProvider(job)}`}>
+                  {PROVIDER_NAMES[transferProvider(job)]}
+                </span>
+
+                <span className="transfer-tag library">
+                  {transferLibraryLabel(job.destination)}
+                </span>
+              </div>
 
               {job.status === "completed" &&
                job.import_status !== "not_requested" && (
@@ -2203,7 +2253,8 @@ function App() {
       )}
 
       <footer>
-        DINOSAUR NAS // TRANSFER SYSTEM // V0.5.6
+        DINOSAUR NAS // TRANSFER SYSTEM
+        {appVersion ? ` // V${appVersion}` : ""}
       </footer>
         </main>
       )}

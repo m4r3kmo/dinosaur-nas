@@ -290,6 +290,107 @@ class BrowseTests(unittest.TestCase):
 
         self.client.get.assert_not_called()
 
+    def test_multi_search_combines_movies_and_tv_and_skips_people(self):
+        self.client.get.return_value = {
+            "page": 1,
+            "total_pages": 1,
+            "total_results": 3,
+            "results": [
+                {
+                    "id": 101,
+                    "media_type": "movie",
+                    "title": "Dune",
+                    "release_date": "2021-10-22",
+                    "vote_average": 7.8,
+                    "vote_count": 5000,
+                    "popularity": 80,
+                },
+                {
+                    "id": 202,
+                    "media_type": "person",
+                    "name": "Denis Villeneuve",
+                },
+                {
+                    "id": 303,
+                    "media_type": "tv",
+                    "name": "Dune: Prophecy",
+                    "first_air_date": "2024-11-17",
+                    "vote_average": 7.3,
+                    "vote_count": 400,
+                    "popularity": 60,
+                },
+            ],
+        }
+
+        result = self.browse.browse(
+            media_type="all",
+            mode="search",
+            query="Dune",
+        )
+
+        args, params = self.client.get.call_args
+        self.assertEqual(args[0], "search/multi")
+        self.assertEqual(params["query"], "Dune")
+        self.assertEqual(
+            [item["key"] for item in result["items"]],
+            ["movie:101", "tv:303"],
+        )
+
+    def test_all_media_type_rejected_outside_search(self):
+        with self.assertRaises(ValueError):
+            self.browse.browse(
+                media_type="all",
+                mode="popular",
+            )
+
+        self.client.get.assert_not_called()
+
+    def test_select_trailer_url_prefers_official_youtube_trailer(self):
+        from discover.catalog import DiscoverCatalog
+
+        videos = {
+            "results": [
+                {
+                    "site": "Vimeo",
+                    "type": "Trailer",
+                    "official": True,
+                    "key": "vimeo12345",
+                },
+                {
+                    "site": "YouTube",
+                    "type": "Teaser",
+                    "official": True,
+                    "key": "teaser12345",
+                },
+                {
+                    "site": "YouTube",
+                    "type": "Trailer",
+                    "official": False,
+                    "key": "fanTrailer9",
+                },
+                {
+                    "site": "YouTube",
+                    "type": "Trailer",
+                    "official": True,
+                    "key": "dQw4w9WgXcQ",
+                },
+                {
+                    "site": "YouTube",
+                    "type": "Trailer",
+                    "official": True,
+                    "key": "bad/key?x=1",
+                },
+            ]
+        }
+
+        self.assertEqual(
+            DiscoverCatalog.select_trailer_url(videos),
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        )
+        self.assertIsNone(
+            DiscoverCatalog.select_trailer_url({"results": []})
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

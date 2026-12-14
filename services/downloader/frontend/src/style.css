@@ -2790,3 +2790,38 @@ main.downloader-shell {
     font-size: 11px;
   }
 }
+
+.downloader-shell .transfer-meta-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.downloader-shell .transfer-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid #384a2d;
+  border-radius: 4px;
+  background: #141c12;
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.downloader-shell .transfer-tag.provider.fastshare {
+  border-color: #5b7931;
+  color: #b4ef22;
+}
+
+.downloader-shell .transfer-tag.provider.webshare {
+  border-color: #2f6c61;
+  color: #65d5bc;
+}
+
+.downloader-shell .transfer-tag.library {
+  border-color: #3a4933;
+  color: #a8b99b;
+}

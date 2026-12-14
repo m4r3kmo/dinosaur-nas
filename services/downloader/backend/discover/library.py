@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import urllib.request
 
 from urllib.parse import urlencode
@@ -54,6 +55,7 @@ def jellyfin_get(path, **params):
 def get_library_index():
 
     keys = set()
+    items_map = {}
 
     movies = 0
     series = 0
@@ -105,7 +107,16 @@ def get_library_index():
                 missing_ids += 1
                 continue
 
-            keys.add(f"{kind}:{tmdb_id}")
+            key = f"{kind}:{tmdb_id}"
+            keys.add(key)
+
+            item_id = item.get("Id")
+
+            if (
+                isinstance(item_id, str)
+                and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", item_id)
+            ):
+                items_map.setdefault(key, item_id)
 
         offset += len(items)
 
@@ -120,8 +131,15 @@ def get_library_index():
         if len(items) < limit:
             break
 
+    jellyfin_url = os.getenv(
+        "JELLYFIN_PUBLIC_URL",
+        "https://jellyfin.dinolab.space",
+    ).strip().rstrip("/")
+
     return {
         "keys": sorted(keys),
+        "items": items_map,
+        "jellyfin_url": jellyfin_url,
         "movies": movies,
         "series": series,
         "missing_tmdb_ids": missing_ids,
