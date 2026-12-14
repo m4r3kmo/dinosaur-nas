@@ -838,7 +838,7 @@ export default function MovieDetail({
       <section className="cinema-detail-panel">
 
         <div className="cinema-results-heading">
-          <h2>Available media</h2>
+          <h2>ON THE DINO MENU</h2>
           <span>
             {loading
               ? "SEARCHING..."
@@ -1168,7 +1168,11 @@ export default function MovieDetail({
                 </details>
 
                   <div className="cinema-file-meta">
-                    <span>{SOURCE_NAMES[file.provider]}</span>
+                    <span
+                      className={`cinema-file-provider is-${file.provider}`}
+                    >
+                      {SOURCE_NAMES[file.provider]}
+                    </span>
                     <span>{formatSize(file.size)}</span>
                     {summary}
                   </div>

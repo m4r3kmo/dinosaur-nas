@@ -276,9 +276,60 @@ export default function FileTechnicalMetadata({
     </>
   );
 
+  const detailMetaParts: string[] = [];
+  if (audioTracks.length > 0) {
+    detailMetaParts.push(`${audioTracks.length} AUDIO`);
+  }
+  if (subtitles.length > 0) {
+    detailMetaParts.push(`${subtitles.length} SUB`);
+  }
+  const detailMetaLabel = detailMetaParts.join(" · ");
+
   const technicalDetails = metadata && (
         <details className="cinema-technical-details">
-          <summary>Details</summary>
+          <summary className="cinema-technical-summary">
+            <span className="cinema-technical-summary-label">
+              <svg
+                className="cinema-technical-summary-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <circle cx="9" cy="6" r="2" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <circle cx="15" cy="12" r="2" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+                <circle cx="11" cy="18" r="2" />
+              </svg>
+              <span>FILE DETAILS</span>
+              {detailMetaLabel && (
+                <em className="cinema-technical-summary-meta">
+                  {detailMetaLabel}
+                </em>
+              )}
+            </span>
+
+            <span
+              className="cinema-technical-summary-chevron"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
+          </summary>
 
           <div className="cinema-technical-body">
           <div className="cinema-technical-video">
