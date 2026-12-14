@@ -7,7 +7,7 @@
 
 .cinema-shell .cinema-favorite-button {
   position: absolute;
-  bottom: 5px;
+  bottom: 12px;
   right: 5px;
   z-index: 20;
   display: inline-flex;
@@ -15,6 +15,7 @@
   justify-content: center;
   width: 30px;
   height: 30px;
+  min-height: 0;
   padding: 5px;
   border: 0;
   border-radius: 5px;
@@ -186,8 +187,9 @@
   .cinema-shell .cinema-favorite-button {
     width: 26px;
     height: 26px;
+    min-height: 0;
     padding: 4px;
-    bottom: 5px;
+    bottom: 7px;
     right: 4px;
   }
 
