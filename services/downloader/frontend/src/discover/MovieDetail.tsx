@@ -1,3 +1,4 @@
+import { useConfirm } from "../ConfirmDialog";
 import CsfdRatingLink from "./CsfdRatingLink";
 import FileTechnicalMetadata from "./FileTechnicalMetadata";
 import { detectQuality } from "../fileQuality";
@@ -177,6 +178,8 @@ export default function MovieDetail({
   jellyfinUrl?: string | null;
   onBack: () => void;
 }) {
+  const confirm = useConfirm();
+
   const [detail, setDetail] =
     useState<Details | null>(null);
 
@@ -421,9 +424,17 @@ export default function MovieDetail({
       return;
     }
 
-    if (!window.confirm(
-      "Only queue files you have permission to download. Continue?"
-    )) return;
+    const confirmed = await confirm({
+      title: selection.library === "downloads"
+        ? "Start download"
+        : "Download & import",
+      message: "Only queue files you have permission to download. Continue?",
+      confirmLabel: selection.library === "downloads"
+        ? "Download only"
+        : "Download & import",
+    });
+
+    if (!confirmed) return;
 
     setSelectionError("");
 
