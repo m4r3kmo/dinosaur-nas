@@ -83,6 +83,54 @@ function enqueue(task: () => Promise<void>) {
   };
 }
 
+function normalizeAudioLanguage(raw?: string | null): string | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().toUpperCase();
+  if (!cleaned || cleaned === "UND" || cleaned === "UNKNOWN" || cleaned === "—") {
+    return null;
+  }
+  if (["CZ", "CS", "CZE", "CES", "CZECH", "ČEŠTINA", "CESKY"].includes(cleaned)) {
+    return "CZ";
+  }
+  if (["SK", "SLK", "SLO", "SLOVAK", "SLOVENČINA", "SLOVENSKY"].includes(cleaned)) {
+    return "SK";
+  }
+  if (["EN", "ENG", "ENGLISH"].includes(cleaned)) {
+    return "ENG";
+  }
+  return cleaned;
+}
+
+function formatAudioSummary(metadata: Metadata | null): string | null {
+  if (!metadata) return null;
+
+  const rawLangs = [
+    ...(metadata.audio_languages ?? []),
+    ...(metadata.audio ?? []).map(track => track.language),
+  ];
+
+  const unique: string[] = [];
+  for (const lang of rawLangs) {
+    const normalized = normalizeAudioLanguage(lang);
+    if (normalized && !unique.includes(normalized)) {
+      unique.push(normalized);
+    }
+  }
+
+  const preferred = ["CZ", "SK", "ENG"].filter(code => unique.includes(code));
+  const selected = preferred.length > 0 ? preferred : unique.slice(0, 3);
+
+  if (selected.length > 0) {
+    return `Audio: ${selected.join(" ")}`;
+  }
+
+  if ((metadata.audio?.length ?? 0) > 0) {
+    return `${metadata.audio!.length} AUDIO`;
+  }
+
+  return null;
+}
+
 function metadataQuality(metadata: Metadata | null) {
   if (!metadata) return null;
 
@@ -277,8 +325,9 @@ export default function FileTechnicalMetadata({
   );
 
   const detailMetaParts: string[] = [];
-  if (audioTracks.length > 0) {
-    detailMetaParts.push(`${audioTracks.length} AUDIO`);
+  const audioSummaryLabel = formatAudioSummary(metadata);
+  if (audioSummaryLabel) {
+    detailMetaParts.push(audioSummaryLabel);
   }
   if (subtitles.length > 0) {
     detailMetaParts.push(`${subtitles.length} SUB`);

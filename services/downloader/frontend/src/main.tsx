@@ -1792,10 +1792,10 @@ function App() {
                   aria-pressed={transferFilter === tab}
                   onClick={() => setTransferFilter(tab)}
                 >
+                  <span className="transfer-tab-label">{tab}</span>
                   <strong className="transfer-tab-count">
                     {count}
                   </strong>
-                  <span className="transfer-tab-label">{tab}</span>
                 </button>
               );
             })}

@@ -3054,25 +3054,30 @@ main.downloader-shell {
     0 3px 8px rgba(0, 0, 0, 0.42);
 }
 
-.downloader-shell .transfer-tabs .transfer-tab-count {
+.downloader-shell .transfer-tabs .transfer-tab-label {
   font-family: "Courier New", monospace;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-  color: #c5f442;
+  letter-spacing: 0.45px;
+  line-height: 1.15;
+  color: #dce8d1;
 }
 
-.downloader-shell .transfer-tabs .transfer-tab-label {
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.65px;
+.downloader-shell .transfer-tabs .transfer-tab-count {
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1.1;
-  color: #9cb08e;
+  color: #b4e538;
+}
+
+.downloader-shell .transfer-tabs button.transfer-tab:hover:not(.selected) .transfer-tab-label {
+  color: #f2faea;
 }
 
 .downloader-shell .transfer-tabs button.transfer-tab.is-zero .transfer-tab-count {
-  color: #5b6d52;
+  color: #63755a;
 }
 
 .downloader-shell .transfer-tabs button.transfer-tab.is-active:not(.is-zero) .transfer-tab-count {
@@ -3092,13 +3097,13 @@ main.downloader-shell {
   color: #ff7482;
 }
 
-.downloader-shell .transfer-tabs button.transfer-tab.selected .transfer-tab-count {
+.downloader-shell .transfer-tabs button.transfer-tab.selected .transfer-tab-label {
   color: #f2ffba;
-  text-shadow: 0 0 8px rgba(210, 255, 120, 0.32);
+  text-shadow: 0 0 8px rgba(210, 255, 120, 0.3);
 }
 
-.downloader-shell .transfer-tabs button.transfer-tab.selected .transfer-tab-label {
-  color: #d6fb72;
+.downloader-shell .transfer-tabs button.transfer-tab.selected .transfer-tab-count {
+  color: #c8f25a;
 }
 
 .downloader-shell .transfer-monitor button.clear-history {
@@ -3225,12 +3230,13 @@ main.downloader-shell {
     gap: 3px;
   }
 
-  .downloader-shell .transfer-tabs .transfer-tab-count {
-    font-size: 15px;
+  .downloader-shell .transfer-tabs .transfer-tab-label {
+    font-size: 11.5px;
+    letter-spacing: 0.35px;
   }
 
-  .downloader-shell .transfer-tabs .transfer-tab-label {
-    font-size: 9.5px;
+  .downloader-shell .transfer-tabs .transfer-tab-count {
+    font-size: 10px;
   }
 
   .downloader-shell .transfer-controls .history-actions {
