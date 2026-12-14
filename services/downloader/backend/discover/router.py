@@ -40,7 +40,7 @@ def get_genres():
 
 @router.get("/browse")
 def browse_catalog(
-    media_type: Literal["movie", "tv"] = "movie",
+    media_type: Literal["movie", "tv", "all"] = "movie",
     mode: Literal[
         "discover", "trending", "popular", "top_rated",
         "newest", "oldest", "search"

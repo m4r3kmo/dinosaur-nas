@@ -87,6 +87,69 @@
   margin: 18px 0;
 }
 
+.cinema-favorites-toolbar h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.cinema-favorites-count {
+  padding: 2px 8px;
+  border: 1px solid #405332;
+  border-radius: 999px;
+  background: #172014;
+  color: #a4b596;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cinema-favorites-search {
+  min-width: 170px;
+  min-height: 36px;
+  padding: 6px 10px;
+  color: #e4eadf;
+  background: #171d14;
+  border: 1px solid #465137;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.cinema-favorites-search:focus {
+  outline: 1px solid #b4ef22;
+  border-color: #b4ef22;
+}
+
+.cinema-favorites-hide-owned {
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid #465137;
+  border-radius: 6px;
+  background: #171d14;
+  color: #a4b596;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.cinema-favorites-hide-owned:hover:not(:disabled) {
+  border-color: #789b39;
+  color: #e4eadf;
+}
+
+.cinema-favorites-hide-owned.active {
+  border-color: #b4ef22;
+  background: #283a1b;
+  color: #b4ef22;
+}
+
+.cinema-favorites-hide-owned:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .cinema-favorites-toolbar select {
   color: inherit;
   background: #171d14;
@@ -134,5 +197,10 @@
 
   .cinema-favorites-controls {
     width: 100%;
+  }
+
+  .cinema-favorites-search {
+    width: 100%;
+    flex: 1 1 100%;
   }
 }

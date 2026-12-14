@@ -201,8 +201,23 @@ async function request<T>(
   return data;
 }
 
+type LibraryIndexResponse = {
+  keys: string[];
+  items?: Record<string, string>;
+  jellyfin_url?: string;
+};
+
+function foldSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 export default function CinemaPage(props: {
   active?: boolean;
+  activeDownloads?: number;
+  failedDownloads?: number;
   onBack: () => void;
   onSearch: (item: MediaItem) => void;
 }) {
@@ -215,9 +230,13 @@ export default function CinemaPage(props: {
 
 function CinemaPageContent({
   active = true,
+  activeDownloads = 0,
+  failedDownloads = 0,
   onBack,
 }: {
   active?: boolean;
+  activeDownloads?: number;
+  failedDownloads?: number;
   onBack: () => void;
   onSearch: (item: MediaItem) => void;
 }) {
@@ -367,11 +386,40 @@ function CinemaPageContent({
   const [favoriteSort, setFavoriteSort] =
     useState("recent");
 
+  const [favoriteQuery, setFavoriteQuery] =
+    useState("");
+
+  const [favoriteHideOwned, setFavoriteHideOwned] =
+    useState(false);
+
+  const [library, setLibrary] =
+    useState<Set<string> | null>(null);
+
+  const [libraryItemIds, setLibraryItemIds] =
+    useState<Record<string, string>>({});
+
+  const [jellyfinBaseUrl, setJellyfinBaseUrl] =
+    useState("");
+
+  const foldedFavoriteQuery = foldSearchText(
+    favoriteQuery.trim()
+  );
+
   const favoriteItems = favorites.items
     .filter(item =>
       favoriteKind === "all" ||
       item.media_type === favoriteKind
     )
+    .filter(item =>
+      !favoriteHideOwned ||
+      !library?.has(item.key)
+    )
+    .filter(item => {
+      if (!foldedFavoriteQuery) return true;
+      return foldSearchText(
+        `${item.title} ${item.year ?? ""}`
+      ).includes(foldedFavoriteQuery);
+    })
     .sort((a, b) => {
       if (favoriteSort === "title") {
         return a.title.localeCompare(b.title);
@@ -384,6 +432,33 @@ function CinemaPageContent({
 
       return b.added_at.localeCompare(a.added_at);
     });
+
+  function jellyfinLinkFor(key: string): string | null {
+    if (!jellyfinBaseUrl) return null;
+
+    const itemId = libraryItemIds[key];
+
+    if (itemId && /^[A-Za-z0-9_-]{1,64}$/.test(itemId)) {
+      return `${jellyfinBaseUrl}/web/#/details?id=${encodeURIComponent(itemId)}`;
+    }
+
+    return jellyfinBaseUrl;
+  }
+
+  function applyLibraryIndex(data: LibraryIndexResponse) {
+    setLibrary(new Set(data.keys));
+
+    if (data.items && typeof data.items === "object") {
+      setLibraryItemIds(data.items);
+    }
+
+    if (
+      typeof data.jellyfin_url === "string" &&
+      /^https?:\/\//i.test(data.jellyfin_url)
+    ) {
+      setJellyfinBaseUrl(data.jellyfin_url.replace(/\/+$/, ""));
+    }
+  }
 
   const [kind, setKind] =
     useState<"movie" | "tv">("movie");
@@ -411,6 +486,8 @@ function CinemaPageContent({
 
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
+  const [searchScope, setSearchScope] =
+    useState<"all" | "movie" | "tv">("all");
 
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
@@ -433,9 +510,6 @@ function CinemaPageContent({
   const [genres, setGenres] =
     useState<GenreOption[]>([]);
 
-  const [library, setLibrary] =
-    useState<Set<string> | null>(null);
-
   const filterPanel = useRef<HTMLDetailsElement>(null);
 
   const supportsFilters =
@@ -456,11 +530,11 @@ function CinemaPageContent({
       if (!controller.signal.aborted) setGenres(data.genres);
     }).catch(() => {});
 
-    request<{ keys: string[] }>(
+    request<LibraryIndexResponse>(
       "library", controller.signal
     ).then(data => {
       if (!controller.signal.aborted) {
-        setLibrary(new Set(data.keys));
+        applyLibraryIndex(data);
       }
     }).catch(() => {});
 
@@ -477,11 +551,11 @@ function CinemaPageContent({
 
     const controller = new AbortController();
 
-    request<{ keys: string[] }>(
+    request<LibraryIndexResponse>(
       "library", controller.signal
     ).then(data => {
       if (!controller.signal.aborted) {
-        setLibrary(new Set(data.keys));
+        applyLibraryIndex(data);
       }
     }).catch(() => {});
 
@@ -500,7 +574,7 @@ function CinemaPageContent({
   }, [applied]);
 
   const params = new URLSearchParams({
-    media_type: kind,
+    media_type: mode === "search" ? searchScope : kind,
     mode,
     page: String(page),
   });
@@ -694,7 +768,15 @@ function CinemaPageContent({
     setLegacy(null);
     dismissTitle();
 
-    if (next === kind) return;
+    if (next === kind) {
+      if (mode === "search") {
+        setMode("discover");
+        setQuery("");
+        setSearchInput("");
+        restartCatalog();
+      }
+      return;
+    }
 
     const nextFilters = {
       ...applied,
@@ -703,6 +785,11 @@ function CinemaPageContent({
     };
 
     setKind(next);
+    if (mode === "search") {
+      setMode("discover");
+      setQuery("");
+      setSearchInput("");
+    }
     setApplied(nextFilters);
     setDraft(nextFilters);
 
@@ -1121,8 +1208,20 @@ function CinemaPageContent({
         <button
           type="button"
           className="cinema-downloads"
-          aria-label="Downloads"
-          title="Downloads"
+          aria-label={
+            activeDownloads > 0
+              ? `Downloads (${activeDownloads} active)`
+              : failedDownloads > 0
+                ? `Downloads (${failedDownloads} failed)`
+                : "Downloads"
+          }
+          title={
+            activeDownloads > 0
+              ? `Downloads (${activeDownloads} active)`
+              : failedDownloads > 0
+                ? `Downloads (${failedDownloads} failed)`
+                : "Downloads"
+          }
           onClick={onBack}
         >
           <svg
@@ -1139,6 +1238,15 @@ function CinemaPageContent({
             <path d="M4 16v5h16v-5" />
           </svg>
           <span>Downloads</span>
+          {activeDownloads > 0 ? (
+            <em className="cinema-downloads-badge is-active">
+              {activeDownloads}
+            </em>
+          ) : failedDownloads > 0 ? (
+            <em className="cinema-downloads-badge is-failed">
+              {failedDownloads}
+            </em>
+          ) : null}
         </button>
 
         <IdentityPanel compact />
@@ -1200,6 +1308,8 @@ function CinemaPageContent({
         <MovieDetail
           key={selected.key}
           item={selected}
+          owned={Boolean(library?.has(selected.key))}
+          jellyfinUrl={jellyfinLinkFor(selected.key)}
           onBack={() => dismissTitle(true)}
         />
       </section>
@@ -1212,9 +1322,30 @@ function CinemaPageContent({
         {navigation}
 
         <div className="cinema-favorites-toolbar">
-          <h2>MY FAVORITES</h2>
+          <h2>
+            MY FAVORITES
+            {favorites.items.length > 0 && (
+              <small className="cinema-favorites-count">
+                {favoriteItems.length === favorites.items.length
+                  ? `${favorites.items.length}`
+                  : `${favoriteItems.length} / ${favorites.items.length}`}
+              </small>
+            )}
+          </h2>
 
           <div className="cinema-favorites-controls">
+            <input
+              type="search"
+              className="cinema-favorites-search"
+              aria-label="Filter favorites"
+              placeholder="Filter favorites..."
+              value={favoriteQuery}
+              maxLength={120}
+              onChange={event =>
+                setFavoriteQuery(event.target.value)
+              }
+            />
+
             <nav className="cinema-categories">
               {(["all", "movie", "tv"] as const).map(value => (
                 <button
@@ -1230,6 +1361,21 @@ function CinemaPageContent({
                 </button>
               ))}
             </nav>
+
+            <button
+              type="button"
+              className={
+                "cinema-favorites-hide-owned" +
+                (favoriteHideOwned ? " active" : "")
+              }
+              aria-pressed={favoriteHideOwned}
+              disabled={!library}
+              onClick={() =>
+                setFavoriteHideOwned(previous => !previous)
+              }
+            >
+              Hide in library
+            </button>
 
             <select
               aria-label="Sort favorites"
@@ -1247,11 +1393,31 @@ function CinemaPageContent({
           <p className="cinema-note">LOADING FAVORITES...</p>
         )}
 
-        {favorites.ready && !favoriteItems.length && (
+        {favorites.ready && !favorites.items.length && (
           <p className="cinema-note">
             No favorites yet. Select the heart on any title
             to save it to your personal collection.
           </p>
+        )}
+
+        {favorites.ready &&
+          favorites.items.length > 0 &&
+          !favoriteItems.length && (
+          <div className="cinema-file-empty-filtered">
+            <p className="cinema-note">
+              No favorites match the active filter.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setFavoriteKind("all");
+                setFavoriteQuery("");
+                setFavoriteHideOwned(false);
+              }}
+            >
+              RESET FILTERS
+            </button>
+          </div>
         )}
 
         <div className="cinema-movie-grid">
@@ -1260,6 +1426,7 @@ function CinemaPageContent({
               key={`${item.media_type}:${item.id}`}
               item={item}
               owned={Boolean(library?.has(item.key))}
+              showMediaBadge={favoriteKind === "all"}
               ratingLogo={cinemaRatingTmdbLogo}
               onOpen={() => openTitle(item)}
               cachedOnly
@@ -1350,6 +1517,7 @@ function CinemaPageContent({
 
           if (value.length < 2) return;
 
+          setSearchScope("all");
           setQuery(value);
           setMode("search");
           restartCatalog();
@@ -1358,13 +1526,32 @@ function CinemaPageContent({
         <input
           type="search"
           aria-label="Search movies or TV series"
-          placeholder="Dinosaur Search..."
+          placeholder="Search movies & TV series..."
           value={searchInput}
           maxLength={200}
           onChange={event =>
             setSearchInput(event.target.value)
           }
         />
+
+        {(searchInput || mode === "search") && (
+          <button
+            type="button"
+            className="cinema-search-clear"
+            aria-label="Clear search"
+            title="Clear search"
+            onClick={() => {
+              setSearchInput("");
+              if (mode === "search") {
+                setQuery("");
+                setMode("discover");
+                restartCatalog();
+              }
+            }}
+          >
+            ×
+          </button>
+        )}
 
         <button
           type="submit"
@@ -1745,6 +1932,31 @@ function CinemaPageContent({
       <div className="cinema-results-heading">
         <h2>{collectionName || heading}</h2>
 
+        {mode === "search" && (
+          <nav
+            className="cinema-search-scope"
+            aria-label="Search media type"
+          >
+            {(["all", "movie", "tv"] as const).map(value => (
+              <button
+                type="button"
+                key={value}
+                className={searchScope === value ? "active" : ""}
+                aria-pressed={searchScope === value}
+                onClick={() => {
+                  if (searchScope === value) return;
+                  setSearchScope(value);
+                  restartCatalog();
+                }}
+              >
+                {value === "all"
+                  ? "All"
+                  : value === "movie" ? "Movies" : "TV Series"}
+              </button>
+            ))}
+          </nav>
+        )}
+
         {mode === "discover" && (
           <button
             type="button"
@@ -1812,6 +2024,9 @@ function CinemaPageContent({
             key={item.key}
             item={item}
             owned={Boolean(library?.has(item.key))}
+            showMediaBadge={
+              mode === "search" && searchScope === "all"
+            }
             ratingLogo={cinemaRatingTmdbLogo}
             onOpen={() => openTitle(item)}
           />
@@ -1862,6 +2077,7 @@ function CinemaPageContent({
 function CinemaCatalogCard({
   item,
   owned,
+  showMediaBadge = false,
   ratingLogo,
   onOpen,
   cachedOnly = false,
@@ -1871,6 +2087,7 @@ function CinemaCatalogCard({
     csfd_url?: string | null;
   };
   owned: boolean;
+  showMediaBadge?: boolean;
   ratingLogo: string;
   onOpen: () => void;
   cachedOnly?: boolean;
@@ -1924,6 +2141,12 @@ function CinemaCatalogCard({
               {owned && (
                 <span className="cinema-owned">
                   ✓ IN LIBRARY
+                </span>
+              )}
+
+              {showMediaBadge && (
+                <span className="cinema-media-type-badge">
+                  {item.media_type === "tv" ? "TV" : "MOVIE"}
                 </span>
               )}
 

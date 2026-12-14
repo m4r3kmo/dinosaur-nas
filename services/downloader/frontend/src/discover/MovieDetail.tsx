@@ -13,6 +13,7 @@ type Details = MediaItem & {
   runtime?: number;
   imdb_id?: string;
   watch_url?: string;
+  trailer_url?: string | null;
   number_of_seasons?: number;
   number_of_episodes?: number;
   seasons?: {
@@ -58,6 +59,23 @@ type SearchResponse = {
 };
 
 const FILE_PAGE_SIZE = 8;
+
+const RESOLUTION_ORDER = [
+  "4320p", "2160p", "1080p", "720p", "576p", "480p", "360p",
+];
+
+const CZ_SK_PATTERN =
+  /(?:^|[^a-z0-9])(?:cz(?:dab|dub|sub|tit|sk)?|sk(?:dab|dub|sub|tit|cz)?|cze|ces|czech|svk|slo|slovak|dabing|titulky)(?:$|[^a-z0-9])/i;
+
+function hasCzSkCue(filename: string): boolean {
+  return CZ_SK_PATTERN.test(filename);
+}
+
+function resolutionLabel(value: string): string {
+  if (value === "2160p") return "4K / 2160p";
+  if (value === "4320p") return "8K / 4320p";
+  return value;
+}
 
 const SOURCE_NAMES: Record<Provider, string> = {
   fastshare: "FastShare",
@@ -150,9 +168,13 @@ async function request<T>(
 
 export default function MovieDetail({
   item,
+  owned = false,
+  jellyfinUrl = null,
   onBack,
 }: {
   item: MediaItem;
+  owned?: boolean;
+  jellyfinUrl?: string | null;
   onBack: () => void;
 }) {
   const [detail, setDetail] =
@@ -194,6 +216,11 @@ export default function MovieDetail({
 
   const [source, setSource] =
     useState<"all" | Provider>("all");
+
+  const [resolutionFilter, setResolutionFilter] =
+    useState("All");
+
+  const [czSkOnly, setCzSkOnly] = useState(false);
 
   const [result, setResult] =
     useState<SearchResponse | null>(null);
@@ -318,6 +345,8 @@ export default function MovieDetail({
     setSearchInput(value);
     setQuery(value);
     setSource("all");
+    setResolutionFilter("All");
+    setCzSkOnly(false);
     setFilePage(1);
     setResult(null);
     setLoading(true);
@@ -475,11 +504,40 @@ export default function MovieDetail({
 
   const media = detail ?? item;
 
-  const files = (result?.results ?? [])
-    .filter(
-      file => source === "all" ||
-        file.provider === source
-    )
+  const allResults = (result?.results ?? []).map(file => ({
+    file,
+    quality: detectQuality(file),
+    czSk: hasCzSkCue(file.filename),
+  }));
+
+  const sourceEntries = allResults.filter(
+    entry => source === "all" ||
+      entry.file.provider === source
+  );
+
+  const availableResolutions = RESOLUTION_ORDER.filter(res =>
+    sourceEntries.some(entry => entry.quality === res)
+  );
+
+  const effectiveResolution =
+    resolutionFilter === "All" ||
+    availableResolutions.includes(resolutionFilter)
+      ? resolutionFilter
+      : "All";
+
+  const resolutionEntries = sourceEntries.filter(
+    entry =>
+      effectiveResolution === "All" ||
+      entry.quality === effectiveResolution
+  );
+
+  const czSkCount = resolutionEntries.filter(
+    entry => entry.czSk
+  ).length;
+
+  const files = resolutionEntries
+    .filter(entry => !czSkOnly || entry.czSk)
+    .map(entry => entry.file)
     .sort((a, b) => {
       if (fileSort === "largest") {
         return b.size - a.size;
@@ -491,6 +549,32 @@ export default function MovieDetail({
 
       return 0;
     });
+
+  const hasActiveFileFilters =
+    source !== "all" ||
+    effectiveResolution !== "All" ||
+    czSkOnly;
+
+  const safeJellyfinUrl =
+    owned &&
+    jellyfinUrl &&
+    /^https?:\/\//i.test(jellyfinUrl)
+      ? jellyfinUrl
+      : null;
+
+  const safeTrailerUrl =
+    detail?.trailer_url &&
+    /^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{6,32}$/.test(
+      detail.trailer_url
+    )
+      ? detail.trailer_url
+      : null;
+
+  const safeImdbUrl =
+    detail?.imdb_id &&
+    /^tt\d{5,12}$/.test(detail.imdb_id)
+      ? `https://www.imdb.com/title/${detail.imdb_id}/`
+      : null;
 
   const pageCount = Math.max(
     1,
@@ -615,11 +699,19 @@ export default function MovieDetail({
           )}
 
           <div className="cinema-detail-description">
-            <small>
-              {media.media_type === "movie"
-                ? "MOVIE"
-                : "TV SERIES"}
-            </small>
+            <div className="cinema-detail-kicker">
+              <small>
+                {media.media_type === "movie"
+                  ? "MOVIE"
+                  : "TV SERIES"}
+              </small>
+
+              {owned && (
+                <span className="cinema-detail-owned">
+                  ✓ IN JELLYFIN LIBRARY
+                </span>
+              )}
+            </div>
 
             <h1>{media.title}</h1>
 
@@ -655,6 +747,43 @@ export default function MovieDetail({
 
             <p>{media.overview}</p>
 
+            {(safeJellyfinUrl || safeTrailerUrl || safeImdbUrl) && (
+              <div className="cinema-detail-links">
+                {safeJellyfinUrl && (
+                  <a
+                    className="cinema-detail-link is-jellyfin"
+                    href={safeJellyfinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    ▶ WATCH IN JELLYFIN
+                  </a>
+                )}
+
+                {safeTrailerUrl && (
+                  <a
+                    className="cinema-detail-link"
+                    href={safeTrailerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    ▶ TRAILER
+                  </a>
+                )}
+
+                {safeImdbUrl && (
+                  <a
+                    className="cinema-detail-link is-imdb"
+                    href={safeImdbUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    IMDb ↗
+                  </a>
+                )}
+              </div>
+            )}
+
             {detailError && (
               <small>{detailError}</small>
             )}
@@ -689,7 +818,13 @@ export default function MovieDetail({
 
         <div className="cinema-results-heading">
           <h2>Available media</h2>
-          <span>{loading ? "SEARCHING..." : `${files.length} RESULTS`}</span>
+          <span>
+            {loading
+              ? "SEARCHING..."
+              : hasActiveFileFilters
+                ? `${files.length} / ${allResults.length} RESULTS`
+                : `${files.length} RESULTS`}
+          </span>
         </div>
 
         {item.media_type === "tv" && (
@@ -853,6 +988,51 @@ export default function MovieDetail({
           </label>
         </div>
 
+        {sourceEntries.length > 0 &&
+          (availableResolutions.length > 0 || czSkCount > 0 || czSkOnly) && (
+          <div
+            className="cinema-file-quick-filters"
+            aria-label="Filter available media"
+          >
+            {availableResolutions.length > 0 && (
+              <div className="cinema-quick-filter-group">
+                {["All", ...availableResolutions].map(value => (
+                  <button
+                    type="button"
+                    key={value}
+                    className={
+                      effectiveResolution === value ? "active" : ""
+                    }
+                    aria-pressed={effectiveResolution === value}
+                    onClick={() => {
+                      setResolutionFilter(value);
+                      setFilePage(1);
+                    }}
+                  >
+                    {value === "All" ? "ALL QUALITY" : resolutionLabel(value)}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              className={
+                "cinema-quick-filter-lang" +
+                (czSkOnly ? " active" : "")
+              }
+              aria-pressed={czSkOnly}
+              disabled={!czSkOnly && czSkCount === 0}
+              onClick={() => {
+                setCzSkOnly(previous => !previous);
+                setFilePage(1);
+              }}
+            >
+              CZ / SK ({czSkCount})
+            </button>
+          </div>
+        )}
+
         {result && Object.entries(result.sources)
           .some(([, status]) => status.status !== "ok") && (
             <p className="cinema-note">
@@ -870,7 +1050,24 @@ export default function MovieDetail({
         )}
 
         {!loading && !error && files.length === 0 && (
-          <p>No matching files found.</p>
+          allResults.length > 0 && hasActiveFileFilters ? (
+            <div className="cinema-file-empty-filtered">
+              <p>No files match the active filters.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSource("all");
+                  setResolutionFilter("All");
+                  setCzSkOnly(false);
+                  setFilePage(1);
+                }}
+              >
+                RESET FILTERS
+              </button>
+            </div>
+          ) : (
+            <p>No matching files found.</p>
+          )
         )}
 
         {renderPagination("top")}

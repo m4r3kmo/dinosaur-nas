@@ -142,7 +142,7 @@ class TMDBClient:
             f"{media_type}/{int(tmdb_id)}",
             language="en-US",
             append_to_response=(
-                "external_ids,watch/providers"
+                "external_ids,watch/providers,videos"
             ),
         )
 

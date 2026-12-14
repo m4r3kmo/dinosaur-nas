@@ -49,7 +49,10 @@ class BrowseCatalog:
         seed=0,
     ):
 
-        if media_type not in ("movie", "tv"):
+        if media_type == "all":
+            if mode != "search":
+                raise ValueError("Invalid media type")
+        elif media_type not in ("movie", "tv"):
             raise ValueError("Invalid media type")
 
         if mode not in MODES:
@@ -213,7 +216,11 @@ class BrowseCatalog:
 
         if mode == "search":
 
-            path = f"search/{media_type}"
+            path = (
+                "search/multi"
+                if media_type == "all"
+                else f"search/{media_type}"
+            )
 
             params.update({
                 "query": query,
@@ -354,8 +361,15 @@ class BrowseCatalog:
             if raw.get("adult") or not raw.get("id"):
                 continue
 
+            if media_type == "all":
+                item_kind = raw.get("media_type")
+                if item_kind not in ("movie", "tv"):
+                    continue
+            else:
+                item_kind = media_type
+
             item = self.catalog.normalize(
-                raw, media_type, provider
+                raw, item_kind, provider
             )
 
             # Never invent platform availability.
@@ -371,7 +385,21 @@ class BrowseCatalog:
 
             items.append(item)
 
-        self.attach_cached_ratings(media_type, items)
+        if media_type == "all":
+            movie_items = [
+                item for item in items
+                if item["media_type"] == "movie"
+            ]
+            tv_items = [
+                item for item in items
+                if item["media_type"] == "tv"
+            ]
+            if movie_items:
+                self.attach_cached_ratings("movie", movie_items)
+            if tv_items:
+                self.attach_cached_ratings("tv", tv_items)
+        else:
+            self.attach_cached_ratings(media_type, items)
 
         return self.response(
             mode,
