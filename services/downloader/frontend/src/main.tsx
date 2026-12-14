@@ -1364,6 +1364,28 @@ function App() {
         </div>
 
         <div className="downloader-command-actions">
+          <a
+            className="downloader-hub-link"
+            href="https://dinolab.space"
+            aria-label="Open DINOLAB Hub"
+            title="Open DINOLAB Hub"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m3 10 9-7 9 7" />
+              <path d="M5 9v12h14V9" />
+              <path d="M9 21v-8h6v8" />
+            </svg>
+            <span>DINOLAB HUB</span>
+          </a>
+
           <button
             type="button"
             className="downloader-catalog-link"
@@ -1474,7 +1496,7 @@ function App() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search files..."
+            placeholder="Dino snack hunt..."
             maxLength={200}
           />
 
@@ -1735,7 +1757,7 @@ function App() {
         tabIndex={-1}
       >
         <div className="transfer-heading">
-          <h2>Transfer Monitor</h2>
+          <h2>Download Monitor</h2>
           <div className="transfer-throughput">
             {connected && transferCounts.active > 0 && (
               <div className="transfer-dino-track" aria-hidden="true">
@@ -1754,19 +1776,29 @@ function App() {
         <div className="transfer-controls">
           <div
             className="transfer-tabs"
-            aria-label="Filter transfers"
+            aria-label="Filter downloads"
           >
-            {transferTabs.map(tab => (
-              <button
-                key={tab}
-                type="button"
-                className={transferFilter === tab ? "selected" : ""}
-                aria-pressed={transferFilter === tab}
-                onClick={() => setTransferFilter(tab)}
-              >
-                {tab} ({transferCounts[tab]})
-              </button>
-            ))}
+            {transferTabs.map(tab => {
+              const count = transferCounts[tab];
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  className={
+                    `transfer-tab is-${tab}` +
+                    (transferFilter === tab ? " selected" : "") +
+                    (count === 0 ? " is-zero" : "")
+                  }
+                  aria-pressed={transferFilter === tab}
+                  onClick={() => setTransferFilter(tab)}
+                >
+                  <span className="transfer-tab-label">{tab}</span>
+                  <strong className="transfer-tab-count">
+                    {count}
+                  </strong>
+                </button>
+              );
+            })}
           </div>
 
           <div className="history-actions">
@@ -1804,7 +1836,10 @@ function App() {
               }
               onClick={clearHistory}
             >
-              Clear history ({clearableCount})
+              Clear history
+              <span className="clear-history-count">
+                {clearableCount}
+              </span>
             </button>
           </div>
         </div>
@@ -1858,7 +1893,18 @@ function App() {
                     disabled={!connected || historyBusy}
                     onClick={() => removeTransfer(job)}
                   >
-                    ×
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
                   </button>
                 )}
               </div>
@@ -1892,7 +1938,7 @@ function App() {
                job.import_status !== "not_requested" && (
                 <span className={`status ${job.import_status}`}>
                   {job.import_status === "imported"
-                    ? "✓ Jellyfin imported"
+                    ? "✓ Dino snack secured"
                     : `Import: ${job.import_status.replace(/_/g, " ")}`}
                 </span>
               )}

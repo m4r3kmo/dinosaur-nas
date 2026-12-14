@@ -80,6 +80,58 @@ const DEFAULT_FILTERS: Filters = {
   hideOwned: false,
 };
 
+function CategoryIcon({ name }: { name: string }) {
+  switch (name) {
+    case "discover":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+        </svg>
+      );
+    case "popular":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3c.6 3.7-3 5.8-3 9.7a5 5 0 0 0 10 0c0-3-1.8-5.1-3.1-6.8-.1 1.7-1.1 2.7-2.2 2.9 1-2.2.7-4.3-1.7-5.8Z" />
+        </svg>
+      );
+    case "trending":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+          <polyline points="16 7 22 7 22 13" />
+        </svg>
+      );
+    case "top_rated":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polygon points="12 2.5 15.09 8.76 22 9.77 17 14.64 18.18 21.5 12 18.26 5.82 21.5 7 14.64 2 9.77 8.91 8.76 12 2.5" />
+        </svg>
+      );
+    case "newest":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3.2 2" />
+        </svg>
+      );
+    case "classics":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+          <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" />
+        </svg>
+      );
+  }
+}
+
 const CATEGORIES: { value: Mode; label: string }[] = [
   { value: "discover", label: "Discover" },
   { value: "popular", label: "Popular" },
@@ -1004,33 +1056,66 @@ function CinemaPageContent({
       ? `${baseHeading} on streaming`
       : baseHeading;
 
+  const isClassics =
+    !legacy &&
+    mode === "top_rated" &&
+    applied.yearFrom === "1980" &&
+    applied.yearTo === "1999";
+
   const categoryNavigation = (
-<nav className="cinema-categories">
-        {CATEGORIES.map(category => (
+    <nav
+      className="cinema-categories cinema-catalog-categories"
+      aria-label="Catalog sections"
+    >
+      {CATEGORIES.map(category => {
+        const isActive =
+          !legacy &&
+          mode === category.value &&
+          !(category.value === "top_rated" && isClassics);
+
+        return (
           <button
+            type="button"
             key={category.value}
             className={
-              !legacy && mode === category.value ? "active" : ""
+              `cinema-cat-btn is-${category.value}` +
+              (isActive ? " active" : "")
             }
+            aria-pressed={isActive}
             onClick={() => chooseMode(category.value)}
           >
-            {category.label}
+            <CategoryIcon name={category.value} />
+            <span>{category.label}</span>
           </button>
-        ))}
+        );
+      })}
 
-        <button onClick={classics}>
-          Classics
-        </button>
+      <button
+        type="button"
+        className={
+          "cinema-cat-btn is-classics" +
+          (isClassics ? " active" : "")
+        }
+        aria-pressed={isClassics}
+        onClick={classics}
+      >
+        <CategoryIcon name="classics" />
+        <span>Classics</span>
+      </button>
 
-        <button
-          className={legacy === "releases" ? "active" : ""}
-          onClick={() => setLegacy("releases")}
-        >
-          New Releases
-        </button>
-
-
-      </nav>
+      <button
+        type="button"
+        className={
+          "cinema-cat-btn is-releases" +
+          (legacy === "releases" ? " active" : "")
+        }
+        aria-pressed={legacy === "releases"}
+        onClick={() => setLegacy("releases")}
+      >
+        <CategoryIcon name="releases" />
+        <span>New Releases</span>
+      </button>
+    </nav>
   );
 
   const [showBackToTop, setShowBackToTop] =
@@ -1301,15 +1386,14 @@ function CinemaPageContent({
       <section className="cinema-page">
         {navigation}
 
-        <div className="cinema-favorites-detail">
-          <FavoriteButton item={selected} inline />
-        </div>
-
         <MovieDetail
           key={selected.key}
           item={selected}
           owned={Boolean(library?.has(selected.key))}
           jellyfinUrl={jellyfinLinkFor(selected.key)}
+          favoriteAction={
+            <FavoriteButton item={selected} inline showLabel />
+          }
           onBack={() => dismissTitle(true)}
         />
       </section>
@@ -1488,7 +1572,7 @@ function CinemaPageContent({
               className="cinema-primary"
               onClick={() => openTitle(hero)}
             >
-              EXPLORE TITLE →
+              MOVIE HUNT →
             </button>
           </div>
           {heroCandidates.length > 1 && (
@@ -1691,21 +1775,114 @@ function CinemaPageContent({
 
       <details
         ref={filterPanel}
-        className="cinema-filters"
+        className="cinema-filters cinema-catalog-filters"
       >
-        <summary>
-          <span>☷ CATALOG FILTERS</span>
-          <small>
-            {activeFilters
-              ? `${activeFilters} ACTIVE`
-              : "DEFAULT"}
-          </small>
+        <summary className="cinema-catalog-filters-summary">
+          <span className="cinema-filters-title">
+            <span className="cinema-filters-icon-box" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <circle cx="9" cy="6" r="2" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <circle cx="15" cy="12" r="2" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+                <circle cx="11" cy="18" r="2" />
+              </svg>
+            </span>
+            <span>CATALOG FILTERS</span>
+          </span>
+
+          <span className="cinema-filters-status">
+            <small
+              className={
+                "cinema-filters-badge" +
+                (activeFilters ? " is-active" : "")
+              }
+            >
+              {activeFilters > 0 && (
+                <i className="cinema-filters-dot" aria-hidden="true" />
+              )}
+              {activeFilters
+                ? `${activeFilters} ACTIVE`
+                : "DEFAULT"}
+            </small>
+
+            <span className="cinema-filters-chevron" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
+          </span>
         </summary>
 
         <div className="cinema-filter-content">
 
           {supportsFilters ? (
             <>
+              {genres.some(genre => genre[kind].length > 0) && (
+                <div className="cinema-genre-chips-block">
+                  <div className="cinema-genre-chips-head">
+                    <span className="cinema-genre-chips-title">
+                      GENRES
+                      {draft.genres.length > 0 && (
+                        <em>{draft.genres.length}</em>
+                      )}
+                    </span>
+
+                    {draft.genres.length > 0 && (
+                      <button
+                        type="button"
+                        className="cinema-genre-clear"
+                        onClick={() => updateDraft("genres", [])}
+                      >
+                        Clear genres
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="cinema-genre-chips">
+                    {genres
+                      .filter(genre => genre[kind].length > 0)
+                      .map(genre => {
+                        const checked = draft.genres.includes(genre.id);
+                        return (
+                          <button
+                            type="button"
+                            key={genre.id}
+                            className={
+                              "cinema-genre-chip" +
+                              (checked ? " active" : "")
+                            }
+                            aria-pressed={checked}
+                            onClick={() => updateDraft(
+                              "genres",
+                              checked
+                                ? draft.genres.filter(id => id !== genre.id)
+                                : [...draft.genres, genre.id]
+                            )}
+                          >
+                            {genre.label}
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
               <div className="cinema-filter-grid">
 
                 <label>
@@ -1739,47 +1916,6 @@ function CinemaPageContent({
                     ))}
                   </select>
                 </label>
-
-                <div className="cinema-genre-field">
-                  <span>Genres</span>
-
-                  <details className="cinema-genre-select">
-                    <summary>
-                      {draft.genres.length
-                        ? `${draft.genres.length} selected`
-                        : "All genres"}
-                    </summary>
-
-                    <div className="cinema-genre-options">
-                      {genres.filter(
-                        genre => genre[kind].length > 0
-                      ).map(genre => (
-                        <label key={genre.id}>
-                          <input
-                            type="checkbox"
-                            checked={draft.genres.includes(genre.id)}
-                            onChange={() => updateDraft(
-                              "genres",
-                              draft.genres.includes(genre.id)
-                                ? draft.genres.filter(
-                                    id => id !== genre.id
-                                  )
-                                : [...draft.genres, genre.id]
-                            )}
-                          />
-                          <span>{genre.label}</span>
-                        </label>
-                      ))}
-
-                      <button
-                        type="button"
-                        onClick={() => updateDraft("genres", [])}
-                      >
-                        Clear selection
-                      </button>
-                    </div>
-                  </details>
-                </div>
 
                 <label>
                   Year from
@@ -1892,40 +2028,43 @@ function CinemaPageContent({
             </>
           ) : (
             <p className="cinema-note">
-              Advanced filters are available in Popular,
+              Advanced filters are available in Discover, Popular,
               Top Rated and Newest.
             </p>
           )}
 
-          <label className="cinema-checkbox">
-            <input
-              type="checkbox"
-              checked={draft.hideOwned}
-              disabled={!library}
-              onChange={event =>
-                updateDraft(
-                  "hideOwned", event.target.checked
-                )
-              }
-            />
+          <div className="cinema-filter-footer">
+            <label className="cinema-checkbox">
+              <input
+                type="checkbox"
+                checked={draft.hideOwned}
+                disabled={!library}
+                onChange={event =>
+                  updateDraft(
+                    "hideOwned", event.target.checked
+                  )
+                }
+              />
 
-            Hide movies already in Jellyfin
-          </label>
+              Hide titles already in DINOCINEMA
+            </label>
+
+            <div className="cinema-filter-actions">
+              <button type="button" onClick={resetFilters}>RESET</button>
+
+              <button
+                type="button"
+                className="cinema-primary"
+                onClick={applyFilters}
+              >
+                APPLY FILTERS
+              </button>
+            </div>
+          </div>
 
           {filterError && (
             <p className="cinema-error">{filterError}</p>
           )}
-
-          <div className="cinema-filter-actions">
-            <button onClick={resetFilters}>RESET</button>
-
-            <button
-              className="cinema-primary"
-              onClick={applyFilters}
-            >
-              APPLY FILTERS
-            </button>
-          </div>
         </div>
       </details>
 
@@ -2151,7 +2290,7 @@ function CinemaCatalogCard({
               )}
 
               <span className="cinema-poster-action">
-                EXPLORE TITLE →
+                MOVIE HUNT →
               </span>
             </div>
 

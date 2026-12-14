@@ -83,6 +83,84 @@ function enqueue(task: () => Promise<void>) {
   };
 }
 
+function normalizeMediaLanguage(raw?: string | null): string | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().toUpperCase();
+  if (
+    !cleaned ||
+    cleaned === "UND" ||
+    cleaned === "UNDEFINED" ||
+    cleaned === "DEFINED" ||
+    cleaned === "UNKNOWN" ||
+    cleaned === "NEDEFINOVÁNO" ||
+    cleaned === "NEDEFINOVANO" ||
+    cleaned === "—"
+  ) {
+    return null;
+  }
+  if (
+    ["CZ", "CS", "CZE", "CES", "CZECH", "ČEŠTINA", "CESKY", "ČESKY"].includes(cleaned)
+  ) {
+    return "CZ";
+  }
+  if (
+    ["SK", "SLK", "SLO", "SLOVAK", "SLOVENČINA", "SLOVENSKY"].includes(cleaned)
+  ) {
+    return "SK";
+  }
+  if (["EN", "ENG", "ENGLISH", "ANGLICKY"].includes(cleaned)) {
+    return "ENG";
+  }
+  return cleaned;
+}
+
+function formatAudioSummary(metadata: Metadata | null): string | null {
+  if (!metadata) return null;
+
+  const rawLangs = [
+    ...(metadata.audio_languages ?? []),
+    ...(metadata.audio ?? []).map(track => track.language),
+  ];
+
+  const unique: string[] = [];
+  for (const lang of rawLangs) {
+    const normalized = normalizeMediaLanguage(lang);
+    if (normalized && !unique.includes(normalized)) {
+      unique.push(normalized);
+    }
+  }
+
+  const preferred = ["CZ", "SK", "ENG"].filter(code => unique.includes(code));
+  const selected = preferred.length > 0 ? preferred : unique.slice(0, 3);
+
+  if (selected.length > 0) {
+    return `Audio: ${selected.join("/")}`;
+  }
+
+  if ((metadata.audio?.length ?? 0) > 0) {
+    return `${metadata.audio!.length} AUDIO`;
+  }
+
+  return null;
+}
+
+function formatSubtitleSummary(metadata: Metadata | null): string | null {
+  if (!metadata?.subtitles?.length) return null;
+
+  const unique: string[] = [];
+  for (const lang of metadata.subtitles) {
+    const normalized = normalizeMediaLanguage(lang);
+    if (normalized && !unique.includes(normalized)) {
+      unique.push(normalized);
+    }
+  }
+
+  const preferred = ["CZ", "SK", "ENG"].filter(code => unique.includes(code));
+  if (preferred.length === 0) return null;
+
+  return `Title: ${preferred.join("/")}`;
+}
+
 function metadataQuality(metadata: Metadata | null) {
   if (!metadata) return null;
 
@@ -276,9 +354,59 @@ export default function FileTechnicalMetadata({
     </>
   );
 
+  const audioSummaryLabel = formatAudioSummary(metadata);
+  const subtitleSummaryLabel = formatSubtitleSummary(metadata);
+
   const technicalDetails = metadata && (
         <details className="cinema-technical-details">
-          <summary>Details</summary>
+          <summary className="cinema-technical-summary">
+            <span className="cinema-technical-summary-label">
+              <svg
+                className="cinema-technical-summary-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <circle cx="9" cy="6" r="2" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <circle cx="15" cy="12" r="2" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+                <circle cx="11" cy="18" r="2" />
+              </svg>
+              <span>FILE DETAILS</span>
+              {audioSummaryLabel && (
+                <em className="cinema-technical-summary-meta">
+                  {audioSummaryLabel}
+                </em>
+              )}
+              {subtitleSummaryLabel && (
+                <em className="cinema-technical-summary-meta is-subtitles">
+                  {subtitleSummaryLabel}
+                </em>
+              )}
+            </span>
+
+            <span
+              className="cinema-technical-summary-chevron"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
+          </summary>
 
           <div className="cinema-technical-body">
           <div className="cinema-technical-video">
