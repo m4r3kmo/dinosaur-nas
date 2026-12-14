@@ -178,19 +178,26 @@
   font-size: 0.85rem;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 960px) {
+  .cinema-shell .cinema-linked-card .cinema-card-ratings {
+    padding-inline-end: 26px;
+  }
+
   .cinema-shell .cinema-favorite-button {
-    width: 32px;
-    height: 32px;
-    bottom: 3px;
-    right: 3px;
+    width: 26px;
+    height: 26px;
+    padding: 4px;
+    bottom: 5px;
+    right: 4px;
   }
 
   .cinema-shell .cinema-favorite-button svg {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
   }
+}
 
+@media (max-width: 600px) {
   .cinema-shell .cinema-topbar .cinema-favorites-nav span {
     display: none;
   }
