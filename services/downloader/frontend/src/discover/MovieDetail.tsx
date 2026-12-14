@@ -1,4 +1,5 @@
 import { useConfirm } from "../ConfirmDialog";
+import dinosaurLogo from "../dinosaur.svg";
 import CsfdRatingLink from "./CsfdRatingLink";
 import FileTechnicalMetadata from "./FileTechnicalMetadata";
 import { detectQuality } from "../fileQuality";
@@ -767,7 +768,13 @@ export default function MovieDetail({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    ▶ WATCH IN JELLYFIN
+                    <img
+                      src={dinosaurLogo}
+                      alt=""
+                      className="cinema-detail-dino-icon"
+                      aria-hidden="true"
+                    />
+                    <span>WATCH IN DINOCINEMA</span>
                   </a>
                 )}
 

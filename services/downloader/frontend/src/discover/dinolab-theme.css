@@ -4214,6 +4214,14 @@ main.cinema-shell,
   color: #b4ef22;
 }
 
+.cinema-shell .cinema-detail-dino-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
 .cinema-shell .cinema-detail-link.is-imdb {
   border-color: #786426;
   color: #f3ce53;
