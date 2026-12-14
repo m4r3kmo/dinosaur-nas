@@ -1496,7 +1496,7 @@ function App() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search files..."
+            placeholder="Dino snack hunt..."
             maxLength={200}
           />
 
@@ -1778,20 +1778,27 @@ function App() {
             className="transfer-tabs"
             aria-label="Filter downloads"
           >
-            {transferTabs.map(tab => (
-              <button
-                key={tab}
-                type="button"
-                className={transferFilter === tab ? "selected" : ""}
-                aria-pressed={transferFilter === tab}
-                onClick={() => setTransferFilter(tab)}
-              >
-                <span>{tab}</span>
-                <em className="transfer-tab-count">
-                  {transferCounts[tab]}
-                </em>
-              </button>
-            ))}
+            {transferTabs.map(tab => {
+              const count = transferCounts[tab];
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  className={
+                    `transfer-tab is-${tab}` +
+                    (transferFilter === tab ? " selected" : "") +
+                    (count === 0 ? " is-zero" : "")
+                  }
+                  aria-pressed={transferFilter === tab}
+                  onClick={() => setTransferFilter(tab)}
+                >
+                  <strong className="transfer-tab-count">
+                    {count}
+                  </strong>
+                  <span className="transfer-tab-label">{tab}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="history-actions">
@@ -1829,7 +1836,10 @@ function App() {
               }
               onClick={clearHistory}
             >
-              Clear history ({clearableCount})
+              Clear history
+              <span className="clear-history-count">
+                {clearableCount}
+              </span>
             </button>
           </div>
         </div>
@@ -1928,7 +1938,7 @@ function App() {
                job.import_status !== "not_requested" && (
                 <span className={`status ${job.import_status}`}>
                   {job.import_status === "imported"
-                    ? "✓ Jellyfin imported"
+                    ? "✓ Dino snack secured"
                     : `Import: ${job.import_status.replace(/_/g, " ")}`}
                 </span>
               )}
