@@ -1364,6 +1364,28 @@ function App() {
         </div>
 
         <div className="downloader-command-actions">
+          <a
+            className="downloader-hub-link"
+            href="https://dinolab.space"
+            aria-label="Open DINOLAB Hub"
+            title="Open DINOLAB Hub"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m3 10 9-7 9 7" />
+              <path d="M5 9v12h14V9" />
+              <path d="M9 21v-8h6v8" />
+            </svg>
+            <span>DINOLAB HUB</span>
+          </a>
+
           <button
             type="button"
             className="downloader-catalog-link"
@@ -1735,7 +1757,7 @@ function App() {
         tabIndex={-1}
       >
         <div className="transfer-heading">
-          <h2>Transfer Monitor</h2>
+          <h2>Download Monitor</h2>
           <div className="transfer-throughput">
             {connected && transferCounts.active > 0 && (
               <div className="transfer-dino-track" aria-hidden="true">
@@ -1754,7 +1776,7 @@ function App() {
         <div className="transfer-controls">
           <div
             className="transfer-tabs"
-            aria-label="Filter transfers"
+            aria-label="Filter downloads"
           >
             {transferTabs.map(tab => (
               <button
@@ -1764,7 +1786,10 @@ function App() {
                 aria-pressed={transferFilter === tab}
                 onClick={() => setTransferFilter(tab)}
               >
-                {tab} ({transferCounts[tab]})
+                <span>{tab}</span>
+                <em className="transfer-tab-count">
+                  {transferCounts[tab]}
+                </em>
               </button>
             ))}
           </div>
@@ -1858,7 +1883,18 @@ function App() {
                     disabled={!connected || historyBusy}
                     onClick={() => removeTransfer(job)}
                   >
-                    ×
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
                   </button>
                 )}
               </div>

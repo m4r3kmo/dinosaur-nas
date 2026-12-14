@@ -179,9 +179,11 @@ export function HeartIcon({
 export function FavoriteButton({
   item,
   inline = false,
+  showLabel = false,
 }: {
   item: MediaItem;
   inline?: boolean;
+  showLabel?: boolean;
 }) {
   const favorites = useFavorites();
 
@@ -204,6 +206,7 @@ export function FavoriteButton({
         "cinema-favorite-button",
         active ? "is-favorite" : "",
         inline ? "is-inline" : "",
+        showLabel ? "has-label" : "",
       ].filter(Boolean).join(" ")}
       aria-label={`${label}: ${item.title}`}
       aria-pressed={active}
@@ -218,6 +221,9 @@ export function FavoriteButton({
       }}
     >
       <HeartIcon filled={active} />
+      {showLabel && (
+        <span>{active ? "FAVORITED" : "FAVORITE"}</span>
+      )}
     </button>
   );
 }

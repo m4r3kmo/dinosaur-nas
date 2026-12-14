@@ -2937,3 +2937,363 @@ main.downloader-shell {
     min-height: 44px;
   }
 }
+
+/* Downloader UI polish: stats baseline, DINOLAB Hub link, raised monitor tabs & remove button */
+
+.downloader-shell > .stats > section {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.downloader-shell > .stats > section > h2 {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.downloader-hub-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  border: 1px solid #68813d;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #25351b, #1b2815);
+  color: #b4ef22;
+  font-family: "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.downloader-hub-link:hover,
+.downloader-hub-link:focus-visible {
+  border-color: #b4ef22;
+  background: #30431e;
+}
+
+.downloader-hub-link svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.downloader-shell .transfer-controls .transfer-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.downloader-shell .transfer-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid #486036;
+  border-top-color: #66864d;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #28391f 0%, #172313 62%, #121b0e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(215, 255, 135, 0.16),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.4),
+    0 3px 7px rgba(0, 0, 0, 0.38);
+  color: #c9d8bc;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  transition:
+    transform .1s ease,
+    border-color .15s ease,
+    background .15s ease,
+    box-shadow .15s ease,
+    color .15s ease;
+}
+
+.downloader-shell .transfer-tabs button:hover:not(.selected) {
+  border-color: #82aa42;
+  border-top-color: #a6d458;
+  background: linear-gradient(180deg, #344a26 0%, #1f2e18 100%);
+  color: #eef5e6;
+}
+
+.downloader-shell .transfer-tabs button:active {
+  transform: translateY(1px);
+}
+
+.downloader-shell .transfer-tabs button.selected {
+  border-color: #c2f740;
+  border-top-color: #e6ff96;
+  background: linear-gradient(180deg, #c0f539 0%, #8ec71b 100%);
+  color: #0b1308;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+    0 0 14px rgba(180, 239, 34, 0.3),
+    0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+.downloader-shell .transfer-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(8, 14, 7, 0.65);
+  border: 1px solid rgba(180, 239, 34, 0.24);
+  color: #b4d18e;
+  font-style: normal;
+  font-size: 10.5px;
+  line-height: 1.1;
+}
+
+.downloader-shell .transfer-tabs button.selected .transfer-tab-count {
+  background: rgba(10, 18, 8, 0.2);
+  border-color: rgba(10, 18, 8, 0.35);
+  color: #0b1308;
+}
+
+.downloader-shell .transfer-monitor button.clear-history,
+.downloader-shell #transfer-monitor button.transfer-control-button {
+  min-height: 36px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.38),
+    0 3px 7px rgba(0, 0, 0, 0.38);
+  font-weight: 700;
+}
+
+.downloader-shell .transfer-monitor button.clear-history {
+  border: 1px solid #485e38;
+  border-top-color: #627f4c;
+  background: linear-gradient(180deg, #25331d 0%, #162012 100%);
+  color: #cad8be;
+}
+
+.downloader-shell .transfer-monitor button.clear-history:hover:not(:disabled) {
+  border-color: #ef5264;
+  background: linear-gradient(180deg, #421f23 0%, #2a1316 100%);
+  color: #ffadb4;
+}
+
+.downloader-shell #transfer-monitor button.cancel {
+  border-color: #a6494c;
+  border-top-color: #cc6064;
+  background: linear-gradient(180deg, #472124 0%, #2c1416 100%);
+  color: #ff99a1;
+}
+
+.downloader-shell #transfer-monitor button.cancel:hover:not(:disabled) {
+  border-color: #ef5264;
+  background: linear-gradient(180deg, #59282c 0%, #38181b 100%);
+  color: #ffc5ca;
+}
+
+.downloader-shell .transfer-monitor button.remove-transfer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid #5c3638;
+  border-top-color: #7c4a4d;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #321b1d 0%, #1d1011 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 165, 173, 0.18),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.38),
+    0 2px 6px rgba(0, 0, 0, 0.36);
+  color: #f09098;
+  transition:
+    transform .1s ease,
+    border-color .15s ease,
+    background .15s ease,
+    color .15s ease;
+}
+
+.downloader-shell .transfer-monitor button.remove-transfer svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.downloader-shell .transfer-monitor button.remove-transfer:hover:not(:disabled) {
+  border-color: #ef5264;
+  border-top-color: #ff7a89;
+  background: linear-gradient(180deg, #4e2226 0%, #311518 100%);
+  color: #ffd0d4;
+}
+
+.downloader-shell .transfer-monitor button.remove-transfer:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+@media (max-width: 700px) {
+  .downloader-shell .downloader-hub-link {
+    width: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 7px;
+  }
+
+  .downloader-shell .downloader-hub-link span {
+    display: none;
+  }
+
+  .downloader-shell .transfer-controls .transfer-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .downloader-shell .transfer-tabs button {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 7px 5px;
+    gap: 4px;
+    font-size: 10.5px;
+  }
+
+  .downloader-shell .transfer-tab-count {
+    min-width: 18px;
+    padding: 1px 5px;
+    font-size: 10px;
+  }
+
+  .downloader-shell .transfer-controls .history-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+  }
+
+  .downloader-shell .transfer-controls .history-actions button {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+  }
+
+  .downloader-shell .transfer-monitor button.remove-transfer {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+  }
+
+  .downloader-shell .transfer-monitor button.remove-transfer svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* Unified raised DINOLAB header buttons in Downloader (Hub, Catalog, Account) */
+
+.downloader-shell .downloader-command-actions
+:is(.downloader-hub-link, .downloader-catalog-link),
+.downloader-shell .downloader-command-actions .cinema-account > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  box-sizing: border-box;
+  border: 1px solid #4e6939;
+  border-top-color: #709552;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #2d4222 0%, #1c2a15 56%, #14200f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(220, 255, 140, 0.2),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.42),
+    0 3px 8px rgba(0, 0, 0, 0.42);
+  color: #c2f53c;
+  transition:
+    transform .1s ease,
+    border-color .15s ease,
+    background .15s ease,
+    box-shadow .15s ease,
+    color .15s ease;
+}
+
+.downloader-shell .downloader-command-actions .cinema-account > summary {
+  padding: 7px 12px;
+  gap: 8px;
+}
+
+.downloader-shell .downloader-command-actions .cinema-account-name {
+  color: #e5f1db;
+}
+
+.downloader-shell .downloader-command-actions
+:is(.downloader-hub-link, .downloader-catalog-link):hover,
+.downloader-shell .downloader-command-actions
+:is(.downloader-hub-link, .downloader-catalog-link):focus-visible,
+.downloader-shell .downloader-command-actions .cinema-account > summary:hover,
+.downloader-shell .downloader-command-actions .cinema-account[open] > summary {
+  border-color: #b4ef22;
+  border-top-color: #deff85;
+  background: linear-gradient(180deg, #3c572b 0%, #243719 56%, #1b2912 100%);
+  color: #dcff75;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 255, 160, 0.3),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.36),
+    0 0 14px rgba(180, 239, 34, 0.22),
+    0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.downloader-shell .downloader-command-actions
+:is(.downloader-hub-link, .downloader-catalog-link):active,
+.downloader-shell .downloader-command-actions .cinema-account > summary:active {
+  transform: translateY(1px);
+}
+
+.downloader-shell .downloader-command-actions
+:is(.downloader-hub-link, .downloader-catalog-link) svg,
+.downloader-shell .downloader-command-actions .cinema-account > summary svg.cinema-account-icon {
+  display: block;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px rgba(180, 239, 34, 0.22));
+}
+
+@media (max-width: 700px) {
+  .downloader-shell .downloader-command-actions {
+    gap: 6px;
+  }
+
+  .downloader-shell .downloader-command-actions
+  :is(.downloader-hub-link, .downloader-catalog-link),
+  .downloader-shell .downloader-command-actions .cinema-account > summary {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
+    gap: 0;
+    border-radius: 8px;
+  }
+
+  .downloader-shell .downloader-command-actions .cinema-account .cinema-account-chevron {
+    display: none;
+  }
+
+  .downloader-shell .downloader-command-actions
+  :is(.downloader-hub-link, .downloader-catalog-link) svg,
+  .downloader-shell .downloader-command-actions .cinema-account > summary svg.cinema-account-icon {
+    width: 18px;
+    height: 18px;
+  }
+}

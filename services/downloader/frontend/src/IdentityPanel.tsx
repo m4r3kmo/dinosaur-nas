@@ -2,6 +2,24 @@ import { useEffect, useId, useState } from "react";
 import { authFetch } from "./authFetch";
 
 
+function AccountIcon() {
+  return (
+    <svg
+      className="cinema-account-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </svg>
+  );
+}
+
 function BinarySpyAvatar({ compact = false }: { compact?: boolean }) {
   const patternId = useId();
   const size = compact
@@ -113,8 +131,11 @@ export default function IdentityPanel({
   if (compact) {
     return (
       <details className="cinema-account">
-        <summary aria-label="Account menu">
-          <BinarySpyAvatar compact />
+        <summary
+          aria-label="Account menu"
+          title={identity?.display_name ?? "Account"}
+        >
+          <AccountIcon />
 
           <div className="cinema-account-details">
             <span className="cinema-account-name">

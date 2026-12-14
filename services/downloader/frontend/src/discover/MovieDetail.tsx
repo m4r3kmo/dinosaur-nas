@@ -5,6 +5,7 @@ import FileTechnicalMetadata from "./FileTechnicalMetadata";
 import { detectQuality } from "../fileQuality";
 import { sanitizeMediaTitle } from "../mediaTitle";
 import RatingLogos from "./RatingLogos";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { authFetch } from "../authFetch";
 import { safeThumbnail } from "../safeThumbnail";
@@ -74,8 +75,8 @@ function hasCzSkCue(filename: string): boolean {
 }
 
 function resolutionLabel(value: string): string {
-  if (value === "2160p") return "4K / 2160p";
-  if (value === "4320p") return "8K / 4320p";
+  if (value === "2160p") return "4K 2160p";
+  if (value === "4320p") return "8K 4320p";
   return value;
 }
 
@@ -172,11 +173,13 @@ export default function MovieDetail({
   item,
   owned = false,
   jellyfinUrl = null,
+  favoriteAction = null,
   onBack,
 }: {
   item: MediaItem;
   owned?: boolean;
   jellyfinUrl?: string | null;
+  favoriteAction?: ReactNode;
   onBack: () => void;
 }) {
   const confirm = useConfirm();
@@ -683,11 +686,11 @@ export default function MovieDetail({
     <section className="cinema-page cinema-detail">
 
       <nav className="cinema-detail-nav">
-        <button onClick={onBack}>
+        <button type="button" onClick={onBack}>
           ← BACK TO CATALOG
         </button>
 
-
+        {favoriteAction}
       </nav>
 
       <section className="cinema-detail-hero">
@@ -720,7 +723,7 @@ export default function MovieDetail({
 
               {owned && (
                 <span className="cinema-detail-owned">
-                  ✓ IN JELLYFIN LIBRARY
+                  ✓ IN DINOCINEMA LIBRARY
                 </span>
               )}
             </div>
@@ -1027,27 +1030,45 @@ export default function MovieDetail({
                       setFilePage(1);
                     }}
                   >
-                    {value === "All" ? "ALL QUALITY" : resolutionLabel(value)}
+                    {value === "All" ? "ALL" : resolutionLabel(value)}
                   </button>
                 ))}
               </div>
             )}
 
-            <button
-              type="button"
-              className={
-                "cinema-quick-filter-lang" +
-                (czSkOnly ? " active" : "")
-              }
-              aria-pressed={czSkOnly}
-              disabled={!czSkOnly && czSkCount === 0}
-              onClick={() => {
-                setCzSkOnly(previous => !previous);
-                setFilePage(1);
-              }}
-            >
-              CZ / SK ({czSkCount})
-            </button>
+            <div className="cinema-quick-filter-lang-row">
+              <button
+                type="button"
+                className={
+                  "cinema-quick-filter-lang" +
+                  (czSkOnly ? " active" : "")
+                }
+                aria-pressed={czSkOnly}
+                disabled={!czSkOnly && czSkCount === 0}
+                onClick={() => {
+                  setCzSkOnly(previous => !previous);
+                  setFilePage(1);
+                }}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+                <span>CZ/SK Dabing</span>
+                <em className="cinema-quick-filter-count">
+                  {czSkCount}
+                </em>
+              </button>
+            </div>
           </div>
         )}
 

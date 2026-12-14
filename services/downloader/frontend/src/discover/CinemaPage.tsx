@@ -1301,15 +1301,14 @@ function CinemaPageContent({
       <section className="cinema-page">
         {navigation}
 
-        <div className="cinema-favorites-detail">
-          <FavoriteButton item={selected} inline />
-        </div>
-
         <MovieDetail
           key={selected.key}
           item={selected}
           owned={Boolean(library?.has(selected.key))}
           jellyfinUrl={jellyfinLinkFor(selected.key)}
+          favoriteAction={
+            <FavoriteButton item={selected} inline showLabel />
+          }
           onBack={() => dismissTitle(true)}
         />
       </section>
