@@ -3242,12 +3242,12 @@ main.downloader-shell {
 }
 
 .downloader-shell .downloader-command-actions .cinema-account > summary {
-  padding: 7px 12px;
-  gap: 8px;
-}
-
-.downloader-shell .downloader-command-actions .cinema-account-name {
-  color: #e5f1db;
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  gap: 0;
 }
 
 .downloader-shell .downloader-command-actions
@@ -3284,15 +3284,17 @@ main.downloader-shell {
 
 .downloader-shell .downloader-command-actions .cinema-account > summary svg.cinema-account-avatar {
   display: block;
-  width: 29px;
-  height: 29px;
-  min-width: 29px;
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  width: 34px;
+  min-width: 34px;
+  max-width: 34px;
+  height: 34px;
+  aspect-ratio: 1 / 1;
   box-sizing: border-box;
   border: 1px solid #597940;
-  border-radius: 6px;
-  padding: 1px;
-  background: #0d120c;
+  border-radius: 7px;
+  padding: 0;
+  background: #111111;
   overflow: hidden;
   box-shadow:
     inset 0 0 0 1px rgba(0, 0, 0, 0.45),
@@ -3321,10 +3323,6 @@ main.downloader-shell {
     border-radius: 8px;
   }
 
-  .downloader-shell .downloader-command-actions .cinema-account .cinema-account-chevron {
-    display: none;
-  }
-
   .downloader-shell .downloader-command-actions
   :is(.downloader-hub-link, .downloader-catalog-link) svg {
     width: 22px;
@@ -3332,9 +3330,10 @@ main.downloader-shell {
   }
 
   .downloader-shell .downloader-command-actions .cinema-account > summary svg.cinema-account-avatar {
-    width: 27px;
-    height: 27px;
-    min-width: 27px;
+    width: 28px;
+    min-width: 28px;
+    max-width: 28px;
+    height: 28px;
     border-radius: 6px;
   }
 }

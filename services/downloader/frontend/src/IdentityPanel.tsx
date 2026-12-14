@@ -8,8 +8,9 @@ function BinarySpyAvatar({ compact = false }: { compact?: boolean }) {
   return (
     <svg
       className={
-        "identity-avatar identity-bot dinocinema-binary-spy" +
-        (compact ? " cinema-account-avatar" : "")
+        compact
+          ? "dinocinema-binary-spy cinema-account-avatar"
+          : "identity-avatar identity-bot dinocinema-binary-spy"
       }
       viewBox="0 0 64 64"
       aria-hidden="true"
@@ -44,9 +45,9 @@ function BinarySpyAvatar({ compact = false }: { compact?: boolean }) {
       </defs>
 
       <rect width="64" height="64"
-        rx="7" fill="#111111" />
+        rx={compact ? "0" : "7"} fill="#111111" />
       <rect width="64" height="64"
-        rx="7" fill={`url(#${patternId})`} />
+        rx={compact ? "0" : "7"} fill={`url(#${patternId})`} />
 
       <path
         d="M23 8L32 9L41 8L46 23
@@ -118,25 +119,6 @@ export default function IdentityPanel({
           title={identity?.display_name ?? "Account"}
         >
           <BinarySpyAvatar compact />
-
-          <div className="cinema-account-details">
-            <span className="cinema-account-name">
-              {identity?.display_name ?? "Account"}
-            </span>
-
-            {identity && (
-              <small className="cinema-account-auth">
-                {identity.authentication.toUpperCase() === "OIDC"
-                  ? "● SSO AUTHENTICATED"
-                  : "● LOCAL ACCESS"}
-              </small>
-            )}
-          </div>
-
-          <span
-            className="cinema-account-chevron"
-            aria-hidden="true"
-          />
         </summary>
 
         <div className="cinema-account-menu">
