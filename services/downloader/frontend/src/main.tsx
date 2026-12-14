@@ -4,7 +4,7 @@ import IdentityPanel from "./IdentityPanel";
 import { authFetch } from "./authFetch";
 import { safeThumbnail } from "./safeThumbnail";
 import { useRef as useTransferRef } from "react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 import DiscoverPage from "./discover/CinemaPage";
@@ -283,32 +283,95 @@ function App() {
   const [discoverOpen, setDiscoverOpen] = useState(
     window.location.hash !== "#/downloads"
   );
+  const [discoverMounted, setDiscoverMounted] = useState(
+    window.location.hash !== "#/downloads"
+  );
+
+  const discoverOpenRef = useTransferRef(discoverOpen);
+  const discoverScrollRef = useTransferRef(0);
+  const previousDiscoverOpenRef = useTransferRef(discoverOpen);
+
+  useLayoutEffect(() => {
+    discoverOpenRef.current = discoverOpen;
+  }, [discoverOpen]);
 
   useEffect(() => {
     function syncPage() {
-      setDiscoverOpen(
-        window.location.hash !== "#/downloads"
-      );
+      const nextDiscoverOpen =
+        window.location.hash !== "#/downloads";
+
+      if (discoverOpenRef.current && !nextDiscoverOpen) {
+        discoverScrollRef.current = window.scrollY;
+      }
+
+      if (nextDiscoverOpen) {
+        setDiscoverMounted(true);
+      }
+
+      setDiscoverOpen(nextDiscoverOpen);
     }
 
     window.addEventListener("hashchange", syncPage);
+    window.addEventListener("popstate", syncPage);
 
-    return () => window.removeEventListener(
-      "hashchange", syncPage
-    );
+    return () => {
+      window.removeEventListener("hashchange", syncPage);
+      window.removeEventListener("popstate", syncPage);
+    };
   }, []);
+
+  useLayoutEffect(() => {
+    const wasDiscoverOpen = previousDiscoverOpenRef.current;
+    previousDiscoverOpenRef.current = discoverOpen;
+
+    if (wasDiscoverOpen === discoverOpen) return;
+
+    window.scrollTo({
+      top: discoverOpen ? discoverScrollRef.current : 0,
+      left: 0,
+      behavior: "instant",
+    });
+  }, [discoverOpen]);
 
   function openDiscover() {
     setDiscoverSeries(null);
-    window.location.hash = "/discover";
+
+    const state = window.history.state as {
+      dinocinemaFromDiscover?: boolean;
+    } | null;
+
+    if (
+      window.location.hash === "#/downloads" &&
+      state?.dinocinemaFromDiscover === true &&
+      window.history.length > 1
+    ) {
+      window.history.back();
+      return;
+    }
+
+    setDiscoverMounted(true);
+
+    if (window.location.hash === "#/downloads") {
+      window.history.pushState(null, "", "#/discover");
+    }
+
     setDiscoverOpen(true);
-    window.scrollTo(0, 0);
   }
 
   function closeDiscover() {
-    window.location.hash = "/downloads";
+    if (discoverOpenRef.current) {
+      discoverScrollRef.current = window.scrollY;
+    }
+
+    if (window.location.hash !== "#/downloads") {
+      window.history.pushState(
+        { dinocinemaFromDiscover: true },
+        "",
+        "#/downloads",
+      );
+    }
+
     setDiscoverOpen(false);
-    window.scrollTo(0, 0);
   }
 
   const [discoverSeries, setDiscoverSeries] =
@@ -1195,19 +1258,23 @@ function App() {
     void runSearch(term);
   }
 
-  if (discoverOpen) {
-    return (
-      <main className="cinema-shell">
-        <DiscoverPage
-          onBack={closeDiscover}
-          onSearch={searchFromDiscover}
-        />
-      </main>
-    );
-  }
-
   return (
-    <main className="downloader-shell">
+    <>
+      {discoverMounted && (
+        <main
+          className="cinema-shell"
+          hidden={!discoverOpen}
+        >
+          <DiscoverPage
+            active={discoverOpen}
+            onBack={closeDiscover}
+            onSearch={searchFromDiscover}
+          />
+        </main>
+      )}
+
+      {!discoverOpen && (
+        <main className="downloader-shell">
       <header className="downloader-command-bar cinema-shell">
         <div className="dino-brand">
           <h1 className="brand">
@@ -2138,7 +2205,9 @@ function App() {
       <footer>
         DINOSAUR NAS // TRANSFER SYSTEM // V0.5.6
       </footer>
-    </main>
+        </main>
+      )}
+    </>
   );
 }
 
