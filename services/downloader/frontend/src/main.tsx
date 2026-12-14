@@ -1,3 +1,4 @@
+import { ConfirmProvider, useConfirm } from "./ConfirmDialog";
 import { detectQuality } from "./fileQuality";
 import { sanitizeMediaTitle } from "./mediaTitle";
 import IdentityPanel from "./IdentityPanel";
@@ -296,6 +297,8 @@ function publicError(message: string) {
 }
 
 function App() {
+  const confirm = useConfirm();
+
   const [discoverOpen, setDiscoverOpen] = useState(
     window.location.hash !== "#/downloads"
   );
@@ -656,9 +659,13 @@ function App() {
 
     if (!files.length) return;
 
-    if (!window.confirm(
-      `Queue ${files.length} files? Only download files you have permission to download.`
-    )) return;
+    const confirmed = await confirm({
+      title: `Queue ${files.length} files`,
+      message: "Only download files you have permission to download. Continue?",
+      confirmLabel: `Queue ${files.length} files`,
+    });
+
+    if (!confirmed) return;
 
     const generation = searchGeneration.current;
 
@@ -881,12 +888,15 @@ function App() {
       return;
     }
 
-    if (
-      selection.mode === "download" &&
-      !window.confirm(
-        "Only download files you have permission to download. Continue?"
-      )
-    ) return;
+    if (selection.mode === "download") {
+      const confirmed = await confirm({
+        title: "Start download",
+        message: "Only download files you have permission to download. Continue?",
+        confirmLabel: "Start download",
+      });
+
+      if (!confirmed) return;
+    }
 
     setSubmitting(true);
     setDialogError("");
@@ -1105,13 +1115,18 @@ function App() {
   ) {
     if (!connected || historyBusy) return;
 
-    if (
-      action === "cancel" &&
-      !window.confirm(
-        `Cancel ${job.filename} and delete its incomplete .part file?\n` +
-        "Files already imported to Jellyfin will not be affected."
-      )
-    ) return;
+    if (action === "cancel") {
+      const confirmed = await confirm({
+        title: "Cancel transfer",
+        message:
+          `Cancel ${job.filename} and delete its incomplete .part file?\n` +
+          "Files already imported to Jellyfin will not be affected.",
+        confirmLabel: "Cancel transfer",
+        tone: "danger",
+      });
+
+      if (!confirmed) return;
+    }
 
     setHistoryBusy(true);
     setHistoryError("");
@@ -1147,10 +1162,14 @@ function App() {
       ? "Incomplete .part file will be removed; imported media on NAS will not be deleted."
       : "Files on NAS will not be deleted.";
 
-    if (!window.confirm(
-      `Remove ${job.filename} from history?\n` +
-      note + warning
-    )) return;
+    const confirmed = await confirm({
+      title: "Remove from history",
+      message: `Remove ${job.filename} from history?\n${note}${warning}`,
+      confirmLabel: "Remove",
+      tone: "danger",
+    });
+
+    if (!confirmed) return;
 
     setHistoryBusy(true);
     setHistoryError("");
@@ -1171,10 +1190,16 @@ function App() {
   async function clearHistory() {
     if (historyBusy) return;
 
-    if (!window.confirm(
-      "Clear imported and failed transfers from history?\n" +
-      "Incomplete .part files from failed transfers will be removed; imported media on NAS will not be deleted."
-    )) return;
+    const confirmed = await confirm({
+      title: "Clear transfer history",
+      message:
+        "Clear imported and failed transfers from history?\n" +
+        "Incomplete .part files from failed transfers will be removed; imported media on NAS will not be deleted.",
+      confirmLabel: "Clear history",
+      tone: "danger",
+    });
+
+    if (!confirmed) return;
 
     setHistoryBusy(true);
     setHistoryError("");
@@ -2264,4 +2289,8 @@ function App() {
 
 createRoot(
   document.getElementById("root")!
-).render(<App />);
+).render(
+  <ConfirmProvider>
+    <App />
+  </ConfirmProvider>
+);
