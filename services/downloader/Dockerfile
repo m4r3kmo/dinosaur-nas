@@ -71,6 +71,7 @@ RUN mkdir -p /state /mnt/storage/media \
     && chown -R 1000:1000 /app /state
 
 ARG DOWNLOADER_VERSION
+RUN printf '%s\n' "${DOWNLOADER_VERSION}" > /app/VERSION
 LABEL org.opencontainers.image.version="${DOWNLOADER_VERSION}"
 ENV DOWNLOADER_VERSION="${DOWNLOADER_VERSION}"
 
