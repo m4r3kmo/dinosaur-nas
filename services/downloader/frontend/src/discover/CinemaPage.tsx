@@ -202,6 +202,7 @@ async function request<T>(
 }
 
 export default function CinemaPage(props: {
+  active?: boolean;
   onBack: () => void;
   onSearch: (item: MediaItem) => void;
 }) {
@@ -213,11 +214,19 @@ export default function CinemaPage(props: {
 }
 
 function CinemaPageContent({
+  active = true,
   onBack,
 }: {
+  active?: boolean;
   onBack: () => void;
   onSearch: (item: MediaItem) => void;
 }) {
+  const activeRef = useCinemaHistoryRef(active);
+
+  useCinemaLayoutEffect(() => {
+    activeRef.current = active;
+  }, [active]);
+
   const [selected, setSelected] =
     useState<MediaItem | null>(
       () => readCinemaHistory()?.item ?? null
@@ -247,6 +256,10 @@ function CinemaPageContent({
     window.history.scrollRestoration = "manual";
 
     function onPopState() {
+      if (!activeRef.current) {
+        return;
+      }
+
       if (window.location.href !== catalogHref.current) {
         return;
       }
@@ -453,6 +466,27 @@ function CinemaPageContent({
 
     return () => controller.abort();
   }, []);
+
+  const wasActiveRef = useRef(active);
+
+  useEffect(() => {
+    const wasActive = wasActiveRef.current;
+    wasActiveRef.current = active;
+
+    if (!active || wasActive) return;
+
+    const controller = new AbortController();
+
+    request<{ keys: string[] }>(
+      "library", controller.signal
+    ).then(data => {
+      if (!controller.signal.aborted) {
+        setLibrary(new Set(data.keys));
+      }
+    }).catch(() => {});
+
+    return () => controller.abort();
+  }, [active]);
 
   useEffect(() => {
     try {
@@ -828,6 +862,7 @@ function CinemaPageContent({
 
   useEffect(() => {
     if (
+      !active ||
       heroCandidates.length < 2 ||
       heroPaused ||
       selected ||
@@ -848,6 +883,7 @@ function CinemaPageContent({
 
     return () => window.clearInterval(timer);
   }, [
+    active,
     heroKey,
     heroCandidates.length,
     heroPaused,
@@ -914,6 +950,8 @@ function CinemaPageContent({
     useState(false);
 
   useEffect(() => {
+    if (!active) return;
+
     function updateScrollPosition() {
       const paginationNearby = Array.from(
         document.querySelectorAll(
@@ -969,7 +1007,7 @@ function CinemaPageContent({
         updateScrollPosition,
       );
     };
-  }, [selected]);
+  }, [active, selected]);
 
   const navigation = (
     <>
@@ -1081,9 +1119,11 @@ function CinemaPageContent({
         </button>
 
         <button
+          type="button"
           className="cinema-downloads"
           aria-label="Downloads"
-          onClick={() => dismissTitle(false, onBack)}
+          title="Downloads"
+          onClick={onBack}
         >
           <svg
             viewBox="0 0 24 24"
