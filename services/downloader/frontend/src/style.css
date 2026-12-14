@@ -3274,13 +3274,34 @@ main.downloader-shell {
 }
 
 .downloader-shell .downloader-command-actions
-:is(.downloader-hub-link, .downloader-catalog-link) svg,
-.downloader-shell .downloader-command-actions .cinema-account > summary svg.cinema-account-icon {
+:is(.downloader-hub-link, .downloader-catalog-link) svg {
   display: block;
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
   flex-shrink: 0;
   filter: drop-shadow(0 0 4px rgba(180, 239, 34, 0.22));
+}
+
+.downloader-shell .downloader-command-actions .cinema-account > summary svg.cinema-account-avatar {
+  display: block;
+  width: 29px;
+  height: 29px;
+  min-width: 29px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 1px solid #597940;
+  border-radius: 6px;
+  padding: 1px;
+  background: #0d120c;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.downloader-shell .downloader-command-actions .cinema-account > summary:hover svg.cinema-account-avatar,
+.downloader-shell .downloader-command-actions .cinema-account[open] > summary svg.cinema-account-avatar {
+  border-color: #b4ef22;
 }
 
 @media (max-width: 700px) {
@@ -3305,9 +3326,15 @@ main.downloader-shell {
   }
 
   .downloader-shell .downloader-command-actions
-  :is(.downloader-hub-link, .downloader-catalog-link) svg,
-  .downloader-shell .downloader-command-actions .cinema-account > summary svg.cinema-account-icon {
-    width: 18px;
-    height: 18px;
+  :is(.downloader-hub-link, .downloader-catalog-link) svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .downloader-shell .downloader-command-actions .cinema-account > summary svg.cinema-account-avatar {
+    width: 27px;
+    height: 27px;
+    min-width: 27px;
+    border-radius: 6px;
   }
 }

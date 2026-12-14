@@ -4,7 +4,7 @@ downloadWorkers: 2
 
 image:
   repository: localhost/dinosaur-downloader
-  tag: "0.8.5-test.15"
+  tag: "0.8.5-test.16"
   pullPolicy: Never
 
 credentials:
@@ -41,7 +41,7 @@ nodeSelector:
   kubernetes.io/hostname: dinosaur
 
 ingress:
-  enabled: true
+  enabled: true 
   host: download.dinosaur.lan
 
   entryPoint: websecure
