@@ -5,8 +5,7 @@ Wants=k3s.service network-online.target
 
 [Service]
 Type=oneshot
-ExecStartPre=/bin/sleep 45
-ExecStart=/bin/sh -ec 'kubectl -n argo create -f - <<YAML\napiVersion: argoproj.io/v1alpha1\nkind: Workflow\nmetadata:\n  generateName: dinolab-boot-\n  namespace: argo\nspec:\n  workflowTemplateRef:\n    name: dinolab-maintenance\nYAML'
+ExecStart=/usr/local/bin/dinosaur-boot-pipeline.sh
 
 [Install]
 WantedBy=multi-user.target
