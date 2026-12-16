@@ -109,6 +109,13 @@
         "major"
       ],
       "automerge": false
+    },
+    {
+      "description": "Keep nvidia/cuda on 12.x for GTX 1050 Ti (Pascal) compatibility",
+      "matchPackageNames": [
+        "nvidia/cuda"
+      ],
+      "allowedVersions": "<13.0.0"
     }
   ]
 }
