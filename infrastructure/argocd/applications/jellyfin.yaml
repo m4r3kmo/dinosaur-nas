@@ -21,6 +21,9 @@ spec:
     namespace: media
 
   syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
     syncOptions:
       - CreateNamespace=false
       - FailOnSharedResource=true
