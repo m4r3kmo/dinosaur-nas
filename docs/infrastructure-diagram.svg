@@ -1,578 +1,496 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1040" width="1680" height="1040" role="img" aria-label="DinoLab Infrastructure Architecture">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 1040" width="1620" height="1040" role="img" aria-label="DinoLab Infrastructure Architecture - PiHome and Dinosaur NAS">
   <defs>
     <style>
       .sans { font-family: 'Inter', 'Segoe UI', 'DejaVu Sans', system-ui, -apple-system, sans-serif; }
       .mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace; }
-      .h1 { font-size: 21px; font-weight: 700; fill: #0F172A; letter-spacing: 0.2px; }
-      .h2 { font-size: 12px; font-weight: 500; fill: #475569; }
-      .zone-badge { font-size: 11.5px; font-weight: 700; fill: #FFFFFF; }
-      .zone-sub { font-size: 11px; font-weight: 600; fill: #334155; }
-      .group-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: 0.7px; }
+      .title { font-size: 14px; font-weight: 700; fill: #0F172A; }
+      .frame-lbl { font-size: 12.5px; font-weight: 700; fill: #1E293B; }
+      .subnet-lbl { font-size: 12px; font-weight: 700; }
       .icon-lbl { font-size: 11.5px; font-weight: 700; fill: #0F172A; }
-      .icon-sub { font-size: 10px; font-weight: 500; fill: #475569; }
-      .arrow-lbl { font-size: 10.5px; font-weight: 700; fill: #0F172A; }
-      .arrow-sub { font-size: 9.5px; font-weight: 500; fill: #475569; }
-      .legend { font-size: 10.5px; font-weight: 600; fill: #334155; }
+      .icon-sub { font-size: 9.8px; font-weight: 500; fill: #475569; }
+      .wire-lbl { font-size: 10px; font-weight: 700; fill: #1E293B; }
+      .note-txt { font-size: 10px; font-weight: 500; font-style: italic; fill: #334155; }
     </style>
 
-    <!-- Soft drop shadow for icons & pills -->
-    <filter id="shadow" x="-12%" y="-12%" width="124%" height="128%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.10" />
-    </filter>
-
-    <!-- Arrowhead markers -->
-    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#2563EB" />
+    <!-- Crisp AWS-style arrowheads -->
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1E293B" />
     </marker>
-    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#16A34A" />
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1D4ED8" />
     </marker>
-    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#D97706" />
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#B45309" />
     </marker>
-    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#DC2626" />
-    </marker>
-    <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#7C3AED" />
-    </marker>
-    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#0D9488" />
+    <marker id="arr-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#6D28D9" />
     </marker>
 
-    <!-- Reusable Hexagon Shape (r=28, flat-top or pointy-top: pointy-top classic GCP style!) -->
-    <polygon id="hex" points="0,-29 25,-14.5 25,14.5 0,29 -25,14.5 -25,-14.5" />
-    <!-- Reusable Rounded Square Icon Base (54x54 centered) -->
-    <rect id="sq" x="-27" y="-27" width="54" height="54" rx="11" />
-    <!-- Reusable Circle Icon Base (r=27) -->
-    <circle id="circ" cx="0" cy="0" r="27" />
+    <!-- Reusable square icon base (52x52 centered) -->
+    <rect id="sq" x="-26" y="-26" width="52" height="52" rx="3" />
+    <!-- Reusable circle icon base (r=26) -->
+    <circle id="circ" cx="0" cy="0" r="26" />
   </defs>
 
-  <!-- Crisp White Canvas -->
-  <rect x="0" y="0" width="1680" height="1040" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+  <!-- Pure White Canvas -->
+  <rect x="0" y="0" width="1620" height="1040" fill="#FFFFFF" />
 
-  <!-- ================= HEADER ================= -->
-  <g transform="translate(36, 22)">
-    <text x="0" y="24" class="sans h1">DinoLab · Infrastructure &amp; Network Architecture</text>
-    <text x="0" y="44" class="sans h2">Two-Node Declarative Kubernetes (K3s) Platform  ·  Zero-Trust Authelia SSO  ·  Tailscale WireGuard Mesh  ·  GitOps &amp; Secrets Automation</text>
-
-    <g transform="translate(1152, 8)">
-      <rect x="0" y="0" width="144" height="28" rx="14" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1" />
-      <text x="72" y="18" text-anchor="middle" class="mono arrow-sub" fill="#0F172A">192.168.100.0/24</text>
-
-      <rect x="154" y="0" width="154" height="28" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1" />
-      <text x="231" y="18" text-anchor="middle" class="mono arrow-sub" fill="#065F46">VPN 100.102.18.34</text>
-
-      <rect x="318" y="0" width="138" height="28" rx="14" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1" />
-      <text x="387" y="18" text-anchor="middle" class="mono arrow-sub" fill="#1E40AF">*.dinolab.space</text>
-    </g>
-    <line x1="0" y1="58" x2="1608" y2="58" stroke="#E2E8F0" stroke-width="1.2" />
-  </g>
-
-  <!-- ================= TOP LAYER: EXTERNAL & EDGE ================= -->
-
-  <!-- Top Box 1: Clients & Edge Access -->
-  <g transform="translate(36, 98)">
-    <rect x="0" y="0" width="500" height="126" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3" stroke-dasharray="6 4" />
-    <rect x="14" y="-11" width="188" height="22" rx="11" fill="#0284C7" />
-    <text x="108" y="4" text-anchor="middle" class="sans zone-badge">CLIENTS &amp; EDGE ACCESS</text>
-
-    <!-- LAN Clients -->
-    <g transform="translate(118, 52)">
-      <use href="#circ" fill="#0284C7" filter="url(#shadow)" />
-      <!-- Laptop icon -->
-      <rect x="-12" y="-9" width="24" height="15" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <line x1="-16" y1="9" x2="16" y2="9" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
-      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">LAN Clients</text>
-      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">DNS :53 · HTTPS · SMB</text>
+  <!-- ================= LEFT EXTERNAL COLUMN: PUBLIC INTERNET & CLIENTS ================= -->
+  <g>
+    <rect x="20" y="138" width="214" height="874" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" stroke-dasharray="5 4" />
+    <!-- Tiny cloud icon + label -->
+    <g transform="translate(24, 120)">
+      <path d="M4,12 C1,12 0,9 2,7 C3,3 8,2 11,4 C14,2 19,4 19,8 C22,8 22,12 18,12 Z" fill="none" stroke="#334155" stroke-width="1.5" />
+      <text x="27" y="11" class="sans frame-lbl">External &amp; Clients</text>
     </g>
 
-    <!-- Remote Mobile / Laptop -->
-    <g transform="translate(274, 52)">
-      <use href="#circ" fill="#0D9488" filter="url(#shadow)" />
-      <!-- Smartphone icon -->
-      <rect x="-8" y="-13" width="16" height="26" rx="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <circle cx="0" cy="8" r="1.6" fill="#FFFFFF" />
-      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Remote / Mobile</text>
-      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">Tailscale IPv6 P2P</text>
+    <!-- Users (Clean Line-Art 3-User Icon) -->
+    <g transform="translate(124, 270)">
+      <circle cx="0" cy="-14" r="8" fill="none" stroke="#0F172A" stroke-width="2" />
+      <path d="M-13,8 C-13,-2 13,-2 13,8" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round" />
+      <circle cx="-17" cy="-8" r="6" fill="none" stroke="#0F172A" stroke-width="1.8" />
+      <path d="M-26,10 C-26,2 -12,2 -10,6" fill="none" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round" />
+      <circle cx="17" cy="-8" r="6" fill="none" stroke="#0F172A" stroke-width="1.8" />
+      <path d="M10,6 C12,2 26,2 26,10" fill="none" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round" />
+      <text x="0" y="28" text-anchor="middle" class="sans icon-lbl">LAN &amp; Remote Users</text>
+      <text x="0" y="42" text-anchor="middle" class="mono icon-sub">Browser · TV · Mobile</text>
     </g>
 
-    <!-- Orange ISP Router -->
-    <g transform="translate(416, 52)">
-      <use href="#circ" fill="#EA580C" filter="url(#shadow)" />
-      <!-- Cloud/Router icon -->
-      <path d="M-11,6 C-15,6 -17,2 -14,-1 C-13,-7 -5,-10 0,-6 C4,-9 12,-6 12,0 C16,1 16,6 11,6 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
-      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Orange Fiber</text>
-      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">CGNAT · Native IPv6</text>
+    <!-- Admins (Clean Line-Art Orange Admin Icon) -->
+    <g transform="translate(124, 520)">
+      <circle cx="0" cy="-12" r="10" fill="none" stroke="#D97706" stroke-width="2" />
+      <path d="M-17,12 C-17,-1 17,-1 17,12 Z" fill="none" stroke="#D97706" stroke-width="2" stroke-linejoin="round" />
+      <text x="0" y="30" text-anchor="middle" class="sans icon-lbl">Admins</text>
+      <text x="0" y="44" text-anchor="middle" class="mono icon-sub">SSO · Git · Vaults</text>
+    </g>
+
+    <!-- GitHub.com (Bold Dark Circle Git Icon) -->
+    <g transform="translate(124, 868)">
+      <circle cx="0" cy="0" r="28" fill="#0F172A" />
+      <circle cx="-7" cy="-9" r="3.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="-7" cy="9" r="3.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="8" cy="-2" r="3.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <line x1="-7" y1="-5.5" x2="-7" y2="5.5" stroke="#FFFFFF" stroke-width="2.2" />
+      <path d="M-7,5.5 C-7,1 8,4 8,1.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">github.com</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">m4r3kmo repos</text>
     </g>
   </g>
 
-  <!-- Top Box 2: External DNS & TLS PKI -->
-  <g transform="translate(566, 98)">
-    <rect x="0" y="0" width="490" height="126" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3" stroke-dasharray="6 4" />
-    <rect x="14" y="-11" width="198" height="22" rx="11" fill="#4F46E5" />
-    <text x="113" y="4" text-anchor="middle" class="sans zone-badge">EXTERNAL DNS &amp; TLS PKI</text>
+  <!-- ================= MAIN OUTER FRAME: DINOLAB PLATFORM ================= -->
+  <rect x="262" y="24" width="1334" height="988" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6" />
+  <!-- Top-left dark badge (like AWS Cloud) -->
+  <rect x="262" y="24" width="28" height="28" fill="#1E293B" />
+  <path d="M270,42 C267,42 266,39 268,37 C269,33 274,32 277,34 C280,32 285,34 285,38 C288,38 288,42 284,42 Z" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+  <text x="298" y="43" class="sans title">DinoLab Homelab Platform  (Two-Node Declarative K3s · *.dinolab.space)</text>
 
-    <!-- Quad9 DoT -->
-    <g transform="translate(132, 52)">
-      <use href="#hex" fill="#4F46E5" filter="url(#shadow)" />
-      <!-- Shield check icon -->
-      <path d="M0,-13 L11,-8 V1 C11,8 6,12 0,14 C-6,12 -11,8 -11,1 V-8 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
-      <path d="M-4,1 L-1,4 L5,-3" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Quad9 DNS-over-TLS</text>
-      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">9.9.9.9 :853 · DNSSEC</text>
+  <!-- ================= TOP EXTERNAL SERVICES INSIDE FRAME (TLS & QUAD9) ================= -->
+  <!-- Quad9 Encrypted DNS -->
+  <g transform="translate(462, 92)">
+    <use href="#sq" fill="#5B21B6" />
+    <path d="M0,-13 L12,-8 V1 C12,8 6,13 0,15 C-6,13 -12,8 -12,1 V-8 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+    <path d="M-4,1 L-1,4 L5,-3" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+    <text x="0" y="41" text-anchor="middle" class="sans icon-lbl">Quad9 DoT (:853)</text>
+    <text x="0" y="54" text-anchor="middle" class="mono icon-sub">9.9.9.9 · DNSSEC</text>
+  </g>
+
+  <!-- Cloudflare + Let's Encrypt ACM-style red badge -->
+  <g transform="translate(950, 92)">
+    <use href="#sq" fill="#DC2626" />
+    <rect x="-15" y="-13" width="30" height="22" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2" />
+    <polygon points="0,-9 2.5,-3 9,-3 3.8,0.8 5.8,7 0,3.2 -5.8,7 -3.8,0.8 -9,-3 -2.5,-3" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round" />
+    <line x1="-8" y1="14" x2="8" y2="14" stroke="#FFFFFF" stroke-width="2" />
+    <text x="0" y="41" text-anchor="middle" class="sans icon-lbl">Cloudflare &amp; Let's Encrypt</text>
+    <text x="0" y="54" text-anchor="middle" class="mono icon-sub">ACME DNS-01 TLS Certificates</text>
+  </g>
+
+  <!-- ================= GREEN LAN BOUNDARY (VPC-STYLE) ================= -->
+  <rect x="296" y="168" width="1272" height="584" fill="#FFFFFF" stroke="#2E7D32" stroke-width="1.5" />
+  <rect x="296" y="168" width="26" height="26" fill="#2E7D32" />
+  <text x="309" y="185" text-anchor="middle" class="sans" font-size="9" font-weight="700" fill="#FFFFFF">LAN</text>
+  <text x="330" y="185" class="sans subnet-lbl" fill="#1B5E20">Home Network (192.168.100.0/24 · Orange Fiber DS-Lite CGNAT + Native IPv6 /64)</text>
+
+  <!-- ================= SUBNET 1 (LEFT): PIHOME (SOFT PALE GREEN LIKE PUBLIC SUBNET A/B) ================= -->
+  <g>
+    <rect x="334" y="204" width="564" height="528" fill="#EEF7EE" stroke="#A5D6A7" stroke-width="1" />
+    <!-- Top-left tiny green lock badge -->
+    <rect x="334" y="204" width="24" height="24" fill="#2E7D32" />
+    <rect x="341" y="214" width="10" height="8" rx="1" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+    <path d="M343,214 V211 A3,3 0 0 1 349,211 V214" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+    <text x="366" y="220" class="sans subnet-lbl" fill="#1B5E20">PiHome · Control &amp; Edge Node (192.168.100.33 · RPi 4B · 24/7)</text>
+
+    <!-- Pi-hole + Stubby (Purple Route53-style square icon) -->
+    <g transform="translate(462, 294)">
+      <use href="#sq" fill="#7C3AED" />
+      <circle cx="0" cy="0" r="14" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="5" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#FFFFFF">53</text>
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">Pi-hole + Stubby</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">Mode ALL · DoT</text>
     </g>
 
-    <!-- Cloudflare & Let's Encrypt -->
-    <g transform="translate(358, 52)">
-      <use href="#hex" fill="#F97316" filter="url(#shadow)" />
-      <!-- Lock icon -->
-      <rect x="-9" y="-2" width="18" height="13" rx="2.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <path d="M-5,-2 V-7 A5,5 0 0 1 5,-7 V-2" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <circle cx="0" cy="4.5" r="1.8" fill="#FFFFFF" />
-      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Cloudflare &amp; Let's Encrypt</text>
-      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">ACME DNS-01 · Wildcard TLS</text>
+    <!-- Traefik Ingress (Purple circle LB-style icon) -->
+    <g transform="translate(648, 294)">
+      <use href="#circ" fill="#FFFFFF" stroke="#6D28D9" stroke-width="3" />
+      <rect x="-12" y="-12" width="24" height="10" rx="2" fill="none" stroke="#6D28D9" stroke-width="2" />
+      <rect x="-15" y="6" width="8" height="8" rx="1.5" fill="none" stroke="#6D28D9" stroke-width="2" />
+      <rect x="-4" y="6" width="8" height="8" rx="1.5" fill="none" stroke="#6D28D9" stroke-width="2" />
+      <rect x="7" y="6" width="8" height="8" rx="1.5" fill="none" stroke="#6D28D9" stroke-width="2" />
+      <line x1="0" y1="-2" x2="0" y2="6" stroke="#6D28D9" stroke-width="2" />
+      <line x1="-11" y1="2" x2="11" y2="2" stroke="#6D28D9" stroke-width="2" />
+      <line x1="-11" y1="2" x2="-11" y2="6" stroke="#6D28D9" stroke-width="2" />
+      <line x1="11" y1="2" x2="11" y2="6" stroke="#6D28D9" stroke-width="2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">Traefik v3</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">:80 / :443 TLS</text>
+    </g>
+
+    <!-- Authelia SSO (Orange Bastion-style square icon) -->
+    <g transform="translate(822, 294)">
+      <use href="#sq" fill="#EA580C" />
+      <path d="M0,-13 L11,-8 V1 C11,8 6,12 0,14 C-6,12 -11,8 -11,1 V-8 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="0" cy="0" r="3" fill="#FFFFFF" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">Authelia SSO</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">auth.dinolab.space</text>
+    </g>
+
+    <!-- Tailscale VPN Gateway (Perched right on PiHome left border — like Internet/NAT Gateway!) -->
+    <g transform="translate(334, 434)">
+      <rect x="-32" y="-32" width="64" height="64" rx="4" fill="#F3E8FF" stroke="#7C3AED" stroke-width="1.5" />
+      <circle cx="0" cy="0" r="22" fill="none" stroke="#6D28D9" stroke-width="2.5" />
+      <!-- 3x3 mesh dots inside -->
+      <circle cx="-8" cy="-8" r="2.2" fill="#A78BFA" />
+      <circle cx="0" cy="-8" r="2.2" fill="#A78BFA" />
+      <circle cx="8" cy="-8" r="2.2" fill="#A78BFA" />
+      <circle cx="-8" cy="0" r="2.6" fill="#6D28D9" />
+      <circle cx="0" cy="0" r="2.6" fill="#6D28D9" />
+      <circle cx="8" cy="0" r="2.6" fill="#6D28D9" />
+      <circle cx="-8" cy="8" r="2.2" fill="#A78BFA" />
+      <circle cx="0" cy="8" r="2.6" fill="#6D28D9" />
+      <circle cx="8" cy="8" r="2.2" fill="#A78BFA" />
+      <text x="0" y="45" text-anchor="middle" class="sans icon-lbl">Tailscale VPN</text>
+      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">100.102.18.34</text>
+    </g>
+
+    <!-- DinoLab Hub (Orange/Teal Control App Icon) -->
+    <g transform="translate(648, 466)">
+      <use href="#sq" fill="#0F766E" />
+      <rect x="-13" y="-10" width="26" height="18" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <polyline points="-8,2 -3,-4 2,1 8,-6" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="-6" y1="13" x2="6" y2="13" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">DinoLab Hub</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">dinolab.space · v0.4.16</text>
+    </g>
+
+    <!-- DinoBao (OpenBao KV v2 + Raft — Gold/Amber Vault Icon) -->
+    <g transform="translate(822, 466)">
+      <use href="#sq" fill="#D97706" />
+      <circle cx="-5" cy="-1" r="6" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <line x1="1" y1="-1" x2="14" y2="-1" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+      <line x1="9" y1="-1" x2="9" y2="5" stroke="#FFFFFF" stroke-width="2.2" />
+      <line x1="14" y1="-1" x2="14" y2="4" stroke="#FFFFFF" stroke-width="2.2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">DinoBao (OpenBao)</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">KV v2 + Raft · 2/3</text>
+    </g>
+
+    <!-- DinoVault (Blue Vaultwarden Password Safe) -->
+    <g transform="translate(462, 636)">
+      <use href="#sq" fill="#0284C7" />
+      <rect x="-12" y="-12" width="24" height="24" rx="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="0" cy="0" r="5" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="0" y1="-5" x2="0" y2="-9" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="5" y1="0" x2="9" y2="0" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">DinoVault</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">vault.dinolab.space</text>
+    </g>
+
+    <!-- Certbot CronJob -->
+    <g transform="translate(648, 636)">
+      <use href="#sq" fill="#2563EB" />
+      <rect x="-10" y="-12" width="20" height="24" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="-5" y1="-5" x2="5" y2="-5" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="-5" y1="1" x2="5" y2="1" stroke="#FFFFFF" stroke-width="2" />
+      <circle cx="0" cy="7" r="2.2" fill="#FFFFFF" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">Certbot 6h</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">*.dinolab.space</text>
+    </g>
+
+    <!-- Yellow Sticky Callout Note (exact AWS reference style!) -->
+    <g transform="translate(744, 600)">
+      <polygon points="0,0 124,0 138,14 138,76 0,76" fill="#FEF3C7" stroke="#D97706" stroke-width="1" stroke-dasharray="3 2" />
+      <polygon points="124,0 124,14 138,14" fill="#FDE68A" stroke="#D97706" stroke-width="0.9" />
+      <text x="10" y="22" class="sans note-txt">nftables guard</text>
+      <text x="10" y="38" class="sans note-txt">Exit Node +</text>
+      <text x="10" y="54" class="sans note-txt">Subnet Router</text>
+      <text x="10" y="68" class="sans note-txt">Zero port fwd</text>
     </g>
   </g>
 
-  <!-- Top Box 3: GitOps & Container Supply Chain -->
-  <g transform="translate(1086, 98)">
-    <rect x="0" y="0" width="558" height="126" rx="12" fill="#FAF5FF" stroke="#D8B4FE" stroke-width="1.3" stroke-dasharray="6 4" />
-    <rect x="14" y="-11" width="242" height="22" rx="11" fill="#7C3AED" />
-    <text x="135" y="4" text-anchor="middle" class="sans zone-badge">GITOPS &amp; CONTAINER REGISTRY</text>
+  <!-- ================= SUBNET 2 (RIGHT): DINOSAUR NAS (SOFT PALE BLUE LIKE PRIVATE SUBNET A/B) ================= -->
+  <g>
+    <rect x="996" y="204" width="548" height="528" fill="#EBF4FB" stroke="#90CAF9" stroke-width="1" />
+    <!-- Top-left tiny blue lock badge -->
+    <rect x="996" y="204" width="24" height="24" fill="#0284C7" />
+    <rect x="1003" y="214" width="10" height="8" rx="1" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+    <path d="M1005,214 V211 A3,3 0 0 1 1011,211 V214" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+    <text x="1028" y="220" class="sans subnet-lbl" fill="#0369A1">Dinosaur NAS · Compute &amp; Media (192.168.100.50 · Xeon · GTX 1050 Ti)</text>
 
-    <!-- GitHub + Actions -->
-    <g transform="translate(108, 52)">
-      <use href="#sq" fill="#1E293B" filter="url(#shadow)" />
-      <!-- Git branch icon -->
-      <circle cx="-6" cy="-8" r="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <circle cx="-6" cy="8" r="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <circle cx="7" cy="-2" r="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <line x1="-6" y1="-5" x2="-6" y2="5" stroke="#FFFFFF" stroke-width="2.2" />
-      <path d="M-6,5 C-6,1 7,4 7,1" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">GitHub &amp; Actions</text>
-      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">CI · Auto sha-* Bump</text>
+    <!-- Traefik + cert-manager (Purple LB/Ingress Icon) -->
+    <g transform="translate(1078, 294)">
+      <use href="#circ" fill="#FFFFFF" stroke="#6D28D9" stroke-width="3" />
+      <rect x="-12" y="-12" width="24" height="10" rx="2" fill="none" stroke="#6D28D9" stroke-width="2" />
+      <rect x="-15" y="6" width="8" height="8" rx="1.5" fill="none" stroke="#6D28D9" stroke-width="2" />
+      <rect x="-4" y="6" width="8" height="8" rx="1.5" fill="none" stroke="#6D28D9" stroke-width="2" />
+      <rect x="7" y="6" width="8" height="8" rx="1.5" fill="none" stroke="#6D28D9" stroke-width="2" />
+      <line x1="0" y1="-2" x2="0" y2="6" stroke="#6D28D9" stroke-width="2" />
+      <line x1="-11" y1="2" x2="11" y2="2" stroke="#6D28D9" stroke-width="2" />
+      <line x1="-11" y1="2" x2="-11" y2="6" stroke="#6D28D9" stroke-width="2" />
+      <line x1="11" y1="2" x2="11" y2="6" stroke="#6D28D9" stroke-width="2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">Traefik + cert-mgr</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">Ingress · DNS-01 TLS</text>
+    </g>
+
+    <!-- Argo CD (GitOps Controller) -->
+    <g transform="translate(1262, 294)">
+      <use href="#sq" fill="#7C3AED" />
+      <circle cx="0" cy="0" r="12" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <path d="M-5,0 L-1,4 L6,-4" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">Argo CD v3.6</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">13 Apps · Auto-Sync</text>
+    </g>
+
+    <!-- MergerFS Storage Pool + Samba (Blue Cylindrical DB Icon like PostgreSQL!) -->
+    <g transform="translate(1450, 294)">
+      <rect x="-26" y="-26" width="52" height="52" rx="4" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+      <ellipse cx="0" cy="-12" rx="15" ry="5" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2" />
+      <path d="M-15,-12 V12 A15,5 0 0 0 15,12 V-12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2" />
+      <path d="M-15,-3 A15,5 0 0 0 15,-3" fill="none" stroke="#1D4ED8" stroke-width="1.6" />
+      <path d="M-15,5 A15,5 0 0 0 15,5" fill="none" stroke="#1D4ED8" stroke-width="1.6" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">MergerFS + Samba</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">~7.2 TiB · SMB :445</text>
+    </g>
+
+    <!-- INNER ORANGE DASHED CLUSTER BOX (exact ECS Cluster style!) -->
+    <rect x="1020" y="382" width="504" height="330" fill="#FFFFFF" fill-opacity="0.6" stroke="#EA580C" stroke-width="1.3" stroke-dasharray="5 3" />
+    <rect x="1020" y="382" width="22" height="22" fill="#EA580C" />
+    <circle cx="1031" cy="393" r="5" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+    <text x="1050" y="397" class="sans subnet-lbl" fill="#C2410C">K3s Workloads · Media, GPU, ESO &amp; Observability</text>
+
+    <!-- ESO v1 -->
+    <g transform="translate(1096, 466)">
+      <use href="#sq" fill="#D97706" />
+      <circle cx="-4" cy="0" r="5.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <line x1="1.5" y1="0" x2="12" y2="0" stroke="#FFFFFF" stroke-width="2.2" />
+      <line x1="8" y1="0" x2="8" y2="5" stroke="#FFFFFF" stroke-width="2.2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">External Secrets</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">ESO v1 · 15 Secrets</text>
+    </g>
+
+    <!-- DinoCinema (Downloader) — Orange Compute Chip Icon like ECS Task! -->
+    <g transform="translate(1272, 466)">
+      <rect x="-26" y="-26" width="52" height="52" rx="3" fill="#FFF7ED" stroke="#EA580C" stroke-width="2" />
+      <rect x="-12" y="-12" width="24" height="24" rx="2" fill="#EA580C" />
+      <path d="M0,-6 V4 M-4,0 L0,5 L4,0 M-6,8 H6" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+      <line x1="-18" y1="-6" x2="-12" y2="-6" stroke="#EA580C" stroke-width="2" />
+      <line x1="-18" y1="6" x2="-12" y2="6" stroke="#EA580C" stroke-width="2" />
+      <line x1="12" y1="-6" x2="18" y2="-6" stroke="#EA580C" stroke-width="2" />
+      <line x1="12" y1="6" x2="18" y2="6" stroke="#EA580C" stroke-width="2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">DinoCinema</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">Downloader · GHCR</text>
+    </g>
+
+    <!-- DinoPlay (Jellyfin + GTX 1050 Ti) — Orange Compute Chip Icon -->
+    <g transform="translate(1446, 466)">
+      <rect x="-26" y="-26" width="52" height="52" rx="3" fill="#FFF7ED" stroke="#EA580C" stroke-width="2" />
+      <rect x="-12" y="-12" width="24" height="24" rx="2" fill="#EA580C" />
+      <polygon points="-4,-7 7,0 -4,7" fill="#FFFFFF" />
+      <line x1="-18" y1="-6" x2="-12" y2="-6" stroke="#EA580C" stroke-width="2" />
+      <line x1="-18" y1="6" x2="-12" y2="6" stroke="#EA580C" stroke-width="2" />
+      <line x1="12" y1="-6" x2="18" y2="-6" stroke="#EA580C" stroke-width="2" />
+      <line x1="12" y1="6" x2="18" y2="6" stroke="#EA580C" stroke-width="2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">DinoPlay (Jellyfin)</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">GTX 1050 Ti NVENC</text>
+    </g>
+
+    <!-- Power Guard SSH -->
+    <g transform="translate(1096, 632)">
+      <use href="#sq" fill="#0F766E" />
+      <path d="M0,-11 V-1 M-8,-7 A11,11 0 1 0 8,-7" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">Power Guard</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">Restricted SSH + WoL</text>
+    </g>
+
+    <!-- DinoFlow (Argo Workflows) -->
+    <g transform="translate(1272, 632)">
+      <use href="#sq" fill="#EA580C" />
+      <circle cx="-11" cy="0" r="3" fill="#FFFFFF" />
+      <circle cx="1" cy="-8" r="3" fill="#FFFFFF" />
+      <circle cx="1" cy="8" r="3" fill="#FFFFFF" />
+      <circle cx="12" cy="0" r="3" fill="#FFFFFF" />
+      <line x1="-8" y1="-2" x2="-2" y2="-6" stroke="#FFFFFF" stroke-width="1.8" />
+      <line x1="-8" y1="2" x2="-2" y2="6" stroke="#FFFFFF" stroke-width="1.8" />
+      <line x1="4" y1="-6" x2="9" y2="-2" stroke="#FFFFFF" stroke-width="1.8" />
+      <line x1="4" y1="6" x2="9" y2="2" stroke="#FFFFFF" stroke-width="1.8" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">DinoFlow (Argo)</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">Boot Audit DAG</text>
+    </g>
+
+    <!-- Prometheus + Grafana + Exporters -->
+    <g transform="translate(1446, 632)">
+      <use href="#sq" fill="#1D4ED8" />
+      <polyline points="-12,6 -5,-4 1,2 11,-9" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="-12" y1="11" x2="12" y2="11" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">Monitoring Stack</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">Prom · Grafana · SMART</text>
+    </g>
+  </g>
+
+  <!-- ================= BOTTOM SHARED SUPPLY CHAIN BOX (LIKE ECR REPOSITORIES) ================= -->
+  <g>
+    <rect x="296" y="778" width="1272" height="214" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="5 3" />
+    <text x="312" y="798" class="sans subnet-lbl" fill="#475569">Shared CI/CD Supply Chain &amp; Private Container Registry (Zero Manual Image Builds)</text>
+
+    <!-- GitHub Actions CI -->
+    <g transform="translate(396, 886)">
+      <use href="#sq" fill="#16A34A" />
+      <path d="M-8,0 L-2,6 L9,-6" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">GitHub Actions CI</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">Lint · Test · Buildx</text>
     </g>
 
     <!-- Mend Renovate -->
-    <g transform="translate(279, 52)">
-      <use href="#sq" fill="#2563EB" filter="url(#shadow)" />
-      <!-- Refresh cycle icon -->
+    <g transform="translate(566, 886)">
+      <use href="#sq" fill="#2563EB" />
       <path d="M-10,-2 A10,10 0 0 1 8,-7" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" />
       <path d="M10,2 A10,10 0 0 1 -8,7" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" />
       <polygon points="9,-11 11,-4 4,-6" fill="#FFFFFF" />
       <polygon points="-9,11 -11,4 -4,6" fill="#FFFFFF" />
-      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Mend Renovate</text>
-      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">Helm · Docker · PRs</text>
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">Mend Renovate</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">Helm · CUDA &lt;13</text>
     </g>
 
-    <!-- Private GHCR -->
-    <g transform="translate(450, 52)">
-      <use href="#sq" fill="#7C3AED" filter="url(#shadow)" />
-      <!-- Container cube icon -->
+    <!-- Soft Peach Private GHCR Container Registry Box (exact ECR Repositories aesthetic!) -->
+    <rect x="752" y="810" width="790" height="162" fill="#FDECE0" stroke="#FDBA74" stroke-width="1" />
+    <text x="1147" y="832" text-anchor="middle" class="sans subnet-lbl" fill="#9A3412">Private GHCR Repositories (ghcr.io/m4r3kmo/*)</text>
+
+    <!-- Image 1: dinolab-hub -->
+    <g transform="translate(894, 892)">
+      <use href="#sq" fill="#EA580C" />
       <polygon points="0,-13 12,-6 12,7 0,14 -12,7 -12,-6" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
       <polyline points="-12,-6 0,1 12,-6" fill="none" stroke="#FFFFFF" stroke-width="2" />
       <line x1="0" y1="1" x2="0" y2="14" stroke="#FFFFFF" stroke-width="2" />
-      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Private GHCR</text>
-      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">ghcr.io/m4r3kmo/*</text>
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">dinolab-hub</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">ARM64 · v0.4.16</text>
+    </g>
+
+    <!-- Image 2: dinosaur-downloader -->
+    <g transform="translate(1147, 892)">
+      <use href="#sq" fill="#EA580C" />
+      <polygon points="0,-13 12,-6 12,7 0,14 -12,7 -12,-6" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+      <polyline points="-12,-6 0,1 12,-6" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="0" y1="1" x2="0" y2="14" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">dinosaur-downloader</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">AMD64 · sha-* Auto</text>
+    </g>
+
+    <!-- Image 3: dinolab-jellyfin-sso -->
+    <g transform="translate(1400, 892)">
+      <use href="#sq" fill="#EA580C" />
+      <polygon points="0,-13 12,-6 12,7 0,14 -12,7 -12,-6" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+      <polyline points="-12,-6 0,1 12,-6" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="0" y1="1" x2="0" y2="14" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">dinolab-jellyfin-sso</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">AMD64 · sha-* Auto</text>
     </g>
   </g>
 
-  <!-- ================= VERTICAL ARROWS (TOP LAYER <-> NODES) ================= -->
-  <!-- 1. LAN -> PiHome -->
-  <line x1="154" y1="224" x2="154" y2="288" stroke="#0284C7" stroke-width="2.2" marker-end="url(#arr-blue)" />
-  <rect x="88" y="242" width="132" height="22" rx="5" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1" />
-  <text x="154" y="257" text-anchor="middle" class="mono arrow-sub" fill="#0369A1">DNS :53 · HTTPS</text>
+  <!-- ================= ORTHOGONAL DATA-FLOW WIRES (WITH INLINE LABELS) ================= -->
 
-  <!-- 2. Remote/Mobile -> PiHome Tailscale -->
-  <line x1="310" y1="224" x2="310" y2="288" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
-  <rect x="242" y="242" width="136" height="22" rx="5" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1" />
-  <text x="310" y="257" text-anchor="middle" class="mono arrow-sub" fill="#0F766E">WireGuard P2P</text>
+  <!-- 1. Users -> Pi-hole (DNS :53) -->
+  <polyline points="154,274 432,274" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)" />
+  <rect x="234" y="264" width="60" height="18" fill="#FFFFFF" />
+  <text x="264" y="277" text-anchor="middle" class="mono wire-lbl">DNS :53</text>
 
-  <!-- 3. PiHome Stubby -> Quad9 DoT -->
-  <line x1="654" y1="292" x2="654" y2="230" stroke="#4F46E5" stroke-width="2.2" marker-end="url(#arr-purple)" />
-  <rect x="598" y="242" width="112" height="22" rx="5" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1" />
-  <text x="654" y="257" text-anchor="middle" class="mono arrow-sub" fill="#4338CA">DoT :853</text>
+  <!-- 2. Users -> Tailscale VPN (WireGuard IPv6 P2P) -->
+  <polyline points="124,322 124,434 298,434" fill="none" stroke="#6D28D9" stroke-width="1.8" marker-end="url(#arr-purple)" marker-start="url(#arr-purple)" />
+  <rect x="64" y="368" width="120" height="18" fill="#FFFFFF" />
+  <text x="124" y="381" text-anchor="middle" class="mono wire-lbl" fill="#5B21B6">WireGuard IPv6</text>
 
-  <!-- 4. Dinosaur cert-manager -> Cloudflare/LE -->
-  <line x1="1008" y1="292" x2="1008" y2="230" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-amber)" />
-  <rect x="944" y="242" width="128" height="22" rx="5" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1" />
-  <text x="1008" y="257" text-anchor="middle" class="mono arrow-sub" fill="#B45309">ACME DNS-01</text>
+  <!-- 2b. Tailscale -> Pi-hole DNS (Split DNS) -->
+  <polyline points="366,434 462,434 462,354" fill="none" stroke="#6D28D9" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-purple)" />
 
-  <!-- 5. GitHub -> Dinosaur Argo CD -->
-  <line x1="1210" y1="224" x2="1210" y2="288" stroke="#7C3AED" stroke-width="2.2" marker-end="url(#arr-purple)" />
-  <rect x="1142" y="242" width="136" height="22" rx="5" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1" />
-  <text x="1210" y="257" text-anchor="middle" class="mono arrow-sub" fill="#6D28D9">Argo CD Sync</text>
+  <!-- 3. Users -> Traefik HTTPS (:443) -->
+  <polyline points="154,248 648,248 648,264" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)" />
+  <rect x="336" y="238" width="84" height="18" fill="#FFFFFF" />
+  <text x="378" y="251" text-anchor="middle" class="mono wire-lbl">HTTPS :443</text>
 
-  <!-- 6. Private GHCR -> Dinosaur (and PiHome) -->
-  <line x1="1536" y1="224" x2="1536" y2="288" stroke="#7C3AED" stroke-width="2.2" marker-end="url(#arr-purple)" />
-  <rect x="1464" y="242" width="144" height="22" rx="5" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1" />
-  <text x="1536" y="257" text-anchor="middle" class="mono arrow-sub" fill="#6D28D9">Private GHCR Pull</text>
+  <!-- 3b. Internal PiHome: Traefik -> Authelia & Traefik -> DinoLab Hub -->
+  <polyline points="676,294 792,294" fill="none" stroke="#1E293B" stroke-width="1.4" marker-end="url(#arr)" />
+  <polyline points="648,354 648,436" fill="none" stroke="#1E293B" stroke-width="1.4" marker-end="url(#arr)" />
 
-  <!-- ================= LEFT NODE: PIHOME (WARM AMBER/ORANGE AWS-STYLE CONTAINER) ================= -->
-  <g transform="translate(36, 294)">
-    <!-- Outer Node Cloud Box -->
-    <rect x="0" y="0" width="684" height="656" rx="14" fill="#FFF7ED" stroke="#F97316" stroke-width="1.8" />
-    <!-- Corner Badge (classic AWS pill) -->
-    <rect x="18" y="-13" width="260" height="26" rx="13" fill="#EA580C" filter="url(#shadow)" />
-    <text x="148" y="4" text-anchor="middle" class="sans zone-badge">PIHOME · CONTROL NODE (24/7)</text>
-    <text x="666" y="24" text-anchor="end" class="mono zone-sub">192.168.100.33 · RPi 4B · ARM64 · K3s v1.34.5</text>
+  <!-- 4. Admins -> DinoLab Hub (HTTPS SSO) -->
+  <polyline points="154,524 562,524 562,466 618,466" fill="none" stroke="#1E293B" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr)" />
+  <rect x="380" y="514" width="94" height="18" fill="#FFFFFF" />
+  <text x="427" y="527" text-anchor="middle" class="mono wire-lbl">HTTPS · SSO</text>
 
-    <!-- Inner Hardened Host / VPC-style Border -->
-    <rect x="22" y="38" width="620" height="596" rx="12" fill="#FFEDD5" fill-opacity="0.45" stroke="#EA580C" stroke-width="1.4" />
-    <rect x="38" y="27" width="218" height="22" rx="11" fill="#0F766E" />
-    <text x="147" y="42" text-anchor="middle" class="sans zone-badge">nftables · pihome_guard</text>
+  <!-- 5. Admins -> github.com (git push / PR) -->
+  <polyline points="124,572 124,836" fill="none" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)" />
+  <rect x="74" y="690" width="100" height="18" fill="#FFFFFF" />
+  <text x="124" y="703" text-anchor="middle" class="mono wire-lbl">git push / PR</text>
 
-    <!-- Dashed Group 1: Edge Networking & DNS -->
-    <rect x="40" y="64" width="564" height="170" rx="10" fill="#FFFFFF" fill-opacity="0.72" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
-    <text x="56" y="84" class="sans group-lbl" fill="#B45309">EDGE ROUTING, DNS &amp; CERTIFICATES</text>
+  <!-- 6. Pi-hole -> Quad9 DoT (:853) -->
+  <polyline points="462,264 462,150" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)" />
+  <rect x="428" y="148" width="68" height="18" fill="#FFFFFF" />
+  <text x="462" y="161" text-anchor="middle" class="mono wire-lbl">DoT :853</text>
 
-    <!-- Icon 1: Traefik -->
-    <g transform="translate(114, 136)">
-      <use href="#hex" fill="#0284C7" filter="url(#shadow)" />
-      <path d="M-11,4 H11 M-6,-7 L0,-13 L6,-7 M0,-13 V11" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Traefik v3</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">:80 / :443 TLS</text>
-    </g>
+  <!-- 7. Certbot & Traefik/cert-mgr <-> Cloudflare/Let's Encrypt -->
+  <polyline points="648,264 648,156 950,156 950,148" fill="none" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr)" />
+  <polyline points="1078,264 1078,156 950,156" fill="none" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="4 3" />
+  <rect x="760" y="146" width="128" height="18" fill="#FFFFFF" />
+  <text x="824" y="159" text-anchor="middle" class="mono wire-lbl" fill="#B91C1C">ACME DNS-01 TLS</text>
 
-    <!-- Icon 2: Pi-hole -->
-    <g transform="translate(248, 136)">
-      <use href="#hex" fill="#DC2626" filter="url(#shadow)" />
-      <circle cx="0" cy="0" r="11" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <circle cx="0" cy="0" r="4" fill="#FFFFFF" />
-      <line x1="0" y1="-15" x2="0" y2="-11" stroke="#FFFFFF" stroke-width="2.2" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Pi-hole DNS</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Mode ALL · :53</text>
-    </g>
+  <!-- 8. PIHOME <-> DINOSAUR CONNECTION 1: Authelia SSO <-> Dinosaur Traefik (OIDC / ForwardAuth) -->
+  <polyline points="850,294 1048,294" fill="none" stroke="#1E293B" stroke-width="1.9" marker-start="url(#arr)" marker-end="url(#arr)" />
+  <rect x="898" y="274" width="98" height="32" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="947" y="287" text-anchor="middle" class="mono wire-lbl">OIDC &amp;</text>
+  <text x="947" y="299" text-anchor="middle" class="mono wire-lbl">ForwardAuth</text>
 
-    <!-- Icon 3: Stubby -->
-    <g transform="translate(382, 136)">
-      <use href="#hex" fill="#4F46E5" filter="url(#shadow)" />
-      <path d="M0,-12 L10,-7 V1 C10,7 5,11 0,13 C-5,11 -10,7 -10,1 V-7 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Stubby DoT</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">127.0.0.1:8053</text>
-    </g>
+  <!-- 9. PIHOME <-> DINOSAUR CONNECTION 2: DinoBao <-> ESO v1 (AppRole 15 Secrets) -->
+  <polyline points="850,466 1066,466" fill="none" stroke="#B45309" stroke-width="1.9" stroke-dasharray="5 3" marker-start="url(#arr-amber)" marker-end="url(#arr-amber)" />
+  <rect x="898" y="446" width="98" height="32" rx="3" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1" />
+  <text x="947" y="459" text-anchor="middle" class="mono wire-lbl" fill="#B45309">AppRole</text>
+  <text x="947" y="471" text-anchor="middle" class="mono wire-lbl" fill="#B45309">15 Secrets</text>
 
-    <!-- Icon 4: Certbot -->
-    <g transform="translate(516, 136)">
-      <use href="#hex" fill="#0369A1" filter="url(#shadow)" />
-      <rect x="-10" y="-11" width="20" height="22" rx="3" fill="none" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="-5" y1="-4" x2="5" y2="-4" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="-5" y1="2" x2="5" y2="2" stroke="#FFFFFF" stroke-width="2" />
-      <circle cx="0" cy="8" r="2.2" fill="#FFFFFF" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Certbot 6h</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">*.dinolab.space</text>
-    </g>
+  <!-- 10. PIHOME -> DINOSAUR CONNECTION 3: DinoLab Hub -> Power Guard (WoL + Restricted SSH) -->
+  <polyline points="648,524 648,566 947,566 947,632 1066,632" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-dasharray="5 3" marker-end="url(#arr-blue)" />
+  <rect x="758" y="556" width="126" height="18" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1" />
+  <text x="821" y="569" text-anchor="middle" class="mono wire-lbl" fill="#1D4ED8">WoL + SSH Guard</text>
 
-    <!-- Dashed Group 2: Control Center & Vaults -->
-    <rect x="40" y="254" width="564" height="174" rx="10" fill="#FFFFFF" fill-opacity="0.72" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
-    <text x="56" y="274" class="sans group-lbl" fill="#C2410C">CONTROL CENTER &amp; ZERO-TRUST VAULTS</text>
+  <!-- 11. DINOSAUR -> PIHOME CONNECTION 4: Monitoring -> DinoLab Hub (Telemetry & Health) -->
+  <polyline points="1446,690 1446,740 714,740 714,488 678,488" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)" />
+  <rect x="1032" y="730" width="194" height="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="1129" y="743" text-anchor="middle" class="mono wire-lbl">HTTPS Telemetry &amp; SMART</text>
 
-    <!-- Icon 5: DinoLab Hub -->
-    <g transform="translate(128, 328)">
-      <use href="#sq" fill="#16A34A" filter="url(#shadow)" />
-      <rect x="-12" y="-10" width="24" height="18" rx="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <polyline points="-7,2 -2,-3 2,1 7,-5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoLab Hub</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">dinolab.space · v0.4.16</text>
-    </g>
+  <!-- 12. Internal Dinosaur Flows: Traefik -> Argo CD, Media -> MergerFS -->
+  <polyline points="1108,294 1232,294" fill="none" stroke="#1E293B" stroke-width="1.4" marker-end="url(#arr)" />
+  <polyline points="1446,436 1446,352" fill="none" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arr-blue)" />
+  <polyline points="1272,436 1272,412 1446,412" fill="none" stroke="#1D4ED8" stroke-width="1.5" />
 
-    <!-- Icon 6: DinoVault -->
-    <g transform="translate(322, 328)">
-      <use href="#sq" fill="#0284C7" filter="url(#shadow)" />
-      <rect x="-11" y="-11" width="22" height="22" rx="4" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <circle cx="0" cy="0" r="5" fill="none" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="0" y1="-5" x2="0" y2="-8" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="5" y1="0" x2="8" y2="0" stroke="#FFFFFF" stroke-width="2" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoVault</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Vaultwarden · Locked</text>
-    </g>
+  <!-- 13. Supply Chain Wires: github.com -> Actions CI -> Renovate -> GHCR -> Pull to PiHome & Dinosaur -->
+  <polyline points="154,886 366,886" fill="none" stroke="#1E293B" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr)" />
+  <rect x="230" y="876" width="80" height="18" fill="#FFFFFF" />
+  <text x="270" y="889" text-anchor="middle" class="mono wire-lbl">CI Trigger</text>
 
-    <!-- Icon 7: DinoBao -->
-    <g transform="translate(512, 328)">
-      <use href="#sq" fill="#D97706" filter="url(#shadow)" />
-      <!-- Key icon -->
-      <circle cx="-5" cy="-2" r="6" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <line x1="1" y1="-2" x2="13" y2="-2" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
-      <line x1="9" y1="-2" x2="9" y2="4" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
-      <line x1="13" y1="-2" x2="13" y2="3" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoBao (OpenBao)</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">KV v2 + Raft · 2/3</text>
-    </g>
+  <polyline points="426,886 536,886" fill="none" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)" />
+  <polyline points="596,886 748,886" fill="none" stroke="#1E293B" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr)" />
+  <rect x="624" y="876" width="96" height="18" fill="#FFFFFF" />
+  <text x="672" y="889" text-anchor="middle" class="mono wire-lbl">Push Images</text>
 
-    <!-- Dashed Group 3: Remote Access & Persistence -->
-    <rect x="40" y="448" width="564" height="168" rx="10" fill="#FFFFFF" fill-opacity="0.72" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
-    <text x="56" y="468" class="sans group-lbl" fill="#0F766E">VPN GATEWAY &amp; PERSISTENT STORAGE</text>
+  <!-- Pull ARM64 from GHCR -> PiHome -->
+  <polyline points="894,810 894,764 562,764 562,736" fill="none" stroke="#6D28D9" stroke-width="1.7" stroke-dasharray="4 3" marker-end="url(#arr-purple)" />
+  <rect x="656" y="754" width="136" height="18" fill="#FFFFFF" />
+  <text x="724" y="767" text-anchor="middle" class="mono wire-lbl" fill="#5B21B6">Pull ARM64 (GHCR)</text>
 
-    <!-- Icon 8: Tailscale -->
-    <g transform="translate(154, 520)">
-      <use href="#circ" fill="#0F172A" filter="url(#shadow)" />
-      <!-- Tailscale 3x3 dot mesh icon -->
-      <circle cx="-8" cy="-8" r="2.2" fill="#64748B" />
-      <circle cx="0" cy="-8" r="2.2" fill="#64748B" />
-      <circle cx="8" cy="-8" r="2.2" fill="#64748B" />
-      <circle cx="-8" cy="0" r="2.6" fill="#FFFFFF" />
-      <circle cx="0" cy="0" r="2.6" fill="#FFFFFF" />
-      <circle cx="8" cy="0" r="2.6" fill="#FFFFFF" />
-      <circle cx="-8" cy="8" r="2.2" fill="#64748B" />
-      <circle cx="0" cy="8" r="2.6" fill="#FFFFFF" />
-      <circle cx="8" cy="8" r="2.2" fill="#64748B" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Tailscale VPN</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Subnet + Exit Node</text>
-    </g>
-
-    <!-- Icon 9: Local-Path Retain PVs -->
-    <g transform="translate(342, 520)">
-      <use href="#circ" fill="#475569" filter="url(#shadow)" />
-      <ellipse cx="0" cy="-8" rx="11" ry="4" fill="none" stroke="#FFFFFF" stroke-width="2" />
-      <path d="M-11,-8 V8 A11,4 0 0 0 11,8 V-8" fill="none" stroke="#FFFFFF" stroke-width="2" />
-      <path d="M-11,0 A11,4 0 0 0 11,0" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Retain PVs</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Raft · Vault · Pi-hole</text>
-    </g>
-
-    <!-- Icon 10: Private GHCR Pull -->
-    <g transform="translate(508, 520)">
-      <use href="#circ" fill="#7C3AED" filter="url(#shadow)" />
-      <path d="M0,-11 V6 M-6,1 L0,7 L6,1 M-10,11 H10" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">GHCR Pull</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">ghcr-pull-secret</text>
-    </g>
-
-    <!-- BORDER-PERCHED GATEWAY ICONS (exact AWS/GCP reference style!) -->
-    <!-- Authelia SSO perched on right border -->
-    <g transform="translate(642, 160)">
-      <use href="#hex" fill="#16A34A" filter="url(#shadow)" />
-      <path d="M0,-13 L11,-8 V1 C11,8 6,12 0,14 C-6,12 -11,8 -11,1 V-8 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <circle cx="0" cy="0" r="3.2" fill="#FFFFFF" />
-      <rect x="-46" y="34" width="92" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.92" stroke="#BBF7D0" stroke-width="1" />
-      <text x="0" y="46" text-anchor="middle" class="sans arrow-lbl" fill="#15803D">Authelia SSO</text>
-    </g>
-
-    <!-- DinoBao API Endpoint perched on right border -->
-    <g transform="translate(642, 336)">
-      <use href="#hex" fill="#D97706" filter="url(#shadow)" />
-      <rect x="-8" y="-2" width="16" height="11" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <path d="M-4,-2 V-7 A4,4 0 0 1 4,-7 V-2" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <rect x="-46" y="34" width="92" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.92" stroke="#FDE68A" stroke-width="1" />
-      <text x="0" y="46" text-anchor="middle" class="sans arrow-lbl" fill="#B45309">DinoBao API</text>
-    </g>
-
-    <!-- Power Guard Gateway perched on right border -->
-    <g transform="translate(642, 514)">
-      <use href="#hex" fill="#0284C7" filter="url(#shadow)" />
-      <path d="M0,-11 V-1 M-7,-7 A10,10 0 1 0 7,-7" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
-      <rect x="-46" y="34" width="92" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.92" stroke="#BAE6FD" stroke-width="1" />
-      <text x="0" y="46" text-anchor="middle" class="sans arrow-lbl" fill="#0369A1">Power Guard</text>
-    </g>
-  </g>
-
-  <!-- ================= CENTRAL INTER-NODE BRIDGE (CLEAN WHITE SPACE) ================= -->
-  <g transform="translate(720, 294)">
-    <!-- 1. Dotted Green SSO Arrow (just like Istio in reference!) -->
-    <line x1="2" y1="160" x2="226" y2="160" stroke="#16A34A" stroke-width="3.2" stroke-dasharray="6 6" marker-start="url(#arr-green)" marker-end="url(#arr-green)" />
-    <text x="118" y="136" text-anchor="middle" class="sans arrow-lbl" fill="#15803D">Zero-Trust SSO</text>
-    <text x="118" y="150" text-anchor="middle" class="mono arrow-sub">OIDC + ForwardAuth</text>
-
-    <!-- 2. Solid Amber Secrets Arrow -->
-    <line x1="2" y1="336" x2="226" y2="336" stroke="#D97706" stroke-width="3" marker-start="url(#arr-amber)" marker-end="url(#arr-amber)" />
-    <text x="118" y="312" text-anchor="middle" class="sans arrow-lbl" fill="#B45309">Secrets Sync (5m)</text>
-    <text x="118" y="326" text-anchor="middle" class="mono arrow-sub">AppRole → 15 Secrets</text>
-
-    <!-- 3. Solid Blue Power Guard Arrow -->
-    <line x1="2" y1="514" x2="226" y2="514" stroke="#2563EB" stroke-width="3" marker-end="url(#arr-blue)" />
-    <text x="118" y="490" text-anchor="middle" class="sans arrow-lbl" fill="#1D4ED8">WoL + Restricted SSH</text>
-    <text x="118" y="504" text-anchor="middle" class="mono arrow-sub">Power On / Safe Off</text>
-
-    <!-- 4. Solid Red Telemetry & Audits Arrow (just like red VPN arrow in reference!) -->
-    <line x1="234" y1="600" x2="10" y2="600" stroke="#DC2626" stroke-width="3" marker-end="url(#arr-red)" />
-    <text x="118" y="582" text-anchor="middle" class="sans arrow-lbl" fill="#B91C1C">Telemetry &amp; Audits</text>
-    <text x="118" y="618" text-anchor="middle" class="mono arrow-sub">Prometheus · SMART · DinoFlow</text>
-  </g>
-
-  <!-- ================= RIGHT NODE: DINOSAUR NAS (SKY-BLUE GCP-STYLE CONTAINER) ================= -->
-  <g transform="translate(960, 294)">
-    <!-- Outer Node Cloud Box -->
-    <rect x="0" y="0" width="684" height="656" rx="14" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.8" />
-    <!-- Corner Badge (classic GCP pill) -->
-    <rect x="18" y="-13" width="308" height="26" rx="13" fill="#2563EB" filter="url(#shadow)" />
-    <text x="172" y="4" text-anchor="middle" class="sans zone-badge">DINOSAUR NAS · COMPUTE (ON-DEMAND)</text>
-    <text x="666" y="24" text-anchor="end" class="mono zone-sub">192.168.100.50 · Xeon 24T · 32 GB · GTX 1050 Ti</text>
-
-    <!-- Inner K3s Cluster Border -->
-    <rect x="42" y="38" width="620" height="596" rx="12" fill="#DBEAFE" fill-opacity="0.45" stroke="#2563EB" stroke-width="1.4" />
-    <rect x="58" y="27" width="212" height="22" rx="11" fill="#1D4ED8" />
-    <text x="164" y="42" text-anchor="middle" class="sans zone-badge">K3s Cluster · GitOps Managed</text>
-
-    <!-- BORDER-PERCHED ENTRY ICONS ON LEFT BORDER OF DINOSAUR -->
-    <!-- Traefik + ForwardAuth perched on left border -->
-    <g transform="translate(42, 160)">
-      <use href="#hex" fill="#2563EB" filter="url(#shadow)" />
-      <path d="M-10,4 H10 M-5,-7 L0,-12 L5,-7 M0,-12 V10" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      <rect x="-50" y="34" width="100" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95" stroke="#BFDBFE" stroke-width="1" />
-      <text x="0" y="46" text-anchor="middle" class="sans arrow-lbl" fill="#1D4ED8">Traefik + TLS</text>
-    </g>
-
-    <!-- ESO v1 perched on left border -->
-    <g transform="translate(42, 336)">
-      <use href="#hex" fill="#D97706" filter="url(#shadow)" />
-      <circle cx="-4" cy="0" r="5" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <line x1="1" y1="0" x2="11" y2="0" stroke="#FFFFFF" stroke-width="2.2" />
-      <line x1="8" y1="0" x2="8" y2="4" stroke="#FFFFFF" stroke-width="2.2" />
-      <rect x="-46" y="34" width="92" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.92" stroke="#FDE68A" stroke-width="1" />
-      <text x="0" y="46" text-anchor="middle" class="sans arrow-lbl" fill="#B45309">ESO v2.15</text>
-    </g>
-
-    <!-- Dashed Group 1: GitOps & Workflow Automation -->
-    <rect x="82" y="64" width="562" height="170" rx="10" fill="#FFFFFF" fill-opacity="0.78" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
-    <text x="98" y="84" class="sans group-lbl" fill="#6D28D9">GITOPS, WORKFLOWS &amp; CLUSTER CONTROLLERS</text>
-
-    <!-- Icon 1: Argo CD -->
-    <g transform="translate(178, 136)">
-      <use href="#hex" fill="#7C3AED" filter="url(#shadow)" />
-      <circle cx="0" cy="0" r="10" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <path d="M-4,0 L-1,3 L5,-4" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Argo CD v3.6</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">13 Apps · Auto-Sync</text>
-    </g>
-
-    <!-- Icon 2: DinoFlow -->
-    <g transform="translate(362, 136)">
-      <use href="#hex" fill="#EA580C" filter="url(#shadow)" />
-      <!-- DAG graph nodes -->
-      <circle cx="-10" cy="0" r="3" fill="#FFFFFF" />
-      <circle cx="2" cy="-7" r="3" fill="#FFFFFF" />
-      <circle cx="2" cy="7" r="3" fill="#FFFFFF" />
-      <circle cx="12" cy="0" r="3" fill="#FFFFFF" />
-      <line x1="-7" y1="-2" x2="-1" y2="-6" stroke="#FFFFFF" stroke-width="1.8" />
-      <line x1="-7" y1="2" x2="-1" y2="6" stroke="#FFFFFF" stroke-width="1.8" />
-      <line x1="5" y1="-5" x2="9" y2="-2" stroke="#FFFFFF" stroke-width="1.8" />
-      <line x1="5" y1="5" x2="9" y2="2" stroke="#FFFFFF" stroke-width="1.8" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoFlow (Argo)</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Boot Audit DAG</text>
-    </g>
-
-    <!-- Icon 3: cert-manager -->
-    <g transform="translate(546, 136)">
-      <use href="#hex" fill="#4F46E5" filter="url(#shadow)" />
-      <path d="M0,-12 L10,-7 V1 C10,7 5,11 0,13 C-5,11 -10,7 -10,1 V-7 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <path d="M-3,1 L0,4 L5,-3" fill="none" stroke="#FFFFFF" stroke-width="2" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">cert-manager</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">v1.21 · DNS-01</text>
-    </g>
-
-    <!-- Dashed Group 2: Media, GPU & File Sharing -->
-    <rect x="82" y="254" width="562" height="174" rx="10" fill="#FFFFFF" fill-opacity="0.78" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
-    <text x="98" y="274" class="sans group-lbl" fill="#1D4ED8">MEDIA WORKLOADS, GPU &amp; FILE SHARING (media / gpu-system)</text>
-
-    <!-- Icon 4: DinoCinema -->
-    <g transform="translate(154, 328)">
-      <use href="#sq" fill="#16A34A" filter="url(#shadow)" />
-      <path d="M0,-11 V5 M-6,0 L0,6 L6,0 M-10,10 H10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoCinema</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">GHCR sha-* Auto</text>
-    </g>
-
-    <!-- Icon 5: DinoPlay -->
-    <g transform="translate(294, 328)">
-      <use href="#sq" fill="#4F46E5" filter="url(#shadow)" />
-      <polygon points="-6,-10 11,0 -6,10" fill="#FFFFFF" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoPlay</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Jellyfin · NVENC</text>
-    </g>
-
-    <!-- Icon 6: Samba -->
-    <g transform="translate(434, 328)">
-      <use href="#sq" fill="#0284C7" filter="url(#shadow)" />
-      <path d="M-12,-7 H-3 L0,-3 H12 V10 H-12 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Samba SMB</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">:445 /media</text>
-    </g>
-
-    <!-- Icon 7: NVIDIA GPU -->
-    <g transform="translate(574, 328)">
-      <use href="#sq" fill="#15803D" filter="url(#shadow)" />
-      <!-- Compute chip icon (like GCP Compute Engine icon!) -->
-      <rect x="-8" y="-8" width="16" height="16" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
-      <rect x="-3" y="-3" width="6" height="6" fill="#FFFFFF" />
-      <line x1="-4" y1="-13" x2="-4" y2="-8" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="4" y1="-13" x2="4" y2="-8" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="-4" y1="8" x2="-4" y2="13" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="4" y1="8" x2="4" y2="13" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="-13" y1="-4" x2="-8" y2="-4" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="-13" y1="4" x2="-8" y2="4" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="8" y1="-4" x2="13" y2="-4" stroke="#FFFFFF" stroke-width="2" />
-      <line x1="8" y1="4" x2="13" y2="4" stroke="#FFFFFF" stroke-width="2" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">GTX 1050 Ti</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">CUDA &lt;13 Guard</text>
-    </g>
-
-    <!-- Dashed Group 3: Observability & Storage -->
-    <rect x="82" y="448" width="562" height="168" rx="10" fill="#FFFFFF" fill-opacity="0.78" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
-    <text x="98" y="468" class="sans group-lbl" fill="#0F766E">OBSERVABILITY STACK &amp; MERGERFS STORAGE POOL</text>
-
-    <!-- Icon 8: Prometheus -->
-    <g transform="translate(154, 520)">
-      <use href="#circ" fill="#EA580C" filter="url(#shadow)" />
-      <polyline points="-11,6 -5,-4 1,2 10,-9" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-      <line x1="-11" y1="10" x2="11" y2="10" stroke="#FFFFFF" stroke-width="2" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Prometheus</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">+ Alertmanager</text>
-    </g>
-
-    <!-- Icon 9: Grafana -->
-    <g transform="translate(294, 520)">
-      <use href="#circ" fill="#D97706" filter="url(#shadow)" />
-      <path d="M-11,5 A11,11 0 1 1 11,5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
-      <line x1="0" y1="4" x2="6" y2="-4" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
-      <circle cx="0" cy="4" r="2.5" fill="#FFFFFF" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Grafana</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">8 Dashboards</text>
-    </g>
-
-    <!-- Icon 10: SMART & Blackbox Exporters -->
-    <g transform="translate(434, 520)">
-      <use href="#circ" fill="#0D9488" filter="url(#shadow)" />
-      <polyline points="-13,0 -6,0 -3,-9 2,9 6,-3 9,0 13,0" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Exporters</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">SMART · Blackbox</text>
-    </g>
-
-    <!-- Icon 11: MergerFS Storage Pool -->
-    <g transform="translate(574, 520)">
-      <use href="#circ" fill="#334155" filter="url(#shadow)" />
-      <ellipse cx="0" cy="-9" rx="11" ry="4" fill="none" stroke="#FFFFFF" stroke-width="2" />
-      <path d="M-11,-9 V9 A11,4 0 0 0 11,9 V-9" fill="none" stroke="#FFFFFF" stroke-width="2" />
-      <path d="M-11,-1 A11,4 0 0 0 11,-1" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
-      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">MergerFS Pool</text>
-      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">~7.2 TiB · 3× Red</text>
-    </g>
-  </g>
-
-  <!-- ================= FOOTER LEGEND ================= -->
-  <g transform="translate(36, 974)">
-    <rect x="0" y="0" width="1608" height="44" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
-
-    <g transform="translate(20, 22)">
-      <rect x="0" y="-6" width="14" height="12" rx="3" fill="#FFF7ED" stroke="#F97316" stroke-width="1.5" />
-      <text x="20" y="4" class="sans legend">PiHome 24/7 Control Node</text>
-
-      <rect x="196" y="-6" width="14" height="12" rx="3" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
-      <text x="216" y="4" class="sans legend">Dinosaur NAS Compute Node</text>
-
-      <line x1="414" y1="0" x2="442" y2="0" stroke="#16A34A" stroke-width="3" stroke-dasharray="5 4" />
-      <text x="450" y="4" class="sans legend">Zero-Trust SSO (OIDC / ForwardAuth)</text>
-
-      <line x1="704" y1="0" x2="732" y2="0" stroke="#D97706" stroke-width="3" />
-      <text x="740" y="4" class="sans legend">DinoBao → ESO Secrets</text>
-
-      <line x1="916" y1="0" x2="944" y2="0" stroke="#7C3AED" stroke-width="3" />
-      <text x="952" y="4" class="sans legend">GitOps &amp; Private GHCR</text>
-
-      <line x1="1126" y1="0" x2="1154" y2="0" stroke="#0D9488" stroke-width="3" />
-      <text x="1162" y="4" class="sans legend">WireGuard VPN</text>
-    </g>
-
-    <text x="1590" y="26" text-anchor="end" class="mono icon-sub">m4r3kmo/pi-home · m4r3kmo/dinosaur-nas</text>
-  </g>
+  <!-- Pull AMD64 + GitOps Sync from GHCR/Git -> Dinosaur -->
+  <polyline points="1272,810 1272,736" fill="none" stroke="#6D28D9" stroke-width="1.7" stroke-dasharray="4 3" marker-end="url(#arr-purple)" />
+  <rect x="1192" y="760" width="160" height="18" fill="#FFFFFF" />
+  <text x="1272" y="773" text-anchor="middle" class="mono wire-lbl" fill="#5B21B6">Pull AMD64 + GitOps</text>
 </svg>
