@@ -1,92 +1,175 @@
-name: Build Dinosaur Images (AMD64 → GHCR)
+name: Build & Deploy Container Images
 
 on:
   push:
     branches: [main]
     paths:
       - "services/downloader/**"
-      - "apps/downloader/values.yaml"
       - "services/jellyfin-sso/**"
-      - "apps/jellyfin/values.yaml"
       - ".github/workflows/images.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: write
-
-concurrency:
-  group: dinosaur-images-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  REGISTRY: ghcr.io
 
 jobs:
   downloader:
-    name: Build & push dinosaur-downloader (linux/amd64)
+    name: Build & Deploy dinosaur-downloader
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Extract downloader tag
-        id: version
+      - name: Check if downloader changed
+        id: changes
         run: |
-          tag=$(awk '/^image:/{f=1; next} f && /tag:/{gsub(/["'\''[:space:]]/, "", $2); print $2; exit}' apps/downloader/values.yaml)
-          test -n "$tag"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Detected downloader tag=$tag"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only HEAD~1 HEAD | grep -qE '^(services/downloader/|\.github/workflows/images\.yml)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compute image tag
+        if: steps.changes.outputs.run == 'true'
+        id: meta
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
+        if: steps.changes.outputs.run == 'true'
 
       - uses: docker/login-action@v3
+        if: steps.changes.outputs.run == 'true'
         with:
-          registry: ${{ env.REGISTRY }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v6
+      - name: Build and push dinosaur-downloader
+        if: steps.changes.outputs.run == 'true'
+        uses: docker/build-push-action@v6
         with:
           context: services/downloader
           platforms: linux/amd64
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinosaur-downloader:${{ steps.version.outputs.tag }}
-            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinosaur-downloader:sha-${{ github.sha }}
-            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinosaur-downloader:latest
+            ghcr.io/m4r3kmo/dinosaur-downloader:${{ steps.meta.outputs.tag }}
+            ghcr.io/m4r3kmo/dinosaur-downloader:latest
           cache-from: type=gha,scope=downloader
           cache-to: type=gha,mode=max,scope=downloader
 
+      - name: Update apps/downloader/values.yaml for Argo CD
+        if: steps.changes.outputs.run == 'true'
+        env:
+          NEW_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          p = Path("apps/downloader/values.yaml")
+          text = p.read_text()
+          new_tag = os.environ["NEW_TAG"]
+          updated, n = re.subn(
+              r'(repository:\s*ghcr\.io/m4r3kmo/dinosaur-downloader\n\s*tag:\s*)"?[^"\n]+"?',
+              rf'\1"{new_tag}"',
+              text,
+              count=1,
+          )
+          assert n == 1, "Failed to update downloader image tag"
+          p.write_text(updated)
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/downloader/values.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(downloader): deploy ${NEW_TAG} [skip ci]"
+            for i in 1 2 3; do
+              git fetch origin main && git rebase origin/main && git push origin HEAD:main && break
+              sleep 3
+            done
+          fi
+
   jellyfin-sso:
-    name: Build & push dinolab-jellyfin-sso (linux/amd64)
+    name: Build & Deploy dinolab-jellyfin-sso
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Extract jellyfin-sso tag
-        id: version
+      - name: Check if jellyfin-sso changed
+        id: changes
         run: |
-          tag=$(awk '/^ssoPlugin:/{f=1; next} f && /image:/{split($2, a, ":"); gsub(/["'\''[:space:]]/, "", a[2]); print a[2]; exit}' apps/jellyfin/values.yaml)
-          test -n "$tag"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Detected jellyfin-sso tag=$tag"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only HEAD~1 HEAD | grep -qE '^(services/jellyfin-sso/|\.github/workflows/images\.yml)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compute image tag
+        if: steps.changes.outputs.run == 'true'
+        id: meta
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
+        if: steps.changes.outputs.run == 'true'
 
       - uses: docker/login-action@v3
+        if: steps.changes.outputs.run == 'true'
         with:
-          registry: ${{ env.REGISTRY }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v6
+      - name: Build and push dinolab-jellyfin-sso
+        if: steps.changes.outputs.run == 'true'
+        uses: docker/build-push-action@v6
         with:
           context: services/jellyfin-sso
           platforms: linux/amd64
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinolab-jellyfin-sso:${{ steps.version.outputs.tag }}
-            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinolab-jellyfin-sso:sha-${{ github.sha }}
-            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinolab-jellyfin-sso:latest
+            ghcr.io/m4r3kmo/dinolab-jellyfin-sso:${{ steps.meta.outputs.tag }}
+            ghcr.io/m4r3kmo/dinolab-jellyfin-sso:latest
           cache-from: type=gha,scope=jellyfin-sso
           cache-to: type=gha,mode=max,scope=jellyfin-sso
+
+      - name: Update apps/jellyfin/values.yaml for Argo CD
+        if: steps.changes.outputs.run == 'true'
+        env:
+          NEW_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          p = Path("apps/jellyfin/values.yaml")
+          text = p.read_text()
+          new_tag = os.environ["NEW_TAG"]
+          updated, n = re.subn(
+              r'(ghcr\.io/m4r3kmo/dinolab-jellyfin-sso:)[^\s"\']+',
+              rf'\1{new_tag}',
+              text,
+              count=1,
+          )
+          assert n == 1, "Failed to update jellyfin-sso image tag"
+          p.write_text(updated)
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/jellyfin/values.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(jellyfin-sso): deploy ${NEW_TAG} [skip ci]"
+            for i in 1 2 3; do
+              git fetch origin main && git rebase origin/main && git push origin HEAD:main && break
+              sleep 3
+            done
+          fi
