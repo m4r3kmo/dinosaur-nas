@@ -1,0 +1,304 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: dinolab-maintenance
+  namespace: argo
+spec:
+  serviceAccountName: dinolab-maintenance
+  entrypoint: maintenance-dag
+  ttlStrategy:
+    secondsAfterCompletion: 604800
+  arguments:
+    parameters:
+      - name: force
+        value: "false"
+      - name: cooldown_hours
+        value: "20"
+
+  templates:
+    - name: maintenance-dag
+      dag:
+        tasks:
+          - name: check-last-run
+            template: check-last-run
+            arguments:
+              parameters:
+                - name: force
+                  value: "{{workflow.parameters.force}}"
+                - name: cooldown_hours
+                  value: "{{workflow.parameters.cooldown_hours}}"
+
+          - name: hw-disk-audit
+            dependencies: [check-last-run]
+            when: "{{tasks.check-last-run.outputs.result}} == true"
+            template: hw-disk-audit
+
+          - name: k8s-eso-audit
+            dependencies: [check-last-run]
+            when: "{{tasks.check-last-run.outputs.result}} == true"
+            template: k8s-eso-audit
+
+          - name: pihome-vault-audit
+            dependencies: [check-last-run]
+            when: "{{tasks.check-last-run.outputs.result}} == true"
+            template: pihome-vault-audit
+
+          - name: record-summary
+            dependencies: [hw-disk-audit, k8s-eso-audit, pihome-vault-audit]
+            when: "{{tasks.check-last-run.outputs.result}} == true"
+            template: record-summary
+
+    - name: check-last-run
+      inputs:
+        parameters:
+          - name: force
+          - name: cooldown_hours
+      script:
+        image: python:3.13-alpine
+        command: [python3]
+        source: |
+          import json, ssl, sys, time, urllib.error, urllib.request
+          from pathlib import Path
+
+          force = "{{inputs.parameters.force}}".lower() == "true"
+          cooldown = int("{{inputs.parameters.cooldown_hours}}") * 3600
+
+          if force:
+              print("Force enabled -> running maintenance.", file=sys.stderr)
+              print("true")
+              sys.exit(0)
+
+          sa = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+          token = (sa / "token").read_text().strip()
+          ctx = ssl.create_default_context(cafile=str(sa / "ca.crt"))
+          url = "https://kubernetes.default.svc/api/v1/namespaces/argo/configmaps/maintenance-state"
+          req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+
+          try:
+              with urllib.request.urlopen(req, context=ctx, timeout=10) as r:
+                  cm = json.load(r)
+              last = int(cm.get("data", {}).get("last_success_epoch", "0"))
+              age = int(time.time()) - last
+              if age < cooldown:
+                  print(f"Last maintenance ran {age // 3600}h {(age % 3600) // 60}m ago (< {cooldown // 3600}h). Skipping.", file=sys.stderr)
+                  print("false")
+                  sys.exit(0)
+              print(f"Last maintenance was {age // 3600}h ago -> running.", file=sys.stderr)
+          except urllib.error.HTTPError as e:
+              if e.code != 404:
+                  raise
+              print("No previous maintenance-state found -> running first audit.", file=sys.stderr)
+
+          print("true")
+
+    - name: hw-disk-audit
+      script:
+        image: python:3.13-alpine
+        command: [python3]
+        source: |
+          import json, urllib.parse, urllib.request
+
+          PROM = "http://dinosaur-monitoring-prometheus.monitoring.svc.cluster.local:9090/api/v1/query"
+
+          def q(expr):
+              url = PROM + "?" + urllib.parse.urlencode({"query": expr})
+              with urllib.request.urlopen(url, timeout=10) as r:
+                  data = json.load(r)
+              assert data.get("status") == "success", data
+              return data["data"]["result"]
+
+          def scalar(expr):
+              res = q(expr)
+              return round(float(res[0]["value"][1]), 1) if res else None
+
+          print("=== DINOSAUR HW & DISK HEALTH AUDIT ===")
+          cpu_t = scalar('max(node_hwmon_temp_celsius{chip="platform_coretemp_0",sensor="temp1"})')
+          gpu_t = scalar('max(dinosaur_gpu_temperature_celsius)')
+          ram_p = scalar('100 * (1 - max(node_memory_MemAvailable_bytes{job="node-exporter"}) / max(node_memory_MemTotal_bytes{job="node-exporter"}))')
+          print(f"CPU Temp: {cpu_t} °C | GPU Temp: {gpu_t} °C | RAM Usage: {ram_p}%")
+
+          print("\n--- Filesystems ---")
+          fs_total = {i["metric"]["mountpoint"]: float(i["value"][1]) for i in q('node_filesystem_size_bytes{job="node-exporter",mountpoint=~"/|/mnt/disk[0-9]+|/mnt/storage"}')}
+          fs_avail = {i["metric"]["mountpoint"]: float(i["value"][1]) for i in q('node_filesystem_avail_bytes{job="node-exporter",mountpoint=~"/|/mnt/disk[0-9]+|/mnt/storage"}')}
+          warnings = []
+          for mp in sorted(fs_total):
+              tot = fs_total[mp]
+              av = fs_avail.get(mp, 0.0)
+              used_pct = round(100 * (1 - av / tot), 1) if tot > 0 else 0
+              flag = "WARN" if used_pct >= 85 else "OK"
+              if flag != "OK":
+                  warnings.append(f"Filesystem {mp} at {used_pct}%")
+              print(f"  [{flag}] {mp:<15} {used_pct:5.1f}% used ({av/1e9:7.1f} GB free / {tot/1e9:7.1f} GB)")
+
+          print("\n--- SMART Disks ---")
+          join = ' * on(instance, device) group_left(model_name, serial_number) smartctl_device'
+          disks = {}
+          for metric, expr in [
+              ("health", 'smartctl_device_smart_status' + join),
+              ("temp", 'smartctl_device_temperature{temperature_type="current"}' + join),
+              ("hours", '(smartctl_device_power_on_seconds / 3600)' + join),
+              ("realloc", 'smartctl_device_attribute{attribute_id="5",attribute_value_type="raw"}' + join),
+              ("pending", 'smartctl_device_attribute{attribute_id="197",attribute_value_type="raw"}' + join),
+              ("uncorr", 'smartctl_device_attribute{attribute_id="198",attribute_value_type="raw"}' + join),
+          ]:
+              for item in q(expr):
+                  m = item["metric"]
+                  dev = m.get("device", "?")
+                  d = disks.setdefault(dev, {"model": m.get("model_name", "?"), "serial": m.get("serial_number", "?")})
+                  d[metric] = int(float(item["value"][1]))
+
+          for dev in sorted(disks):
+              d = disks[dev]
+              bad = d.get("health") == 0
+              warn = (d.get("realloc", 0) > 0 or d.get("pending", 0) > 0 or d.get("uncorr", 0) > 0 or d.get("temp", 0) >= 45)
+              status = "FAIL" if bad else ("WARN" if warn else "PASS")
+              if status != "PASS":
+                  warnings.append(f"Disk /dev/{dev} ({d['model']}): {status} realloc={d.get('realloc')} pending={d.get('pending')} uncorr={d.get('uncorr')} temp={d.get('temp')}C")
+              print(f"  [{status}] /dev/{dev:<6} {d['model']:<28} temp={d.get('temp','?')}C hours={d.get('hours','?')}h realloc={d.get('realloc','?')} pending={d.get('pending','?')} uncorr={d.get('uncorr','?')}")
+
+          print(f"\nSummary: {len(warnings)} warning(s)")
+          for w in warnings:
+              print("  !", w)
+
+    - name: k8s-eso-audit
+      script:
+        image: python:3.13-alpine
+        command: [python3]
+        source: |
+          import json, ssl, sys, urllib.request
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          sa = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+          token = (sa / "token").read_text().strip()
+          ctx = ssl.create_default_context(cafile=str(sa / "ca.crt"))
+
+          def kget(path):
+              req = urllib.request.Request(f"https://kubernetes.default.svc{path}", headers={"Authorization": f"Bearer {token}"})
+              with urllib.request.urlopen(req, context=ctx, timeout=10) as r:
+                  return json.load(r)
+
+          print("=== DINOSAUR K8S, ESO & CERTS AUDIT ===")
+          issues = []
+
+          es = kget("/apis/external-secrets.io/v1/externalsecrets")
+          for item in es.get("items", []):
+              ns = item["metadata"]["namespace"]
+              name = item["metadata"]["name"]
+              conds = {c["type"]: c["status"] for c in item.get("status", {}).get("conditions", [])}
+              ok = conds.get("Ready") == "True"
+              print(f"  [{'OK' if ok else 'FAIL'}] ExternalSecret {ns}/{name}")
+              if not ok:
+                  issues.append(f"ExternalSecret {ns}/{name} not Ready")
+
+          certs = kget("/apis/cert-manager.io/v1/certificates")
+          now = datetime.now(timezone.utc)
+          for item in certs.get("items", []):
+              ns = item["metadata"]["namespace"]
+              name = item["metadata"]["name"]
+              not_after = item.get("status", {}).get("notAfter")
+              days = None
+              if not_after:
+                  dt = datetime.fromisoformat(not_after.replace("Z", "+00:00"))
+                  days = (dt - now).days
+              ok = days is not None and days >= 14
+              print(f"  [{'OK' if ok else 'WARN'}] Certificate {ns}/{name} (expires in {days}d)")
+              if not ok:
+                  issues.append(f"Certificate {ns}/{name} expires in {days}d")
+
+          pods = kget("/api/v1/pods")
+          bad_pods = []
+          for p in pods.get("items", []):
+              if "workflows.argoproj.io/workflow" in p.get("metadata", {}).get("labels", {}):
+                  continue
+              phase = p.get("status", {}).get("phase")
+              if phase not in ("Running", "Succeeded"):
+                  bad_pods.append(f"{p['metadata']['namespace']}/{p['metadata']['name']} ({phase})")
+          print(f"  [{'OK' if not bad_pods else 'WARN'}] Pods unhealthy: {len(bad_pods)}")
+          for bp in bad_pods:
+              print("    !", bp)
+              issues.append(f"Pod unhealthy: {bp}")
+
+          if issues:
+              print(f"\nFound {len(issues)} issue(s)!", file=sys.stderr)
+              sys.exit(1)
+          print("\nPASS: All ExternalSecrets, Certificates, and Pods healthy.")
+
+    - name: pihome-vault-audit
+      script:
+        image: python:3.13-alpine
+        command: [python3]
+        source: |
+          import json, sys, urllib.request
+
+          print("=== PIHOME & VAULTS AUDIT ===")
+          errors = []
+
+          def check(name, url, parse_json=False):
+              try:
+                  with urllib.request.urlopen(url, timeout=10) as r:
+                      body = r.read().decode()
+                      return r.status, json.loads(body) if parse_json else body
+              except Exception as e:
+                  errors.append(f"{name}: {e}")
+                  print(f"  [FAIL] {name}: {e}")
+                  return None, None
+
+          code, bao = check("DinoBao", "https://secrets.dinolab.space/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200", True)
+          if bao:
+              ok = bao.get("initialized") is True and bao.get("sealed") is False
+              print(f"  [{'OK' if ok else 'WARN'}] DinoBao v{bao.get('version')} initialized={bao.get('initialized')} sealed={bao.get('sealed')}")
+              if not ok:
+                  errors.append("DinoBao is sealed or uninitialized!")
+
+          code, _ = check("DinoVault", "https://vault.dinolab.space/alive")
+          if code == 200:
+              print("  [OK] DinoVault /alive HTTP 200")
+
+          code, hub = check("DinoLab Hub", "https://dinolab.space/healthz", True)
+          if hub:
+              print(f"  [OK] DinoLab Hub v{hub.get('version')} status={hub.get('status')}")
+
+          code, auth = check("Authelia", "https://auth.dinolab.space/api/health", True)
+          if auth:
+              print(f"  [OK] Authelia status={auth.get('status')}")
+
+          if errors:
+              print("\nErrors:", errors, file=sys.stderr)
+              sys.exit(1)
+          print("\nPASS: All PiHome services and vaults healthy.")
+
+    - name: record-summary
+      script:
+        image: python:3.13-alpine
+        command: [python3]
+        source: |
+          import json, ssl, time, urllib.error, urllib.request
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          sa = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+          token = (sa / "token").read_text().strip()
+          ctx = ssl.create_default_context(cafile=str(sa / "ca.crt"))
+          now = int(time.time())
+          iso = datetime.now(timezone.utc).isoformat()
+
+          body = {
+              "apiVersion": "v1",
+              "kind": "ConfigMap",
+              "metadata": {"name": "maintenance-state", "namespace": "argo"},
+              "data": {"last_success_epoch": str(now), "last_success_iso": iso},
+          }
+          base = "https://kubernetes.default.svc/api/v1/namespaces/argo/configmaps"
+          headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+          try:
+              req = urllib.request.Request(f"{base}/maintenance-state", data=json.dumps(body).encode(), headers=headers, method="PUT")
+              urllib.request.urlopen(req, context=ctx, timeout=10).close()
+          except urllib.error.HTTPError as e:
+              if e.code == 404:
+                  req = urllib.request.Request(base, data=json.dumps(body).encode(), headers=headers, method="POST")
+                  urllib.request.urlopen(req, context=ctx, timeout=10).close()
+              else:
+                  raise
+          print(f"PASS: Recorded maintenance run at {iso}")

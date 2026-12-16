@@ -1,0 +1,45 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: dinolab-workflows
+  namespace: argo
+spec:
+  secretName: dinolab-workflows-tls
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-prod
+  dnsNames:
+    - workflows.dinolab.space
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: workflows-sso
+  namespace: argo
+spec:
+  forwardAuth:
+    address: https://auth.dinolab.space/api/authz/forward-auth
+    maxResponseBodySize: 65536
+    tls:
+      insecureSkipVerify: false
+    trustForwardHeader: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: workflows-dinolab
+  namespace: argo
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`workflows.dinolab.space`)
+      middlewares:
+        - name: workflows-sso
+      services:
+        - name: argo-workflows-server
+          port: 2746
+  tls:
+    secretName: dinolab-workflows-tls
