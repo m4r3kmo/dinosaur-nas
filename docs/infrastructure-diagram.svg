@@ -1,398 +1,578 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1840 1186" width="1840" height="1186" role="img" aria-label="Dinosaur NAS and PiHome Infrastructure Diagram">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1040" width="1680" height="1040" role="img" aria-label="DinoLab Infrastructure Architecture">
   <defs>
-    <radialGradient id="glow-lime" cx="50%" cy="0%" r="65%"><stop offset="0%" stop-color="#a3e635" stop-opacity="0.11"/><stop offset="100%" stop-color="#070c09" stop-opacity="0"/></radialGradient>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#1c2b21"/></pattern>
-    <marker id="arr-lime" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#a3e635"/></marker>
-    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#38bdf8"/></marker>
-    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#f59e0b"/></marker>
-    <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#c084fc"/></marker>
-    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#34d399"/></marker>
+    <style>
+      .sans { font-family: 'Inter', 'Segoe UI', 'DejaVu Sans', system-ui, -apple-system, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace; }
+      .h1 { font-size: 21px; font-weight: 700; fill: #0F172A; letter-spacing: 0.2px; }
+      .h2 { font-size: 12px; font-weight: 500; fill: #475569; }
+      .zone-badge { font-size: 11.5px; font-weight: 700; fill: #FFFFFF; }
+      .zone-sub { font-size: 11px; font-weight: 600; fill: #334155; }
+      .group-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: 0.7px; }
+      .icon-lbl { font-size: 11.5px; font-weight: 700; fill: #0F172A; }
+      .icon-sub { font-size: 10px; font-weight: 500; fill: #475569; }
+      .arrow-lbl { font-size: 10.5px; font-weight: 700; fill: #0F172A; }
+      .arrow-sub { font-size: 9.5px; font-weight: 500; fill: #475569; }
+      .legend { font-size: 10.5px; font-weight: 600; fill: #334155; }
+    </style>
+
+    <!-- Soft drop shadow for icons & pills -->
+    <filter id="shadow" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.10" />
+    </filter>
+
+    <!-- Arrowhead markers -->
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#2563EB" />
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#16A34A" />
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#D97706" />
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#DC2626" />
+    </marker>
+    <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#7C3AED" />
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.2 L 9 5 L 1 8.8 z" fill="#0D9488" />
+    </marker>
+
+    <!-- Reusable Hexagon Shape (r=28, flat-top or pointy-top: pointy-top classic GCP style!) -->
+    <polygon id="hex" points="0,-29 25,-14.5 25,14.5 0,29 -25,14.5 -25,-14.5" />
+    <!-- Reusable Rounded Square Icon Base (54x54 centered) -->
+    <rect id="sq" x="-27" y="-27" width="54" height="54" rx="11" />
+    <!-- Reusable Circle Icon Base (r=27) -->
+    <circle id="circ" cx="0" cy="0" r="27" />
   </defs>
-  <rect width="1840" height="1186" fill="#070c09"/>
-  <rect width="1840" height="1186" fill="url(#grid)" opacity="0.65"/>
-  <rect width="1840" height="420" fill="url(#glow-lime)"/>
-  <rect x="36" y="18" width="1768" height="74" rx="12" fill="#0e1611" stroke="#24382b" stroke-width="1.4"/>
-  <g transform="translate(56, 31) scale(2.0)" shape-rendering="crispEdges">
-    <path fill="#a3e635" d="M13 1H22V2H23V8H17V10H21V11H16V13H19V16H17V15H16V18H14V21H16V23H12V19H10V20H9V23H5V21H7V17H5V16H3V14H1V8H2V11H4V13H6V12H8V11H10V9H12V2H13Z"/>
-    <path fill="#080a09" d="M15 3H17V5H15Z"/>
+
+  <!-- Crisp White Canvas -->
+  <rect x="0" y="0" width="1680" height="1040" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+
+  <!-- ================= HEADER ================= -->
+  <g transform="translate(36, 22)">
+    <text x="0" y="24" class="sans h1">DinoLab · Infrastructure &amp; Network Architecture</text>
+    <text x="0" y="44" class="sans h2">Two-Node Declarative Kubernetes (K3s) Platform  ·  Zero-Trust Authelia SSO  ·  Tailscale WireGuard Mesh  ·  GitOps &amp; Secrets Automation</text>
+
+    <g transform="translate(1152, 8)">
+      <rect x="0" y="0" width="144" height="28" rx="14" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1" />
+      <text x="72" y="18" text-anchor="middle" class="mono arrow-sub" fill="#0F172A">192.168.100.0/24</text>
+
+      <rect x="154" y="0" width="154" height="28" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1" />
+      <text x="231" y="18" text-anchor="middle" class="mono arrow-sub" fill="#065F46">VPN 100.102.18.34</text>
+
+      <rect x="318" y="0" width="138" height="28" rx="14" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1" />
+      <text x="387" y="18" text-anchor="middle" class="mono arrow-sub" fill="#1E40AF">*.dinolab.space</text>
+    </g>
+    <line x1="0" y1="58" x2="1608" y2="58" stroke="#E2E8F0" stroke-width="1.2" />
   </g>
-  <text x="120" y="50" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="0.6">DINOSAUR NAS &amp; DINOLAB INFRASTRUCTURE</text>
-  <text x="120" y="72" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">TWO-NODE HOMELAB ARCHITECTURE · LAN 192.168.100.0/24 · PIHOME (.33) &lt;-&gt; DINOSAUR NAS (.50)</text>
-  <circle cx="1120" cy="55" r="5" fill="#38bdf8"/>
-  <text x="1131" y="59" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">DNS / HTTPS / Network</text>
-  <circle cx="1310" cy="55" r="5" fill="#a3e635"/>
-  <text x="1321" y="59" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">Media / Storage / GPU</text>
-  <circle cx="1495" cy="55" r="5" fill="#f59e0b"/>
-  <text x="1506" y="59" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">SSO / Power Guard</text>
-  <circle cx="1660" cy="55" r="5" fill="#c084fc"/>
-  <text x="1671" y="59" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">Control / Metrics</text>
-  <rect x="36" y="112" width="1768" height="96" rx="12" fill="#0e1611" fill-opacity="0.7" stroke="#24382b" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <text x="54" y="131" fill="#6c7f73" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">HOME LAN · 192.168.100.0/24</text>
-<g class="node">
-  <rect x="56" y="140" width="520" height="56" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="56" y="148" width="4" height="40" rx="2" fill="#38bdf8"/>
-  <text x="72" y="165" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700">LAN Clients — Browsers &amp; Mobile PWA</text>
-  <rect x="518.0" y="150" width="48.0" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="542.0" y="163.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">USERS</text>
-  <text x="72" y="185" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">HTTPS :443 (*.dinolab.space) · DNS :53 → Pi-hole (.33)</text>
-</g>
-<g class="node">
-  <rect x="616" y="140" width="580" height="56" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="616" y="148" width="4" height="40" rx="2" fill="#a3e635"/>
-  <text x="632" y="165" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700">Smart TVs, Media Players &amp; Desktop SMB Clients</text>
-  <rect x="1138.0" y="150" width="48.0" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1162.0" y="163.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">MEDIA</text>
-  <text x="632" y="185" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Jellyfin :8096 / HTTPS · Samba SMB :445 (//192.168.100.50/media)</text>
-</g>
-<g class="node">
-  <rect x="1236" y="140" width="548" height="56" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="1236" y="148" width="4" height="40" rx="2" fill="#94a39b"/>
-  <text x="1252" y="165" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700">Home Router / LAN Gateway</text>
-  <rect x="1712.4" y="150" width="61.6" height="20" rx="5" fill="#94a39b" fill-opacity="0.14" stroke="#94a39b" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1743.2" y="163.5" text-anchor="middle" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">GATEWAY</text>
-  <text x="1252" y="185" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">192.168.100.1 · DHCP (DNS=.33) · Broadcast .255 (Wake-on-LAN)</text>
-</g>
-  <rect x="36" y="268" width="610" height="718" rx="14" fill="#0e1611" stroke="#0c4a6e" stroke-width="1.8"/>
-  <rect x="36" y="268" width="610" height="62" rx="14" fill="#0c1b26"/>
-  <rect x="36" y="314" width="610" height="16" fill="#0c1b26"/>
-  <line x1="36" y1="330" x2="646" y2="330" stroke="#0c4a6e" stroke-width="1.2"/>
-  <text x="56" y="296" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16" font-weight="800">PIHOME — RASPBERRY PI 4B</text>
-  <text x="56" y="317" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Debian 13 ARM64 · K3s v1.34.5 · 4 GB RAM · Always-On · pi-home/</text>
-<rect x="509.2" y="282.0" width="105.6" height="20" rx="10" fill="#0e1611" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="562.0" y="295.6" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">192.168.100.33</text>
-<g class="node">
-  <rect x="56" y="348" width="246" height="92" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="56" y="356" width="4" height="76" rx="2" fill="#f59e0b"/>
-  <text x="72" y="373" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">nftables Firewall</text>
-  <rect x="250.8" y="358" width="41.2" height="20" rx="5" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="271.4" y="371.5" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">HOST</text>
-  <text x="72" y="393" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">inet pihome_guard (eth0)</text>
-  <text x="72" y="410" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Allows LAN :22 :53 :80 :443</text>
-  <text x="72" y="427" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Drops :6443 :8081 :8472 :10250</text>
-</g>
-<g class="node">
-  <rect x="330" y="348" width="296" height="92" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="330" y="356" width="4" height="76" rx="2" fill="#38bdf8"/>
-  <text x="346" y="373" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Traefik v3 Ingress</text>
-  <rect x="554.4" y="358" width="61.6" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="585.2" y="371.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">v3.7.20</text>
-  <text x="346" y="393" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">hostNetwork · :80 -&gt; :443</text>
-  <text x="346" y="410" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">dinolab.space · auth · dns</text>
-  <text x="346" y="427" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Header &amp; encoded-char hardening</text>
-</g>
-<path d="M 302 394 L 326 394" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-amber)"/>
-<g class="node">
-  <rect x="56" y="466" width="286" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="56" y="474" width="4" height="86" rx="2" fill="#38bdf8"/>
-  <text x="72" y="491" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Pi-hole DNS</text>
-  <rect x="297.6" y="476" width="34.4" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="314.8" y="489.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS</text>
-  <text x="72" y="511" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">dns.dinolab.space · TCP/UDP :53</text>
-  <text x="72" y="528" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Ad/Tracker blocklists + DNSSEC</text>
-  <text x="72" y="545" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Git-managed local A-records (.33/.50)</text>
-  <text x="72" y="562" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Admin UI protected by Authelia</text>
-</g>
-<g class="node">
-  <rect x="378" y="466" width="248" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="378" y="474" width="4" height="86" rx="2" fill="#38bdf8"/>
-  <text x="394" y="491" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Stubby DoT Proxy</text>
-  <rect x="581.6" y="476" width="34.4" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="598.8" y="489.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DoT</text>
-  <text x="394" y="511" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">127.0.0.1:8053 (loopback)</text>
-  <text x="394" y="528" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Strict TLS authentication</text>
-  <text x="394" y="545" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">No plaintext fallback</text>
-  <text x="394" y="562" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Upstream -&gt; Quad9 :853</text>
-</g>
-<path d="M 342 517 L 374 517" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-cyan)"/>
-<g class="node">
-  <rect x="56" y="594" width="280" height="152" rx="10" fill="#21190c" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="56" y="602" width="4" height="136" rx="2" fill="#f59e0b"/>
-  <text x="72" y="619" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Authelia SSO</text>
-  <rect x="264.4" y="604" width="61.6" height="20" rx="5" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="295.2" y="617.5" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">OIDC+FA</text>
-  <text x="72" y="639" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">https://auth.dinolab.space</text>
-  <text x="72" y="656" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">DinoLab Identity (1FA · RS256)</text>
-  <text x="72" y="673" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">OIDC: Hub · Jellyfin · Downloader</text>
-  <text x="72" y="690" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">OIDC: Grafana · Argo CD</text>
-  <text x="72" y="707" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">ForwardAuth: Pi-hole · Prom · AM</text>
-  <text x="72" y="724" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Groups: admins · monitoring</text>
-</g>
-<g class="node">
-  <rect x="354" y="594" width="272" height="152" rx="10" fill="#1b1326" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="354" y="602" width="4" height="136" rx="2" fill="#c084fc"/>
-  <text x="370" y="619" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">DinoLab Hub</text>
-  <rect x="554.4" y="604" width="61.6" height="20" rx="5" fill="#c084fc" fill-opacity="0.14" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="585.2" y="617.5" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">v0.4.13</text>
-  <text x="370" y="639" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">https://dinolab.space (:8088)</text>
-  <text x="370" y="656" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">FastAPI + React PWA (hostNet)</text>
-  <text x="370" y="673" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Wake-on-LAN (UDP :9 broadcast)</text>
-  <text x="370" y="690" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Restricted SSH Power Control</text>
-  <text x="370" y="707" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">10s Prometheus NAS Telemetry</text>
-  <text x="370" y="724" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Direct HTTPS probes (8 services)</text>
-</g>
-<g class="node">
-  <rect x="56" y="774" width="280" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="56" y="782" width="4" height="86" rx="2" fill="#34d399"/>
-  <text x="72" y="799" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Certbot CronJob</text>
-  <rect x="284.8" y="784" width="41.2" height="20" rx="5" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="305.4" y="797.5" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">ACME</text>
-  <text x="72" y="819" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Schedule: every 6 hours</text>
-  <text x="72" y="836" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Let&#x27;s Encrypt wildcard *.dinolab.space</text>
-  <text x="72" y="853" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Cloudflare DNS-01 validation</text>
-  <text x="72" y="870" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Syncs TLS secret -&gt; dinolab-tls</text>
-</g>
-<g class="node">
-  <rect x="354" y="774" width="272" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="354" y="782" width="4" height="86" rx="2" fill="#94a39b"/>
-  <text x="370" y="799" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">K3s Platform &amp; Storage</text>
-  <rect x="581.6" y="784" width="34.4" height="20" rx="5" fill="#94a39b" fill-opacity="0.14" stroke="#94a39b" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="598.8" y="797.5" text-anchor="middle" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">K3S</text>
-  <text x="370" y="819" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">local-path PVs (Retain)</text>
-  <text x="370" y="836" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">pihole · authelia · certbot</text>
-  <text x="370" y="853" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">metrics-server (ARM64)</text>
-  <text x="370" y="870" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Zero external secret leaks in Git</text>
-</g>
-<path d="M 420 440 L 420 454 L 356 454 L 356 584 L 220 584 L 220 591" fill="none" stroke="#f59e0b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#arr-amber)"/>
-<path d="M 510 440 L 510 454 L 636 454 L 636 582 L 490 582 L 490 591" fill="none" stroke="#c084fc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#arr-violet)"/>
-  <rect x="56" y="900" width="570" height="64" rx="8" fill="#101914" stroke="#24382b" stroke-width="1"/>
-  <text x="72" y="924" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">EDGE ROLE:</text>
-  <text x="154" y="924" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Always-on control plane: DNS, SSO, monitoring, wake &amp; guarded shutdown.</text>
-  <text x="72" y="947" fill="#6c7f73" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8">Pod status: authelia · certbot · dinolab-hub · pihole · stubby · traefik (all 1/1)</text>
-  <rect x="804" y="268" width="1000" height="718" rx="14" fill="#0e1611" stroke="#365314" stroke-width="1.8"/>
-  <rect x="804" y="268" width="1000" height="62" rx="14" fill="#132010"/>
-  <rect x="804" y="314" width="1000" height="16" fill="#132010"/>
-  <line x1="804" y1="330" x2="1804" y2="330" stroke="#365314" stroke-width="1.2"/>
-  <text x="824" y="296" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="16" font-weight="800">DINOSAUR NAS — XEON E5-2650 v4 · 32 GB ECC · GTX 1050 Ti</text>
-  <text x="824" y="317" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Debian 13 x86_64 · K3s v1.37.2 (vxlan, encrypted secrets) · 7.2 TiB mergerfs · dinosaur-nas</text>
-<rect x="1665.2" y="282.0" width="105.6" height="20" rx="10" fill="#0e1611" stroke="#a3e635" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="1718.0" y="295.6" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">192.168.100.50</text>
-<g class="node">
-  <rect x="824" y="348" width="380" height="92" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="824" y="356" width="4" height="76" rx="2" fill="#38bdf8"/>
-  <text x="840" y="373" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Traefik Ingress (:80 / :443)</text>
-  <rect x="1132.4" y="358" width="61.6" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1163.2" y="371.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">INGRESS</text>
-  <text x="840" y="393" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">*.dinolab.space &amp; legacy *.dinosaur.lan</text>
-  <text x="840" y="410" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">ForwardAuth -&gt; auth.dinolab.space</text>
-  <text x="840" y="427" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Telemetry route: /dinolab-api/query</text>
-</g>
-<g class="node">
-  <rect x="1222" y="348" width="276" height="92" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="1222" y="356" width="4" height="76" rx="2" fill="#38bdf8"/>
-  <text x="1238" y="373" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">CoreDNS Custom</text>
-  <rect x="1453.6" y="358" width="34.4" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1470.8" y="371.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS</text>
-  <text x="1238" y="393" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">kube-system/coredns-custom</text>
-  <text x="1238" y="410" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Forwards dinolab.space &amp; .lan</text>
-  <text x="1238" y="427" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">directly to Pi-hole (192.168.100.33)</text>
-</g>
-<g class="node">
-  <rect x="1516" y="348" width="268" height="92" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="1516" y="356" width="4" height="76" rx="2" fill="#34d399"/>
-  <text x="1532" y="373" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">cert-manager</text>
-  <rect x="1739.6" y="358" width="34.4" height="20" rx="5" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1756.8" y="371.5" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">TLS</text>
-  <text x="1532" y="393" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">letsencrypt-prod (DNS-01)</text>
-  <text x="1532" y="410" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Certs: media · monitoring · argocd</text>
-  <text x="1532" y="427" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">dinosaur-ca -&gt; *.dinosaur.lan</text>
-</g>
-  <rect x="824" y="462" width="502" height="304" rx="12" fill="#132010" fill-opacity="0.45" stroke="#365314" stroke-width="1.3"/>
-  <text x="840" y="483" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">NAMESPACE: media  ·  ARGO CD MANAGED</text>
-<g class="node">
-  <rect x="840" y="496" width="224" height="130" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="840" y="504" width="4" height="114" rx="2" fill="#a3e635"/>
-  <text x="856" y="521" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Jellyfin</text>
-  <rect x="978.8" y="506" width="75.2" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1016.4" y="519.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">NVENC GPU</text>
-  <text x="856" y="541" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">jellyfin.dinolab.space</text>
-  <text x="856" y="558" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">DINOCINEMA UI · LB :8096</text>
-  <text x="856" y="575" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">GTX 1050 Ti (NVENC GPU)</text>
-  <text x="856" y="592" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Authelia OIDC SSO Plugin</text>
-  <text x="856" y="609" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">20 Gi config PV</text>
-</g>
-<g class="node">
-  <rect x="1088" y="496" width="222" height="130" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="1088" y="504" width="4" height="114" rx="2" fill="#a3e635"/>
-  <text x="1104" y="521" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Downloader</text>
-  <rect x="1245.2" y="506" width="54.8" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1272.6" y="519.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">v0.8.5</text>
-  <text x="1104" y="541" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">download.dinolab.space</text>
-  <text x="1104" y="558" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">DinoCinema · 2 Workers</text>
-  <text x="1104" y="575" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">FastShare + Webshare VIP</text>
-  <text x="1104" y="592" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">TMDB + CSFD + Auto-Retry</text>
-  <text x="1104" y="609" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">SQLite WAL + OIDC</text>
-</g>
-<path d="M 1088 560 L 1068 560" fill="none" stroke="#a3e635" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-lime)"/>
-<g class="node">
-  <rect x="840" y="646" width="224" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="840" y="654" width="4" height="86" rx="2" fill="#a3e635"/>
-  <text x="856" y="671" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Samba SMB Server</text>
-  <rect x="1019.6" y="656" width="34.4" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1036.8" y="669.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">SMB</text>
-  <text x="856" y="691" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">LoadBalancer TCP :445</text>
-  <text x="856" y="708" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Share: //192.168.100.50/media</text>
-  <text x="856" y="725" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">dockurr/samba 4.23.10</text>
-  <text x="856" y="742" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Direct LAN file access</text>
-</g>
-<g class="node">
-  <rect x="1088" y="646" width="222" height="102" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="1088" y="654" width="4" height="86" rx="2" fill="#a3e635"/>
-  <text x="1104" y="671" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Media CronJobs</text>
-  <rect x="1258.8" y="656" width="41.2" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1279.4" y="669.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">CRON</text>
-  <text x="1104" y="691" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">availability-scanner 06:00</text>
-  <text x="1104" y="708" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">csfd-enrichment (suspended)</text>
-  <text x="1104" y="725" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">media-pod-cleanup (*/15m,</text>
-  <text x="1104" y="742" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">7d retention, auto-prunes)</text>
-</g>
-  <rect x="1344" y="462" width="440" height="304" rx="12" fill="#1b1326" fill-opacity="0.45" stroke="#581c87" stroke-width="1.3"/>
-  <text x="1360" y="483" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">GITOPS · POWER GUARD · OBSERVABILITY</text>
-<g class="node">
-  <rect x="1360" y="496" width="200" height="118" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="1360" y="504" width="4" height="102" rx="2" fill="#c084fc"/>
-  <text x="1376" y="521" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Argo CD GitOps</text>
-  <rect x="1495.2" y="506" width="54.8" height="20" rx="5" fill="#c084fc" fill-opacity="0.14" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1522.6" y="519.5" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">v3.6.3</text>
-  <text x="1376" y="541" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">argocd.dinolab.space</text>
-  <text x="1376" y="558" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">4 Media Apps (manual)</text>
-  <text x="1376" y="575" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Authelia OIDC + RBAC</text>
-  <text x="1376" y="592" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Submodules disabled</text>
-</g>
-<g class="node">
-  <rect x="1574" y="496" width="194" height="118" rx="10" fill="#21190c" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="1574" y="504" width="4" height="102" rx="2" fill="#f59e0b"/>
-  <text x="1590" y="521" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Power Guard</text>
-  <rect x="1723.6" y="506" width="34.4" height="20" rx="5" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1740.8" y="519.5" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">SSH</text>
-  <text x="1590" y="541" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">dinosaur-control :22</text>
-  <text x="1590" y="558" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Forced cmd whitelist</text>
-  <text x="1590" y="575" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Checks DL + Jellyfin</text>
-  <text x="1590" y="592" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Blocks busy shutdown</text>
-</g>
-<g class="node">
-  <rect x="1360" y="632" width="408" height="118" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="1360" y="640" width="4" height="102" rx="2" fill="#c084fc"/>
-  <text x="1376" y="657" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Observability Stack</text>
-  <rect x="1676.0" y="642" width="82.0" height="20" rx="5" fill="#c084fc" fill-opacity="0.14" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1717.0" y="655.5" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">monitoring</text>
-  <text x="1376" y="677" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">grafana · prometheus · alertmanager (.dinolab.space)</text>
-  <text x="1376" y="694" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Prometheus (15d / 15 GiB) · Alertmanager · Grafana (8 dashboards)</text>
-  <text x="1376" y="711" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Exporters: smartctl · blackbox · NVIDIA GPU · PKI timers · smartd</text>
-  <text x="1376" y="728" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Dedicated /dinolab-api/query endpoint (Basic Auth) -&gt; DinoLab Hub</text>
-</g>
-  <rect x="824" y="788" width="960" height="176" rx="12" fill="#101914" stroke="#365314" stroke-width="1.4"/>
-  <text x="842" y="810" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">STORAGE POOL &amp; PERSISTENT VOLUMES  ·  /mnt/storage (7.2 TiB · mergerfs epmfs)</text>
-<g class="node">
-  <rect x="842" y="822" width="188" height="126" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="842" y="830" width="4" height="110" rx="2" fill="#94a39b"/>
-  <text x="858" y="847" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">OS SSD</text>
-  <rect x="965.2" y="832" width="54.8" height="20" rx="5" fill="#94a39b" fill-opacity="0.14" stroke="#94a39b" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="992.6" y="845.5" text-anchor="middle" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">240 GB</text>
-  <text x="858" y="867" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">/ (Debian 13 + K3s)</text>
-  <text x="858" y="884" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">local-path storage:</text>
-  <text x="858" y="901" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Jellyfin config (20 Gi)</text>
-  <text x="858" y="918" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Downloader DB (1 Gi)</text>
-</g>
-  <rect x="1046" y="822" width="468" height="126" rx="10" fill="#132010" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1.2"/>
-  <text x="1062" y="843" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">mergerfs Pool (/mnt/storage) · category.create=epmfs · sysctl 256M</text>
-  <rect x="1062" y="856" width="136" height="78" rx="8" fill="#131e17" stroke="#33523d" stroke-width="1.2"/>
-  <text x="1072" y="877" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">/mnt/disk1</text>
-  <text x="1072" y="897" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">2 TB WD Red</text>
-  <text x="1072" y="917" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">ext4 · +Mon PVs</text>
-  <rect x="1214" y="856" width="136" height="78" rx="8" fill="#131e17" stroke="#33523d" stroke-width="1.2"/>
-  <text x="1224" y="877" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">/mnt/disk2</text>
-  <text x="1224" y="897" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">2 TB WD Red</text>
-  <text x="1224" y="917" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">ext4 · Media</text>
-  <rect x="1366" y="856" width="136" height="78" rx="8" fill="#131e17" stroke="#33523d" stroke-width="1.2"/>
-  <text x="1376" y="877" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">/mnt/disk3</text>
-  <text x="1376" y="897" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">4 TB Red CMR</text>
-  <text x="1376" y="917" fill="#94a39b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">ext4 · Media</text>
-<g class="node">
-  <rect x="1534" y="822" width="234" height="126" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="1534" y="830" width="4" height="110" rx="2" fill="#a3e635"/>
-  <text x="1550" y="847" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">K8s Media PVC</text>
-  <rect x="1703.2" y="832" width="54.8" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1730.6" y="845.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">Retain</text>
-  <text x="1550" y="867" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">dinosaur-media-pvc</text>
-  <text x="1550" y="884" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Path: /mnt/storage/media</text>
-  <text x="1550" y="901" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Reclaim: Retain · K3s dep</text>
-  <text x="1550" y="918" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Hot add/remove via make</text>
-</g>
-<path d="M 1514 885 L 1531 885" fill="none" stroke="#a3e635" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-lime)"/>
-<path d="M 1076 766 L 1076 784" fill="none" stroke="#a3e635" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-lime)"/>
-<path d="M 1640 750 L 1640 784" fill="none" stroke="#c084fc" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#arr-violet)"/>
-<path d="M 804 394 L 650 394" fill="none" stroke="#38bdf8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-cyan)"/>
-<rect x="669.0" y="366.0" width="112.0" height="20" rx="10" fill="#070c09" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="725.0" y="379.6" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS Forward :53</text>
-<path d="M 650 634 L 800 634" fill="none" stroke="#f59e0b" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-start="url(#arr-amber)" marker-end="url(#arr-amber)"/>
-<rect x="675.4" y="604.0" width="99.2" height="20" rx="10" fill="#070c09" stroke="#f59e0b" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="725.0" y="617.6" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">SSO OIDC + FA</text>
-<path d="M 650 698 L 800 698" fill="none" stroke="#f59e0b" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-amber)"/>
-<rect x="665.8" y="668.0" width="118.4" height="20" rx="10" fill="#070c09" stroke="#f59e0b" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="725.0" y="681.6" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">WoL :9 + SSH :22</text>
-<path d="M 650 760 L 800 760" fill="none" stroke="#c084fc" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-violet)"/>
-<rect x="659.4" y="730.0" width="131.2" height="20" rx="10" fill="#070c09" stroke="#c084fc" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="725.0" y="743.6" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">Telemetry + Probes</text>
-<path d="M 260 196 L 260 264" fill="none" stroke="#38bdf8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-cyan)"/>
-<rect x="188.0" y="223.0" width="144.0" height="20" rx="10" fill="#070c09" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="260.0" y="236.6" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS :53 + HTTPS :443</text>
-<path d="M 460 196 L 460 232 L 980 232 L 980 264" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-cyan)"/>
-<rect x="637.4" y="222.0" width="195.2" height="20" rx="10" fill="#070c09" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="735.0" y="235.6" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">HTTPS :443 (*.dinolab.space)</text>
-<path d="M 1148 196 L 1148 264" fill="none" stroke="#a3e635" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-lime)"/>
-<rect x="1060.0" y="222.0" width="176.0" height="20" rx="10" fill="#070c09" stroke="#a3e635" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="1148.0" y="235.6" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">Jellyfin :8096 · SMB :445</text>
-  <rect x="36" y="1046" width="1768" height="122" rx="12" fill="#0e1611" fill-opacity="0.7" stroke="#24382b" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <text x="54" y="1065" fill="#6c7f73" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">EXTERNAL UPSTREAMS (OUTBOUND TLS / HTTPS)</text>
-<g class="node">
-  <rect x="56" y="1076" width="400" height="76" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="56" y="1084" width="4" height="60" rx="2" fill="#38bdf8"/>
-  <text x="72" y="1101" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Quad9 Encrypted DNS</text>
-  <rect x="411.6" y="1086" width="34.4" height="20" rx="5" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="428.8" y="1099.5" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DoT</text>
-  <text x="72" y="1121" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">9.9.9.9 / 149.112.112.112 · DoT TCP :853</text>
-  <text x="72" y="1138" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Strict TLS hostname: dns.quad9.net</text>
-</g>
-<g class="node">
-  <rect x="486" y="1076" width="430" height="76" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="486" y="1084" width="4" height="60" rx="2" fill="#34d399"/>
-  <text x="502" y="1101" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Cloudflare DNS &amp; Let&#x27;s Encrypt ACME</text>
-  <rect x="864.8" y="1086" width="41.2" height="20" rx="5" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="885.4" y="1099.5" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">ACME</text>
-  <text x="502" y="1121" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">DNS-01 Challenge · *.dinolab.space</text>
-  <text x="502" y="1138" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Automated TLS renewal for both clusters</text>
-</g>
-<g class="node">
-  <rect x="946" y="1076" width="410" height="76" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="946" y="1084" width="4" height="60" rx="2" fill="#a3e635"/>
-  <text x="962" y="1101" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Media Providers &amp; Metadata APIs</text>
-  <rect x="1298.0" y="1086" width="48.0" height="20" rx="5" fill="#a3e635" fill-opacity="0.14" stroke="#a3e635" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1322.0" y="1099.5" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">MEDIA</text>
-  <text x="962" y="1121" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Webshare · FastShare · TMDB · CSFD (CZDB)</text>
-  <text x="962" y="1138" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">HTTPS search, VIP transfers &amp; catalog enrichment</text>
-</g>
-<g class="node">
-  <rect x="1386" y="1076" width="398" height="76" rx="10" fill="#131e17" stroke="#24382b" stroke-width="1.3"/>
-  <rect x="1386" y="1084" width="4" height="60" rx="2" fill="#c084fc"/>
-  <text x="1402" y="1101" fill="#ecfdf5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">GitHub Repositories &amp; CI</text>
-  <rect x="1719.2" y="1086" width="54.8" height="20" rx="5" fill="#c084fc" fill-opacity="0.14" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="1746.6" y="1099.5" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">GITOPS</text>
-  <text x="1402" y="1121" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">m4r3kmo/dinosaur-nas (public) · pi-home (private)</text>
-  <text x="1402" y="1138" fill="#94a39b" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5">Argo CD GitOps sync + Actions CI (Helm / Gitleaks)</text>
-</g>
-<path d="M 378 986 L 378 1072" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-cyan)"/>
-<rect x="331.6" y="1008.0" width="92.8" height="20" rx="10" fill="#070c09" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="378.0" y="1021.6" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DoT TCP :853</text>
-<path d="M 540 986 L 540 1072" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-emerald)"/>
-<rect x="484.0" y="1008.0" width="112.0" height="20" rx="10" fill="#070c09" stroke="#34d399" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="540.0" y="1021.6" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS-01 (PiHome)</text>
-<path d="M 880 986 L 880 1018 L 760 1018 L 760 1072" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-emerald)"/>
-<rect x="768.6" y="1008.0" width="92.8" height="20" rx="10" fill="#070c09" stroke="#34d399" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="815.0" y="1021.6" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">DNS-01 (NAS)</text>
-<path d="M 1150 986 L 1150 1072" fill="none" stroke="#a3e635" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-lime)"/>
-<rect x="1071.6" y="1008.0" width="156.8" height="20" rx="10" fill="#070c09" stroke="#a3e635" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="1150.0" y="1021.6" text-anchor="middle" fill="#a3e635" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">HTTPS Downloads &amp; APIs</text>
-<path d="M 1585 986 L 1585 1072" fill="none" stroke="#c084fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-violet)"/>
-<rect x="1532.2" y="1008.0" width="105.6" height="20" rx="10" fill="#070c09" stroke="#c084fc" stroke-opacity="0.7" stroke-width="1.1"/>
-<text x="1585.0" y="1021.6" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">Git HTTPS Sync</text>
+
+  <!-- ================= TOP LAYER: EXTERNAL & EDGE ================= -->
+
+  <!-- Top Box 1: Clients & Edge Access -->
+  <g transform="translate(36, 98)">
+    <rect x="0" y="0" width="500" height="126" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3" stroke-dasharray="6 4" />
+    <rect x="14" y="-11" width="188" height="22" rx="11" fill="#0284C7" />
+    <text x="108" y="4" text-anchor="middle" class="sans zone-badge">CLIENTS &amp; EDGE ACCESS</text>
+
+    <!-- LAN Clients -->
+    <g transform="translate(118, 52)">
+      <use href="#circ" fill="#0284C7" filter="url(#shadow)" />
+      <!-- Laptop icon -->
+      <rect x="-12" y="-9" width="24" height="15" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <line x1="-16" y1="9" x2="16" y2="9" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">LAN Clients</text>
+      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">DNS :53 · HTTPS · SMB</text>
+    </g>
+
+    <!-- Remote Mobile / Laptop -->
+    <g transform="translate(274, 52)">
+      <use href="#circ" fill="#0D9488" filter="url(#shadow)" />
+      <!-- Smartphone icon -->
+      <rect x="-8" y="-13" width="16" height="26" rx="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="0" cy="8" r="1.6" fill="#FFFFFF" />
+      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Remote / Mobile</text>
+      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">Tailscale IPv6 P2P</text>
+    </g>
+
+    <!-- Orange ISP Router -->
+    <g transform="translate(416, 52)">
+      <use href="#circ" fill="#EA580C" filter="url(#shadow)" />
+      <!-- Cloud/Router icon -->
+      <path d="M-11,6 C-15,6 -17,2 -14,-1 C-13,-7 -5,-10 0,-6 C4,-9 12,-6 12,0 C16,1 16,6 11,6 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Orange Fiber</text>
+      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">CGNAT · Native IPv6</text>
+    </g>
+  </g>
+
+  <!-- Top Box 2: External DNS & TLS PKI -->
+  <g transform="translate(566, 98)">
+    <rect x="0" y="0" width="490" height="126" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3" stroke-dasharray="6 4" />
+    <rect x="14" y="-11" width="198" height="22" rx="11" fill="#4F46E5" />
+    <text x="113" y="4" text-anchor="middle" class="sans zone-badge">EXTERNAL DNS &amp; TLS PKI</text>
+
+    <!-- Quad9 DoT -->
+    <g transform="translate(132, 52)">
+      <use href="#hex" fill="#4F46E5" filter="url(#shadow)" />
+      <!-- Shield check icon -->
+      <path d="M0,-13 L11,-8 V1 C11,8 6,12 0,14 C-6,12 -11,8 -11,1 V-8 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+      <path d="M-4,1 L-1,4 L5,-3" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Quad9 DNS-over-TLS</text>
+      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">9.9.9.9 :853 · DNSSEC</text>
+    </g>
+
+    <!-- Cloudflare & Let's Encrypt -->
+    <g transform="translate(358, 52)">
+      <use href="#hex" fill="#F97316" filter="url(#shadow)" />
+      <!-- Lock icon -->
+      <rect x="-9" y="-2" width="18" height="13" rx="2.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <path d="M-5,-2 V-7 A5,5 0 0 1 5,-7 V-2" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="0" cy="4.5" r="1.8" fill="#FFFFFF" />
+      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Cloudflare &amp; Let's Encrypt</text>
+      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">ACME DNS-01 · Wildcard TLS</text>
+    </g>
+  </g>
+
+  <!-- Top Box 3: GitOps & Container Supply Chain -->
+  <g transform="translate(1086, 98)">
+    <rect x="0" y="0" width="558" height="126" rx="12" fill="#FAF5FF" stroke="#D8B4FE" stroke-width="1.3" stroke-dasharray="6 4" />
+    <rect x="14" y="-11" width="242" height="22" rx="11" fill="#7C3AED" />
+    <text x="135" y="4" text-anchor="middle" class="sans zone-badge">GITOPS &amp; CONTAINER REGISTRY</text>
+
+    <!-- GitHub + Actions -->
+    <g transform="translate(108, 52)">
+      <use href="#sq" fill="#1E293B" filter="url(#shadow)" />
+      <!-- Git branch icon -->
+      <circle cx="-6" cy="-8" r="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="-6" cy="8" r="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="7" cy="-2" r="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <line x1="-6" y1="-5" x2="-6" y2="5" stroke="#FFFFFF" stroke-width="2.2" />
+      <path d="M-6,5 C-6,1 7,4 7,1" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">GitHub &amp; Actions</text>
+      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">CI · Auto sha-* Bump</text>
+    </g>
+
+    <!-- Mend Renovate -->
+    <g transform="translate(279, 52)">
+      <use href="#sq" fill="#2563EB" filter="url(#shadow)" />
+      <!-- Refresh cycle icon -->
+      <path d="M-10,-2 A10,10 0 0 1 8,-7" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" />
+      <path d="M10,2 A10,10 0 0 1 -8,7" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" />
+      <polygon points="9,-11 11,-4 4,-6" fill="#FFFFFF" />
+      <polygon points="-9,11 -11,4 -4,6" fill="#FFFFFF" />
+      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Mend Renovate</text>
+      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">Helm · Docker · PRs</text>
+    </g>
+
+    <!-- Private GHCR -->
+    <g transform="translate(450, 52)">
+      <use href="#sq" fill="#7C3AED" filter="url(#shadow)" />
+      <!-- Container cube icon -->
+      <polygon points="0,-13 12,-6 12,7 0,14 -12,7 -12,-6" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+      <polyline points="-12,-6 0,1 12,-6" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="0" y1="1" x2="0" y2="14" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="44" text-anchor="middle" class="sans icon-lbl">Private GHCR</text>
+      <text x="0" y="58" text-anchor="middle" class="mono icon-sub">ghcr.io/m4r3kmo/*</text>
+    </g>
+  </g>
+
+  <!-- ================= VERTICAL ARROWS (TOP LAYER <-> NODES) ================= -->
+  <!-- 1. LAN -> PiHome -->
+  <line x1="154" y1="224" x2="154" y2="288" stroke="#0284C7" stroke-width="2.2" marker-end="url(#arr-blue)" />
+  <rect x="88" y="242" width="132" height="22" rx="5" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1" />
+  <text x="154" y="257" text-anchor="middle" class="mono arrow-sub" fill="#0369A1">DNS :53 · HTTPS</text>
+
+  <!-- 2. Remote/Mobile -> PiHome Tailscale -->
+  <line x1="310" y1="224" x2="310" y2="288" stroke="#0D9488" stroke-width="2.2" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
+  <rect x="242" y="242" width="136" height="22" rx="5" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1" />
+  <text x="310" y="257" text-anchor="middle" class="mono arrow-sub" fill="#0F766E">WireGuard P2P</text>
+
+  <!-- 3. PiHome Stubby -> Quad9 DoT -->
+  <line x1="654" y1="292" x2="654" y2="230" stroke="#4F46E5" stroke-width="2.2" marker-end="url(#arr-purple)" />
+  <rect x="598" y="242" width="112" height="22" rx="5" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1" />
+  <text x="654" y="257" text-anchor="middle" class="mono arrow-sub" fill="#4338CA">DoT :853</text>
+
+  <!-- 4. Dinosaur cert-manager -> Cloudflare/LE -->
+  <line x1="1008" y1="292" x2="1008" y2="230" stroke="#D97706" stroke-width="2.2" marker-end="url(#arr-amber)" />
+  <rect x="944" y="242" width="128" height="22" rx="5" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1" />
+  <text x="1008" y="257" text-anchor="middle" class="mono arrow-sub" fill="#B45309">ACME DNS-01</text>
+
+  <!-- 5. GitHub -> Dinosaur Argo CD -->
+  <line x1="1210" y1="224" x2="1210" y2="288" stroke="#7C3AED" stroke-width="2.2" marker-end="url(#arr-purple)" />
+  <rect x="1142" y="242" width="136" height="22" rx="5" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1" />
+  <text x="1210" y="257" text-anchor="middle" class="mono arrow-sub" fill="#6D28D9">Argo CD Sync</text>
+
+  <!-- 6. Private GHCR -> Dinosaur (and PiHome) -->
+  <line x1="1536" y1="224" x2="1536" y2="288" stroke="#7C3AED" stroke-width="2.2" marker-end="url(#arr-purple)" />
+  <rect x="1464" y="242" width="144" height="22" rx="5" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1" />
+  <text x="1536" y="257" text-anchor="middle" class="mono arrow-sub" fill="#6D28D9">Private GHCR Pull</text>
+
+  <!-- ================= LEFT NODE: PIHOME (WARM AMBER/ORANGE AWS-STYLE CONTAINER) ================= -->
+  <g transform="translate(36, 294)">
+    <!-- Outer Node Cloud Box -->
+    <rect x="0" y="0" width="684" height="656" rx="14" fill="#FFF7ED" stroke="#F97316" stroke-width="1.8" />
+    <!-- Corner Badge (classic AWS pill) -->
+    <rect x="18" y="-13" width="260" height="26" rx="13" fill="#EA580C" filter="url(#shadow)" />
+    <text x="148" y="4" text-anchor="middle" class="sans zone-badge">PIHOME · CONTROL NODE (24/7)</text>
+    <text x="666" y="24" text-anchor="end" class="mono zone-sub">192.168.100.33 · RPi 4B · ARM64 · K3s v1.34.5</text>
+
+    <!-- Inner Hardened Host / VPC-style Border -->
+    <rect x="22" y="38" width="620" height="596" rx="12" fill="#FFEDD5" fill-opacity="0.45" stroke="#EA580C" stroke-width="1.4" />
+    <rect x="38" y="27" width="218" height="22" rx="11" fill="#0F766E" />
+    <text x="147" y="42" text-anchor="middle" class="sans zone-badge">nftables · pihome_guard</text>
+
+    <!-- Dashed Group 1: Edge Networking & DNS -->
+    <rect x="40" y="64" width="564" height="170" rx="10" fill="#FFFFFF" fill-opacity="0.72" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
+    <text x="56" y="84" class="sans group-lbl" fill="#B45309">EDGE ROUTING, DNS &amp; CERTIFICATES</text>
+
+    <!-- Icon 1: Traefik -->
+    <g transform="translate(114, 136)">
+      <use href="#hex" fill="#0284C7" filter="url(#shadow)" />
+      <path d="M-11,4 H11 M-6,-7 L0,-13 L6,-7 M0,-13 V11" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Traefik v3</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">:80 / :443 TLS</text>
+    </g>
+
+    <!-- Icon 2: Pi-hole -->
+    <g transform="translate(248, 136)">
+      <use href="#hex" fill="#DC2626" filter="url(#shadow)" />
+      <circle cx="0" cy="0" r="11" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="0" cy="0" r="4" fill="#FFFFFF" />
+      <line x1="0" y1="-15" x2="0" y2="-11" stroke="#FFFFFF" stroke-width="2.2" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Pi-hole DNS</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Mode ALL · :53</text>
+    </g>
+
+    <!-- Icon 3: Stubby -->
+    <g transform="translate(382, 136)">
+      <use href="#hex" fill="#4F46E5" filter="url(#shadow)" />
+      <path d="M0,-12 L10,-7 V1 C10,7 5,11 0,13 C-5,11 -10,7 -10,1 V-7 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Stubby DoT</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">127.0.0.1:8053</text>
+    </g>
+
+    <!-- Icon 4: Certbot -->
+    <g transform="translate(516, 136)">
+      <use href="#hex" fill="#0369A1" filter="url(#shadow)" />
+      <rect x="-10" y="-11" width="20" height="22" rx="3" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="-5" y1="-4" x2="5" y2="-4" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="-5" y1="2" x2="5" y2="2" stroke="#FFFFFF" stroke-width="2" />
+      <circle cx="0" cy="8" r="2.2" fill="#FFFFFF" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Certbot 6h</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">*.dinolab.space</text>
+    </g>
+
+    <!-- Dashed Group 2: Control Center & Vaults -->
+    <rect x="40" y="254" width="564" height="174" rx="10" fill="#FFFFFF" fill-opacity="0.72" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
+    <text x="56" y="274" class="sans group-lbl" fill="#C2410C">CONTROL CENTER &amp; ZERO-TRUST VAULTS</text>
+
+    <!-- Icon 5: DinoLab Hub -->
+    <g transform="translate(128, 328)">
+      <use href="#sq" fill="#16A34A" filter="url(#shadow)" />
+      <rect x="-12" y="-10" width="24" height="18" rx="3" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <polyline points="-7,2 -2,-3 2,1 7,-5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoLab Hub</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">dinolab.space · v0.4.16</text>
+    </g>
+
+    <!-- Icon 6: DinoVault -->
+    <g transform="translate(322, 328)">
+      <use href="#sq" fill="#0284C7" filter="url(#shadow)" />
+      <rect x="-11" y="-11" width="22" height="22" rx="4" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="0" cy="0" r="5" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="0" y1="-5" x2="0" y2="-8" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="5" y1="0" x2="8" y2="0" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoVault</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Vaultwarden · Locked</text>
+    </g>
+
+    <!-- Icon 7: DinoBao -->
+    <g transform="translate(512, 328)">
+      <use href="#sq" fill="#D97706" filter="url(#shadow)" />
+      <!-- Key icon -->
+      <circle cx="-5" cy="-2" r="6" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <line x1="1" y1="-2" x2="13" y2="-2" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+      <line x1="9" y1="-2" x2="9" y2="4" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+      <line x1="13" y1="-2" x2="13" y2="3" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoBao (OpenBao)</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">KV v2 + Raft · 2/3</text>
+    </g>
+
+    <!-- Dashed Group 3: Remote Access & Persistence -->
+    <rect x="40" y="448" width="564" height="168" rx="10" fill="#FFFFFF" fill-opacity="0.72" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
+    <text x="56" y="468" class="sans group-lbl" fill="#0F766E">VPN GATEWAY &amp; PERSISTENT STORAGE</text>
+
+    <!-- Icon 8: Tailscale -->
+    <g transform="translate(154, 520)">
+      <use href="#circ" fill="#0F172A" filter="url(#shadow)" />
+      <!-- Tailscale 3x3 dot mesh icon -->
+      <circle cx="-8" cy="-8" r="2.2" fill="#64748B" />
+      <circle cx="0" cy="-8" r="2.2" fill="#64748B" />
+      <circle cx="8" cy="-8" r="2.2" fill="#64748B" />
+      <circle cx="-8" cy="0" r="2.6" fill="#FFFFFF" />
+      <circle cx="0" cy="0" r="2.6" fill="#FFFFFF" />
+      <circle cx="8" cy="0" r="2.6" fill="#FFFFFF" />
+      <circle cx="-8" cy="8" r="2.2" fill="#64748B" />
+      <circle cx="0" cy="8" r="2.6" fill="#FFFFFF" />
+      <circle cx="8" cy="8" r="2.2" fill="#64748B" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Tailscale VPN</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Subnet + Exit Node</text>
+    </g>
+
+    <!-- Icon 9: Local-Path Retain PVs -->
+    <g transform="translate(342, 520)">
+      <use href="#circ" fill="#475569" filter="url(#shadow)" />
+      <ellipse cx="0" cy="-8" rx="11" ry="4" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <path d="M-11,-8 V8 A11,4 0 0 0 11,8 V-8" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <path d="M-11,0 A11,4 0 0 0 11,0" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Retain PVs</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Raft · Vault · Pi-hole</text>
+    </g>
+
+    <!-- Icon 10: Private GHCR Pull -->
+    <g transform="translate(508, 520)">
+      <use href="#circ" fill="#7C3AED" filter="url(#shadow)" />
+      <path d="M0,-11 V6 M-6,1 L0,7 L6,1 M-10,11 H10" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">GHCR Pull</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">ghcr-pull-secret</text>
+    </g>
+
+    <!-- BORDER-PERCHED GATEWAY ICONS (exact AWS/GCP reference style!) -->
+    <!-- Authelia SSO perched on right border -->
+    <g transform="translate(642, 160)">
+      <use href="#hex" fill="#16A34A" filter="url(#shadow)" />
+      <path d="M0,-13 L11,-8 V1 C11,8 6,12 0,14 C-6,12 -11,8 -11,1 V-8 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <circle cx="0" cy="0" r="3.2" fill="#FFFFFF" />
+      <rect x="-46" y="34" width="92" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.92" stroke="#BBF7D0" stroke-width="1" />
+      <text x="0" y="46" text-anchor="middle" class="sans arrow-lbl" fill="#15803D">Authelia SSO</text>
+    </g>
+
+    <!-- DinoBao API Endpoint perched on right border -->
+    <g transform="translate(642, 336)">
+      <use href="#hex" fill="#D97706" filter="url(#shadow)" />
+      <rect x="-8" y="-2" width="16" height="11" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <path d="M-4,-2 V-7 A4,4 0 0 1 4,-7 V-2" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <rect x="-46" y="34" width="92" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.92" stroke="#FDE68A" stroke-width="1" />
+      <text x="0" y="46" text-anchor="middle" class="sans arrow-lbl" fill="#B45309">DinoBao API</text>
+    </g>
+
+    <!-- Power Guard Gateway perched on right border -->
+    <g transform="translate(642, 514)">
+      <use href="#hex" fill="#0284C7" filter="url(#shadow)" />
+      <path d="M0,-11 V-1 M-7,-7 A10,10 0 1 0 7,-7" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+      <rect x="-46" y="34" width="92" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.92" stroke="#BAE6FD" stroke-width="1" />
+      <text x="0" y="46" text-anchor="middle" class="sans arrow-lbl" fill="#0369A1">Power Guard</text>
+    </g>
+  </g>
+
+  <!-- ================= CENTRAL INTER-NODE BRIDGE (CLEAN WHITE SPACE) ================= -->
+  <g transform="translate(720, 294)">
+    <!-- 1. Dotted Green SSO Arrow (just like Istio in reference!) -->
+    <line x1="2" y1="160" x2="226" y2="160" stroke="#16A34A" stroke-width="3.2" stroke-dasharray="6 6" marker-start="url(#arr-green)" marker-end="url(#arr-green)" />
+    <text x="118" y="136" text-anchor="middle" class="sans arrow-lbl" fill="#15803D">Zero-Trust SSO</text>
+    <text x="118" y="150" text-anchor="middle" class="mono arrow-sub">OIDC + ForwardAuth</text>
+
+    <!-- 2. Solid Amber Secrets Arrow -->
+    <line x1="2" y1="336" x2="226" y2="336" stroke="#D97706" stroke-width="3" marker-start="url(#arr-amber)" marker-end="url(#arr-amber)" />
+    <text x="118" y="312" text-anchor="middle" class="sans arrow-lbl" fill="#B45309">Secrets Sync (5m)</text>
+    <text x="118" y="326" text-anchor="middle" class="mono arrow-sub">AppRole → 15 Secrets</text>
+
+    <!-- 3. Solid Blue Power Guard Arrow -->
+    <line x1="2" y1="514" x2="226" y2="514" stroke="#2563EB" stroke-width="3" marker-end="url(#arr-blue)" />
+    <text x="118" y="490" text-anchor="middle" class="sans arrow-lbl" fill="#1D4ED8">WoL + Restricted SSH</text>
+    <text x="118" y="504" text-anchor="middle" class="mono arrow-sub">Power On / Safe Off</text>
+
+    <!-- 4. Solid Red Telemetry & Audits Arrow (just like red VPN arrow in reference!) -->
+    <line x1="234" y1="600" x2="10" y2="600" stroke="#DC2626" stroke-width="3" marker-end="url(#arr-red)" />
+    <text x="118" y="582" text-anchor="middle" class="sans arrow-lbl" fill="#B91C1C">Telemetry &amp; Audits</text>
+    <text x="118" y="618" text-anchor="middle" class="mono arrow-sub">Prometheus · SMART · DinoFlow</text>
+  </g>
+
+  <!-- ================= RIGHT NODE: DINOSAUR NAS (SKY-BLUE GCP-STYLE CONTAINER) ================= -->
+  <g transform="translate(960, 294)">
+    <!-- Outer Node Cloud Box -->
+    <rect x="0" y="0" width="684" height="656" rx="14" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.8" />
+    <!-- Corner Badge (classic GCP pill) -->
+    <rect x="18" y="-13" width="308" height="26" rx="13" fill="#2563EB" filter="url(#shadow)" />
+    <text x="172" y="4" text-anchor="middle" class="sans zone-badge">DINOSAUR NAS · COMPUTE (ON-DEMAND)</text>
+    <text x="666" y="24" text-anchor="end" class="mono zone-sub">192.168.100.50 · Xeon 24T · 32 GB · GTX 1050 Ti</text>
+
+    <!-- Inner K3s Cluster Border -->
+    <rect x="42" y="38" width="620" height="596" rx="12" fill="#DBEAFE" fill-opacity="0.45" stroke="#2563EB" stroke-width="1.4" />
+    <rect x="58" y="27" width="212" height="22" rx="11" fill="#1D4ED8" />
+    <text x="164" y="42" text-anchor="middle" class="sans zone-badge">K3s Cluster · GitOps Managed</text>
+
+    <!-- BORDER-PERCHED ENTRY ICONS ON LEFT BORDER OF DINOSAUR -->
+    <!-- Traefik + ForwardAuth perched on left border -->
+    <g transform="translate(42, 160)">
+      <use href="#hex" fill="#2563EB" filter="url(#shadow)" />
+      <path d="M-10,4 H10 M-5,-7 L0,-12 L5,-7 M0,-12 V10" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <rect x="-50" y="34" width="100" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95" stroke="#BFDBFE" stroke-width="1" />
+      <text x="0" y="46" text-anchor="middle" class="sans arrow-lbl" fill="#1D4ED8">Traefik + TLS</text>
+    </g>
+
+    <!-- ESO v1 perched on left border -->
+    <g transform="translate(42, 336)">
+      <use href="#hex" fill="#D97706" filter="url(#shadow)" />
+      <circle cx="-4" cy="0" r="5" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <line x1="1" y1="0" x2="11" y2="0" stroke="#FFFFFF" stroke-width="2.2" />
+      <line x1="8" y1="0" x2="8" y2="4" stroke="#FFFFFF" stroke-width="2.2" />
+      <rect x="-46" y="34" width="92" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.92" stroke="#FDE68A" stroke-width="1" />
+      <text x="0" y="46" text-anchor="middle" class="sans arrow-lbl" fill="#B45309">ESO v2.15</text>
+    </g>
+
+    <!-- Dashed Group 1: GitOps & Workflow Automation -->
+    <rect x="82" y="64" width="562" height="170" rx="10" fill="#FFFFFF" fill-opacity="0.78" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
+    <text x="98" y="84" class="sans group-lbl" fill="#6D28D9">GITOPS, WORKFLOWS &amp; CLUSTER CONTROLLERS</text>
+
+    <!-- Icon 1: Argo CD -->
+    <g transform="translate(178, 136)">
+      <use href="#hex" fill="#7C3AED" filter="url(#shadow)" />
+      <circle cx="0" cy="0" r="10" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <path d="M-4,0 L-1,3 L5,-4" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Argo CD v3.6</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">13 Apps · Auto-Sync</text>
+    </g>
+
+    <!-- Icon 2: DinoFlow -->
+    <g transform="translate(362, 136)">
+      <use href="#hex" fill="#EA580C" filter="url(#shadow)" />
+      <!-- DAG graph nodes -->
+      <circle cx="-10" cy="0" r="3" fill="#FFFFFF" />
+      <circle cx="2" cy="-7" r="3" fill="#FFFFFF" />
+      <circle cx="2" cy="7" r="3" fill="#FFFFFF" />
+      <circle cx="12" cy="0" r="3" fill="#FFFFFF" />
+      <line x1="-7" y1="-2" x2="-1" y2="-6" stroke="#FFFFFF" stroke-width="1.8" />
+      <line x1="-7" y1="2" x2="-1" y2="6" stroke="#FFFFFF" stroke-width="1.8" />
+      <line x1="5" y1="-5" x2="9" y2="-2" stroke="#FFFFFF" stroke-width="1.8" />
+      <line x1="5" y1="5" x2="9" y2="2" stroke="#FFFFFF" stroke-width="1.8" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoFlow (Argo)</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Boot Audit DAG</text>
+    </g>
+
+    <!-- Icon 3: cert-manager -->
+    <g transform="translate(546, 136)">
+      <use href="#hex" fill="#4F46E5" filter="url(#shadow)" />
+      <path d="M0,-12 L10,-7 V1 C10,7 5,11 0,13 C-5,11 -10,7 -10,1 V-7 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <path d="M-3,1 L0,4 L5,-3" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">cert-manager</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">v1.21 · DNS-01</text>
+    </g>
+
+    <!-- Dashed Group 2: Media, GPU & File Sharing -->
+    <rect x="82" y="254" width="562" height="174" rx="10" fill="#FFFFFF" fill-opacity="0.78" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
+    <text x="98" y="274" class="sans group-lbl" fill="#1D4ED8">MEDIA WORKLOADS, GPU &amp; FILE SHARING (media / gpu-system)</text>
+
+    <!-- Icon 4: DinoCinema -->
+    <g transform="translate(154, 328)">
+      <use href="#sq" fill="#16A34A" filter="url(#shadow)" />
+      <path d="M0,-11 V5 M-6,0 L0,6 L6,0 M-10,10 H10" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoCinema</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">GHCR sha-* Auto</text>
+    </g>
+
+    <!-- Icon 5: DinoPlay -->
+    <g transform="translate(294, 328)">
+      <use href="#sq" fill="#4F46E5" filter="url(#shadow)" />
+      <polygon points="-6,-10 11,0 -6,10" fill="#FFFFFF" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">DinoPlay</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">Jellyfin · NVENC</text>
+    </g>
+
+    <!-- Icon 6: Samba -->
+    <g transform="translate(434, 328)">
+      <use href="#sq" fill="#0284C7" filter="url(#shadow)" />
+      <path d="M-12,-7 H-3 L0,-3 H12 V10 H-12 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Samba SMB</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">:445 /media</text>
+    </g>
+
+    <!-- Icon 7: NVIDIA GPU -->
+    <g transform="translate(574, 328)">
+      <use href="#sq" fill="#15803D" filter="url(#shadow)" />
+      <!-- Compute chip icon (like GCP Compute Engine icon!) -->
+      <rect x="-8" y="-8" width="16" height="16" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+      <rect x="-3" y="-3" width="6" height="6" fill="#FFFFFF" />
+      <line x1="-4" y1="-13" x2="-4" y2="-8" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="4" y1="-13" x2="4" y2="-8" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="-4" y1="8" x2="-4" y2="13" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="4" y1="8" x2="4" y2="13" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="-13" y1="-4" x2="-8" y2="-4" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="-13" y1="4" x2="-8" y2="4" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="8" y1="-4" x2="13" y2="-4" stroke="#FFFFFF" stroke-width="2" />
+      <line x1="8" y1="4" x2="13" y2="4" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">GTX 1050 Ti</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">CUDA &lt;13 Guard</text>
+    </g>
+
+    <!-- Dashed Group 3: Observability & Storage -->
+    <rect x="82" y="448" width="562" height="168" rx="10" fill="#FFFFFF" fill-opacity="0.78" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="10 5 2 5" />
+    <text x="98" y="468" class="sans group-lbl" fill="#0F766E">OBSERVABILITY STACK &amp; MERGERFS STORAGE POOL</text>
+
+    <!-- Icon 8: Prometheus -->
+    <g transform="translate(154, 520)">
+      <use href="#circ" fill="#EA580C" filter="url(#shadow)" />
+      <polyline points="-11,6 -5,-4 1,2 10,-9" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="-11" y1="10" x2="11" y2="10" stroke="#FFFFFF" stroke-width="2" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Prometheus</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">+ Alertmanager</text>
+    </g>
+
+    <!-- Icon 9: Grafana -->
+    <g transform="translate(294, 520)">
+      <use href="#circ" fill="#D97706" filter="url(#shadow)" />
+      <path d="M-11,5 A11,11 0 1 1 11,5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+      <line x1="0" y1="4" x2="6" y2="-4" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+      <circle cx="0" cy="4" r="2.5" fill="#FFFFFF" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Grafana</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">8 Dashboards</text>
+    </g>
+
+    <!-- Icon 10: SMART & Blackbox Exporters -->
+    <g transform="translate(434, 520)">
+      <use href="#circ" fill="#0D9488" filter="url(#shadow)" />
+      <polyline points="-13,0 -6,0 -3,-9 2,9 6,-3 9,0 13,0" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">Exporters</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">SMART · Blackbox</text>
+    </g>
+
+    <!-- Icon 11: MergerFS Storage Pool -->
+    <g transform="translate(574, 520)">
+      <use href="#circ" fill="#334155" filter="url(#shadow)" />
+      <ellipse cx="0" cy="-9" rx="11" ry="4" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <path d="M-11,-9 V9 A11,4 0 0 0 11,9 V-9" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <path d="M-11,-1 A11,4 0 0 0 11,-1" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+      <text x="0" y="46" text-anchor="middle" class="sans icon-lbl">MergerFS Pool</text>
+      <text x="0" y="60" text-anchor="middle" class="mono icon-sub">~7.2 TiB · 3× Red</text>
+    </g>
+  </g>
+
+  <!-- ================= FOOTER LEGEND ================= -->
+  <g transform="translate(36, 974)">
+    <rect x="0" y="0" width="1608" height="44" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+
+    <g transform="translate(20, 22)">
+      <rect x="0" y="-6" width="14" height="12" rx="3" fill="#FFF7ED" stroke="#F97316" stroke-width="1.5" />
+      <text x="20" y="4" class="sans legend">PiHome 24/7 Control Node</text>
+
+      <rect x="196" y="-6" width="14" height="12" rx="3" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
+      <text x="216" y="4" class="sans legend">Dinosaur NAS Compute Node</text>
+
+      <line x1="414" y1="0" x2="442" y2="0" stroke="#16A34A" stroke-width="3" stroke-dasharray="5 4" />
+      <text x="450" y="4" class="sans legend">Zero-Trust SSO (OIDC / ForwardAuth)</text>
+
+      <line x1="704" y1="0" x2="732" y2="0" stroke="#D97706" stroke-width="3" />
+      <text x="740" y="4" class="sans legend">DinoBao → ESO Secrets</text>
+
+      <line x1="916" y1="0" x2="944" y2="0" stroke="#7C3AED" stroke-width="3" />
+      <text x="952" y="4" class="sans legend">GitOps &amp; Private GHCR</text>
+
+      <line x1="1126" y1="0" x2="1154" y2="0" stroke="#0D9488" stroke-width="3" />
+      <text x="1162" y="4" class="sans legend">WireGuard VPN</text>
+    </g>
+
+    <text x="1590" y="26" text-anchor="end" class="mono icon-sub">m4r3kmo/pi-home · m4r3kmo/dinosaur-nas</text>
+  </g>
 </svg>
