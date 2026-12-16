@@ -3,9 +3,12 @@ replicaCount: 1
 downloadWorkers: 2
 
 image:
-  repository: localhost/dinosaur-downloader
+  repository: ghcr.io/m4r3kmo/dinosaur-downloader
   tag: "0.8.5"
-  pullPolicy: Never
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: ghcr-pull-secret
 
 credentials:
   existingSecret: downloader-credentials

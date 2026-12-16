@@ -48,6 +48,11 @@ spec:
           nodeSelector:
             {{- toYaml .Values.nodeSelector | nindent 12 }}
 
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+
           containers:
             - name: csfd-enrichment
 

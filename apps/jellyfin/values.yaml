@@ -56,10 +56,13 @@ resources:
     memory: 8Gi
     nvidia.com/gpu: 1
 
+imagePullSecrets:
+  - name: ghcr-pull-secret
+
 ssoPlugin:
   enabled: true
-  image: localhost/dinolab-jellyfin-sso:5.1.1
-  pullPolicy: Never
+  image: ghcr.io/m4r3kmo/dinolab-jellyfin-sso:5.1.1
+  pullPolicy: IfNotPresent
 
 webBranding:
   enabled: true
