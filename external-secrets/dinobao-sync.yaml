@@ -1,0 +1,259 @@
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: dinobao
+spec:
+  provider:
+    vault:
+      server: "https://secrets.dinolab.space"
+      path: "secret"
+      version: "v2"
+      auth:
+        appRole:
+          path: "approle"
+          roleRef:
+            name: "openbao-approle"
+            namespace: "external-secrets"
+            key: "role-id"
+          secretRef:
+            name: "openbao-approle"
+            namespace: "external-secrets"
+            key: "secret-id"
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: argocd-oidc
+  namespace: argocd
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: argocd-oidc
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/argocd/argocd-oidc
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dinolab-cloudflare
+  namespace: cert-manager
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: dinolab-cloudflare
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/cert-manager/dinolab-cloudflare
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dinosaur-czdb-credentials
+  namespace: media
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: dinosaur-czdb-credentials
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/media/dinosaur-czdb-credentials
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dinosaur-discover-credentials
+  namespace: media
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: dinosaur-discover-credentials
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/media/dinosaur-discover-credentials
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dinosaur-downloader-metrics-auth
+  namespace: media
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: dinosaur-downloader-metrics-auth
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/media/dinosaur-downloader-metrics-auth
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dinosaur-downloader-oidc
+  namespace: media
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: dinosaur-downloader-oidc
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/media/dinosaur-downloader-oidc
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dinosaur-downloader-webshare
+  namespace: media
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: dinosaur-downloader-webshare
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/media/dinosaur-downloader-webshare
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: downloader-credentials
+  namespace: media
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: downloader-credentials
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/media/downloader-credentials
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: downloader-web-auth
+  namespace: media
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: downloader-web-auth
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/media/downloader-web-auth
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: samba-credentials
+  namespace: media
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: samba-credentials
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/media/samba-credentials
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dinolab-hub-auth
+  namespace: monitoring
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: dinolab-hub-auth
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/monitoring/dinolab-hub-auth
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: grafana-admin
+  namespace: monitoring
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: grafana-admin
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/monitoring/grafana-admin
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: grafana-oidc
+  namespace: monitoring
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: grafana-oidc
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/monitoring/grafana-oidc
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: monitoring-web-auth
+  namespace: monitoring
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: dinobao
+  target:
+    name: monitoring-web-auth
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: dinosaur/monitoring/monitoring-web-auth
