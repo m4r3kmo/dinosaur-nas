@@ -1,0 +1,92 @@
+name: Build Dinosaur Images (AMD64 → GHCR)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/downloader/**"
+      - "apps/downloader/values.yaml"
+      - "services/jellyfin-sso/**"
+      - "apps/jellyfin/values.yaml"
+      - ".github/workflows/images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: dinosaur-images-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  downloader:
+    name: Build & push dinosaur-downloader (linux/amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract downloader tag
+        id: version
+        run: |
+          tag=$(awk '/^image:/{f=1; next} f && /tag:/{gsub(/["'\''[:space:]]/, "", $2); print $2; exit}' apps/downloader/values.yaml)
+          test -n "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Detected downloader tag=$tag"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: services/downloader
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinosaur-downloader:${{ steps.version.outputs.tag }}
+            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinosaur-downloader:sha-${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinosaur-downloader:latest
+          cache-from: type=gha,scope=downloader
+          cache-to: type=gha,mode=max,scope=downloader
+
+  jellyfin-sso:
+    name: Build & push dinolab-jellyfin-sso (linux/amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract jellyfin-sso tag
+        id: version
+        run: |
+          tag=$(awk '/^ssoPlugin:/{f=1; next} f && /image:/{split($2, a, ":"); gsub(/["'\''[:space:]]/, "", a[2]); print a[2]; exit}' apps/jellyfin/values.yaml)
+          test -n "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Detected jellyfin-sso tag=$tag"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: services/jellyfin-sso
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinolab-jellyfin-sso:${{ steps.version.outputs.tag }}
+            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinolab-jellyfin-sso:sha-${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ github.repository_owner }}/dinolab-jellyfin-sso:latest
+          cache-from: type=gha,scope=jellyfin-sso
+          cache-to: type=gha,mode=max,scope=jellyfin-sso
