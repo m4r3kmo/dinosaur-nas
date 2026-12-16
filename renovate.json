@@ -1,0 +1,114 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":dependencyDashboard"
+  ],
+  "timezone": "Europe/Bratislava",
+  "schedule": [
+    "before 6am on Monday"
+  ],
+  "labels": [
+    "dependencies",
+    "renovate"
+  ],
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 3,
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/.venv/**",
+    "pi-home/**"
+  ],
+  "git-submodules": {
+    "enabled": true
+  },
+  "argocd": {
+    "managerFilePatterns": [
+      "/\\.ya?ml$/"
+    ]
+  },
+  "helm-values": {
+    "managerFilePatterns": [
+      "/(^|/)values\\.ya?ml$/"
+    ]
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^argo-workflows/.+\\.ya?ml$/",
+      "/^external-secrets/.+\\.ya?ml$/"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Ignore locally built and self-published GHCR images",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackagePatterns": [
+        "^localhost/",
+        "^ghcr\\.io/m4r3kmo/"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Group downloader npm minor and patch updates",
+      "matchFileNames": [
+        "services/downloader/**"
+      ],
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "downloader frontend dependencies"
+    },
+    {
+      "description": "Group downloader Python minor and patch updates",
+      "matchFileNames": [
+        "services/downloader/**"
+      ],
+      "matchManagers": [
+        "pip_requirements"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "downloader backend dependencies"
+    },
+    {
+      "description": "Group GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "github-actions"
+    },
+    {
+      "description": "Require manual review for major and CRD-heavy operator updates",
+      "matchPackagePatterns": [
+        "kube-prometheus-stack",
+        "argo-cd",
+        "argo-workflows",
+        "external-secrets",
+        "cert-manager",
+        "traefik"
+      ],
+      "automerge": false,
+      "labels": [
+        "dependencies",
+        "renovate",
+        "manual-crd-check"
+      ]
+    },
+    {
+      "description": "Require manual review for major updates",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    }
+  ]
+}
