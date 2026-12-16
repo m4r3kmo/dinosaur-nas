@@ -36,7 +36,8 @@
   "kubernetes": {
     "managerFilePatterns": [
       "/^argo-workflows/.+\\.ya?ml$/",
-      "/^external-secrets/.+\\.ya?ml$/"
+      "/^external-secrets/.+\\.ya?ml$/",
+      "/^infrastructure/.+\\.ya?ml$/"
     ]
   },
   "packageRules": [
