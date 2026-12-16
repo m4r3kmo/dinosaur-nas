@@ -21,7 +21,7 @@
     "pi-home/**"
   ],
   "git-submodules": {
-    "enabled": true
+    "enabled": false
   },
   "argocd": {
     "managerFilePatterns": [
