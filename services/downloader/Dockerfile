@@ -2,7 +2,7 @@
 # Stage 1: React frontend build
 # ==========================================
 
-FROM docker.io/library/node:22-bookworm-slim AS frontend
+FROM docker.io/library/node:26-bookworm-slim AS frontend
 
 WORKDIR /build
 
