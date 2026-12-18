@@ -29,6 +29,7 @@ OIDC_ENABLED = bool(
 )
 
 OIDC_MEDIA_GROUP = "dinolab-media"
+OIDC_ADMIN_GROUP = "dinolab-admins"
 OIDC_SESSION_TTL = 3600
 
 logger = logging.getLogger("dinolab.auth")
@@ -298,6 +299,11 @@ async def oidc_callback(request: Request):
                 or "DinoLab User"
             )[:128],
             authentication="OIDC",
+            role=(
+                "administrator"
+                if OIDC_ADMIN_GROUP in groups
+                else "media"
+            ),
             subject=str(claims["sub"]),
         )
 
