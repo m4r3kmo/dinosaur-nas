@@ -139,9 +139,25 @@ export default function IdentityPanel({
             </>
           )}
 
-          <form method="POST" action="/logout">
-            <button type="submit">↪ Sign out</button>
-          </form>
+          <div className="cinema-account-actions">
+            {identity &&
+              ["administrator", "admin"].includes(
+                identity.role.toLowerCase(),
+              ) && (
+              <a
+                className="cinema-account-manage-users"
+                href="https://users.dinolab.space"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                MANAGE USERS ↗
+              </a>
+            )}
+
+            <form method="POST" action="/logout">
+              <button type="submit">↪ Sign out</button>
+            </form>
+          </div>
         </div>
       </details>
     );
