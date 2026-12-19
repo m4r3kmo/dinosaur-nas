@@ -250,7 +250,10 @@ async def oidc_callback(request: Request):
 
         if (
             not isinstance(groups, list)
-            or OIDC_MEDIA_GROUP not in groups
+            or (
+                OIDC_MEDIA_GROUP not in groups
+                and OIDC_ADMIN_GROUP not in groups
+            )
         ):
             request.session.clear()
             return login_page(

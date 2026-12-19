@@ -10,6 +10,7 @@ from .base import SearchResult
 
 API_URL = "https://webshare.cz/api/"
 TIMEOUT = 15
+MAX_XML_SIZE = 2 * 1024 * 1024
 DOWNLOAD_HOST_RE = re.compile(
     r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
     r"(?:wsfiles|webshare)\.cz$",
@@ -154,7 +155,12 @@ class WebShareProvider:
             timeout=TIMEOUT,
         ) as response:
 
-            root = ET.fromstring(response.read())
+            raw = response.read(MAX_XML_SIZE + 1)
+
+            if len(raw) > MAX_XML_SIZE:
+                raise RuntimeError("Webshare response too large")
+
+            root = ET.fromstring(raw)
 
         if root.findtext("status") != "OK":
             raise RuntimeError("Webshare API request failed")
