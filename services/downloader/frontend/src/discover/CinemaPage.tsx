@@ -936,12 +936,13 @@ function CinemaPageContent({
 
         const candidates = data.items
           .slice(0, 20)
-          .filter(item => item.backdrop);
+          .map(item => item.backdrop || item.poster)
+          .filter((url): url is string => Boolean(url));
 
         const image = candidates.length
           ? candidates[
               Math.floor(Math.random() * candidates.length)
-            ].backdrop
+            ]
           : null;
 
         if (image) {
