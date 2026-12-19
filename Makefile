@@ -13,6 +13,7 @@ help:
 	@echo ""
 	@echo "Cluster management:"
 	@echo "  make status              - Cluster overview"
+	@echo "  make sync-status         - Unified Argo CD, ESO, TLS, DinoFlow & PiHome sync check"
 	@echo "  make nodes               - Kubernetes nodes"
 	@echo "  make pods                - Kubernetes pods"
 	@echo "  make services            - Kubernetes services"
@@ -71,9 +72,12 @@ help:
 # Cluster management
 # ---------------------------------------------------------------------------
 
-.PHONY: status nodes pods services releases
+.PHONY: status sync-status nodes pods services releases
 
 status: nodes pods services releases
+
+sync-status:
+	@bash scripts/sync-status.sh
 
 nodes:
 	kubectl get nodes -o wide
