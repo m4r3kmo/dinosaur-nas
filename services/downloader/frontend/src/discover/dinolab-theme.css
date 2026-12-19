@@ -5944,117 +5944,163 @@ main.cinema-shell,
 
 .cinema-shell .cinema-credits-block {
   grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   min-width: 0;
   max-width: 100%;
-  margin-top: 4px;
+  margin-top: 6px;
   padding-top: 14px;
-  border-top: 1px solid rgba(114, 150, 74, 0.3);
+  border-top: 1px solid rgba(114, 150, 74, 0.28);
 }
 
-.cinema-shell .cinema-credits-row {
+.cinema-shell .cinema-dossier-row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
   max-width: 100%;
 }
 
-.cinema-shell .cinema-credits-label {
+.cinema-shell .cinema-dossier-directors {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 86px;
-  margin-top: 3px;
-  padding: 5px 10px;
-  border: 1px solid #5e8037;
-  border-radius: 6px;
-  background: linear-gradient(180deg, rgba(44, 65, 28, 0.92), rgba(24, 37, 17, 0.94));
-  color: #c7f74c;
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  box-shadow: inset 0 1px 0 rgba(220, 255, 140, 0.16);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.cinema-shell .cinema-credits-chips {
+.cinema-shell .cinema-dossier-cast {
+  flex: 1 1 auto;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  align-items: stretch;
   gap: 8px;
   min-width: 0;
   max-width: 100%;
-}
-
-.cinema-shell .cinema-credits-chips.is-scrollable {
-  flex: 1 1 auto;
-  flex-wrap: nowrap;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 2px 2px 16px;
+  padding: 0 18px 12px 0;
+  mask-image: linear-gradient(90deg, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent 100%);
   scrollbar-width: thin;
-  scrollbar-color: #698c42 rgba(15, 22, 12, 0.7);
+  scrollbar-color: rgba(105, 140, 66, 0.55) transparent;
 }
 
-.cinema-shell .cinema-credits-chips.is-scrollable::-webkit-scrollbar {
-  height: 6px;
+.cinema-shell .cinema-dossier-cast::-webkit-scrollbar {
+  height: 4px;
 }
 
-.cinema-shell .cinema-credits-chips.is-scrollable::-webkit-scrollbar-track {
-  background: rgba(15, 22, 12, 0.7);
+.cinema-shell .cinema-dossier-cast::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cinema-shell .cinema-dossier-cast::-webkit-scrollbar-thumb {
+  background: rgba(105, 140, 66, 0.55);
   border-radius: 999px;
 }
 
-.cinema-shell .cinema-credits-chips.is-scrollable::-webkit-scrollbar-thumb {
-  background: #698c42;
-  border-radius: 999px;
-}
-
-.cinema-shell .cinema-credit-chip {
+.cinema-shell .cinema-dossier-card {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 13px 5px 6px;
-  border: 1px solid #496238;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(31, 45, 24, 0.92), rgba(18, 27, 15, 0.94));
-  color: #e3eed9;
+  gap: 10px;
+  padding: 7px 12px 7px 8px;
+  border: 1px solid #2e4227;
+  border-radius: 7px;
+  background: rgba(17, 25, 15, 0.9);
+  color: #e6efe0;
   font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 600;
+  text-align: left;
   cursor: pointer;
-  transition: border-color .15s ease, background .15s ease, color .15s ease, box-shadow .15s ease;
+  transition:
+    border-color .15s ease,
+    background .15s ease,
+    transform .12s ease,
+    box-shadow .15s ease;
 }
 
-.cinema-shell .cinema-credit-chip.is-director {
-  border-color: #84ae42;
-  background: linear-gradient(180deg, rgba(50, 74, 31, 0.95), rgba(27, 42, 19, 0.96));
-  color: #dcff7a;
-  font-weight: 700;
-  box-shadow: 0 0 10px rgba(180, 239, 34, 0.14);
+.cinema-shell .cinema-dossier-card.is-director {
+  border-color: #4c6936;
+  border-left: 3px solid #b4ef22;
+  background: linear-gradient(180deg, rgba(31, 47, 23, 0.95), rgba(19, 30, 15, 0.96));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
-.cinema-shell .cinema-credit-chip:hover:not(:disabled),
-.cinema-shell .cinema-credit-chip:focus-visible {
+.cinema-shell .cinema-dossier-card:hover:not(:disabled),
+.cinema-shell .cinema-dossier-card:focus-visible {
+  transform: translateY(-1px);
   border-color: #b4ef22;
-  background: #2c411f;
-  color: #f3ffbd;
-  box-shadow: 0 0 10px rgba(180, 239, 34, 0.22);
+  background: rgba(34, 51, 24, 0.96);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 10px rgba(180, 239, 34, 0.16);
 }
 
-.cinema-shell .cinema-credit-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+.cinema-shell .cinema-dossier-avatar {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 5px;
+  border: 1px solid #445d34;
+  background: linear-gradient(135deg, #27381f, #131c10);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cinema-shell .cinema-dossier-card.is-director .cinema-dossier-avatar {
+  width: 40px;
+  height: 40px;
+  border-color: #749d40;
+}
+
+.cinema-shell .cinema-dossier-avatar img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.cinema-shell .cinema-dossier-avatar em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  color: #b4ef22;
+  letter-spacing: 0.5px;
+}
+
+.cinema-shell .cinema-dossier-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 175px;
+}
+
+.cinema-shell .cinema-dossier-meta strong {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #edf6e6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cinema-shell .cinema-dossier-card:hover:not(:disabled) .cinema-dossier-meta strong {
+  color: #d6ff6c;
+}
+
+.cinema-shell .cinema-dossier-role {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: #8ea481;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cinema-shell .cinema-dossier-role.is-director {
+  color: #b4ef22;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
 }
 
 .cinema-shell .cinema-person-header {
@@ -6162,22 +6208,20 @@ main.cinema-shell,
   }
 
   .cinema-shell .cinema-credits-block {
-    gap: 10px;
     padding-top: 12px;
   }
 
-  .cinema-shell .cinema-credits-row {
+  .cinema-shell .cinema-dossier-row {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 7px;
+    align-items: stretch;
+    gap: 8px;
   }
 
-  .cinema-shell .cinema-credits-label {
-    margin-top: 0;
-    min-width: 82px;
+  .cinema-shell .cinema-dossier-directors {
+    width: 100%;
   }
 
-  .cinema-shell .cinema-credits-chips.is-scrollable {
+  .cinema-shell .cinema-dossier-cast {
     width: 100%;
   }
 

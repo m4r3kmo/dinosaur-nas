@@ -154,6 +154,13 @@ function initialSearchQuery(item: MediaItem): string {
   return query.length <= 200 ? query : title;
 }
 
+function personInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 function formatSize(bytes: number) {
   if (bytes >= 1024 ** 3) {
     return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
@@ -875,68 +882,80 @@ export default function MovieDetail({
           {((detail?.directors?.length ?? 0) > 0 ||
             (detail?.cast?.length ?? 0) > 0) && (
             <div className="cinema-credits-block">
-              {(detail?.directors?.length ?? 0) > 0 && (
-                <div className="cinema-credits-row">
-                  <span className="cinema-credits-label">
-                    {media.media_type === "tv" ? "CREATOR" : "DIRECTOR"}
-                  </span>
-                  <div className="cinema-credits-chips">
+              <div className="cinema-dossier-row">
+                {(detail?.directors?.length ?? 0) > 0 && (
+                  <div className="cinema-dossier-directors">
                     {detail!.directors!.map(person => (
                       <button
                         type="button"
                         key={`dir-${person.id}`}
-                        className="cinema-credit-chip is-director"
+                        className="cinema-dossier-card is-director"
                         disabled={!onOpenPerson}
                         onClick={() => onOpenPerson?.(person.id, person.name)}
                       >
-                        {person.profile && (
-                          <img
-                            src={person.profile}
-                            alt=""
-                            className="cinema-credit-avatar"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        )}
-                        <span>{person.name}</span>
+                        <span className="cinema-dossier-avatar">
+                          {person.profile ? (
+                            <img
+                              src={person.profile}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : (
+                            <em>{personInitials(person.name)}</em>
+                          )}
+                        </span>
+                        <span className="cinema-dossier-meta">
+                          <small className="cinema-dossier-role is-director">
+                            {media.media_type === "tv" ? "CREATOR" : "DIRECTOR"}
+                          </small>
+                          <strong>{person.name}</strong>
+                        </span>
                       </button>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
 
-              {(detail?.cast?.length ?? 0) > 0 && (
-                <div className="cinema-credits-row">
-                  <span className="cinema-credits-label">CAST</span>
-                  <div className="cinema-credits-chips is-scrollable">
-                    {detail!.cast!.slice(0, 8).map(actor => (
+                {(detail?.cast?.length ?? 0) > 0 && (
+                  <div className="cinema-dossier-cast">
+                    {detail!.cast!.slice(0, 10).map(actor => (
                       <button
                         type="button"
                         key={`cast-${actor.id}`}
-                        className="cinema-credit-chip"
+                        className="cinema-dossier-card"
                         title={
                           actor.character
-                            ? `${actor.name} as ${actor.character}`
+                            ? `${actor.name} · ${actor.character}`
                             : actor.name
                         }
                         disabled={!onOpenPerson}
                         onClick={() => onOpenPerson?.(actor.id, actor.name)}
                       >
-                        {actor.profile && (
-                          <img
-                            src={actor.profile}
-                            alt=""
-                            className="cinema-credit-avatar"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        )}
-                        <span>{actor.name}</span>
+                        <span className="cinema-dossier-avatar">
+                          {actor.profile ? (
+                            <img
+                              src={actor.profile}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : (
+                            <em>{personInitials(actor.name)}</em>
+                          )}
+                        </span>
+                        <span className="cinema-dossier-meta">
+                          <strong>{actor.name}</strong>
+                          {actor.character && (
+                            <small className="cinema-dossier-role">
+                              {actor.character}
+                            </small>
+                          )}
+                        </span>
                       </button>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )}
 
