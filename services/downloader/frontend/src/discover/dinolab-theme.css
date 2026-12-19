@@ -4484,9 +4484,26 @@ main.cinema-shell,
   gap: 10px;
 }
 
+.cinema-shell .cinema-detail-nav > button:not(.cinema-favorite-button),
+.cinema-shell .cinema-detail-nav > .cinema-favorite-button.is-inline.has-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  min-height: 42px;
+  min-width: 176px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
 .cinema-shell .cinema-detail-nav > button:not(.cinema-favorite-button) {
-  min-height: 40px;
-  padding: 9px 15px;
   border: 1px solid #4d6539;
   border-top-color: #698a4e;
   border-radius: 8px;
@@ -4496,7 +4513,14 @@ main.cinema-shell,
     inset 0 -2px 0 rgba(0, 0, 0, 0.38),
     0 3px 8px rgba(0, 0, 0, 0.36);
   color: #b4ef22;
-  font-weight: 700;
+}
+
+.cinema-shell .cinema-detail-nav > button:not(.cinema-favorite-button) svg,
+.cinema-shell .cinema-detail-nav > .cinema-favorite-button.is-inline.has-label svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: block;
 }
 
 .cinema-shell .cinema-detail-nav > button:not(.cinema-favorite-button):hover {
@@ -5872,40 +5896,61 @@ main.cinema-shell,
 .cinema-shell .cinema-search-alt-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 8px 0 4px;
+  gap: 10px;
+  margin: 10px 0 4px;
 }
 
 .cinema-shell .cinema-search-alt-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border: 1px solid #4d6738;
-  border-radius: 6px;
-  background: rgba(25, 37, 20, 0.9);
-  color: #c7e681;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 2px solid #789b39;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #30431e, #202e17);
+  box-shadow: inset 0 0 0 2px #00000020;
+  color: #b4ef22;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.6px;
   cursor: pointer;
-  transition: border-color .15s ease, background .15s ease, color .15s ease;
+  transition: border-color .15s ease, background .15s ease, color .15s ease, box-shadow .15s ease;
 }
 
-.cinema-shell .cinema-search-alt-btn:hover:not(:disabled) {
+.cinema-shell .cinema-search-alt-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.cinema-shell .cinema-search-alt-btn:hover:not(:disabled),
+.cinema-shell .cinema-search-alt-btn:focus-visible {
   border-color: #b4ef22;
-  background: #283b1c;
-  color: #ecffa6;
+  background: #344822;
+  color: #c8ff4a;
+  box-shadow: 0 0 12px #b4ef2220;
+}
+
+.cinema-shell .cinema-search-alt-btn:disabled {
+  opacity: 0.65;
+  border-color: #50663a;
+  background: #192413;
+  color: #91a477;
+  cursor: not-allowed;
 }
 
 .cinema-shell .cinema-credits-block {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
   max-width: 100%;
-  margin-top: 14px;
-  padding-top: 12px;
+  margin-top: 4px;
+  padding-top: 14px;
   border-top: 1px solid rgba(114, 150, 74, 0.3);
 }
 
@@ -6076,6 +6121,31 @@ main.cinema-shell,
 }
 
 @media (max-width: 720px) {
+  .cinema-shell .cinema-detail-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .cinema-shell .cinema-detail-nav > button:not(.cinema-favorite-button),
+  .cinema-shell .cinema-detail-nav > .cinema-favorite-button.is-inline.has-label {
+    width: 100%;
+    min-width: 0;
+    padding: 0 10px;
+  }
+
+  .cinema-shell .cinema-detail-nav > button:only-child {
+    grid-column: 1 / -1;
+    width: auto;
+    justify-self: start;
+    padding: 0 16px;
+  }
+
+  .cinema-shell .cinema-search-alt-btn {
+    width: 100%;
+    font-size: 12px;
+  }
+
   .cinema-shell .cinema-results-heading {
     flex-wrap: wrap;
     row-gap: 8px;
@@ -6091,24 +6161,29 @@ main.cinema-shell,
     font-size: 10px;
   }
 
-  .cinema-shell .cinema-credits-label {
-    margin-top: 0;
-    min-width: auto;
-  }
-
-  .cinema-shell .cinema-strip-card {
-    flex: 0 0 124px;
-    width: 124px;
+  .cinema-shell .cinema-credits-block {
+    gap: 10px;
+    padding-top: 12px;
   }
 
   .cinema-shell .cinema-credits-row {
     flex-direction: column;
     align-items: flex-start;
-    gap: 5px;
+    gap: 7px;
+  }
+
+  .cinema-shell .cinema-credits-label {
+    margin-top: 0;
+    min-width: 82px;
   }
 
   .cinema-shell .cinema-credits-chips.is-scrollable {
     width: 100%;
+  }
+
+  .cinema-shell .cinema-strip-card {
+    flex: 0 0 124px;
+    width: 124px;
   }
 
   .cinema-shell .cinema-person-header {

@@ -1601,9 +1601,24 @@ function CinemaPageContent({
         <nav className="cinema-detail-nav">
           <button
             type="button"
+            className="cinema-detail-back"
             onClick={() => setSelectedPerson(null)}
           >
-            ← {selected ? `BACK TO ${selected.title.toUpperCase()}` : "BACK TO CATALOG"}
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 12H5" />
+              <path d="m12 19-7-7 7-7" />
+            </svg>
+            <span>
+              {selected ? `BACK TO ${selected.title.toUpperCase()}` : "BACK TO CATALOG"}
+            </span>
           </button>
         </nav>
 
