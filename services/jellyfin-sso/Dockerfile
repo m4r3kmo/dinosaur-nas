@@ -1,4 +1,4 @@
-FROM docker.io/library/python:3.13-slim-bookworm
+FROM docker.io/library/python:3.15-slim-bookworm
 
 LABEL org.opencontainers.image.title="DinoLab Jellyfin SSO"
 LABEL org.opencontainers.image.version="5.1.1"

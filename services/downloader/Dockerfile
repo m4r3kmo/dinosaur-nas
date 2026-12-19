@@ -22,7 +22,7 @@ RUN npm run build
 # Stage 2: Python production runtime
 # ==========================================
 
-FROM docker.io/library/python:3.13-slim-bookworm
+FROM docker.io/library/python:3.15-slim-bookworm
 
 LABEL org.opencontainers.image.title="Dinosaur Downloader"
 
