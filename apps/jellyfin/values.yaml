@@ -61,7 +61,7 @@ imagePullSecrets:
 
 ssoPlugin:
   enabled: true
-  image: ghcr.io/m4r3kmo/dinolab-jellyfin-sso:sha-f3ad32c
+  image: ghcr.io/m4r3kmo/dinolab-jellyfin-sso:sha-286367d
   pullPolicy: IfNotPresent
 
 webBranding:
