@@ -14,7 +14,14 @@ data:
     from datetime import datetime, timedelta, timezone
 
     NAMESPACE = os.environ.get("POD_NAMESPACE", "media")
-    RETENTION_DAYS = int(os.environ.get("RETENTION_DAYS", "7"))
+    if "RETENTION_HOURS" in os.environ:
+        RETENTION_HOURS = int(os.environ["RETENTION_HOURS"])
+    elif "RETENTION_DAYS" in os.environ:
+        RETENTION_HOURS = int(os.environ["RETENTION_DAYS"]) * 24
+    else:
+        RETENTION_HOURS = 6
+    if RETENTION_HOURS < 1:
+        raise ValueError(f"RETENTION_HOURS must be >= 1, got {RETENTION_HOURS}")
     API = "https://kubernetes.default.svc"
     SA_PATH = "/var/run/secrets/kubernetes.io/serviceaccount"
 
@@ -44,7 +51,7 @@ data:
                 return None
             raise
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=RETENTION_HOURS)
     continuation = None
     deleted = 0
     checked = 0
@@ -85,16 +92,24 @@ data:
                         )
                     )
 
-            if not finished:
-                print(f"SKIP {name}: no container finish timestamp")
-                continue
+            if not statuses and phase == "Failed":
+                fallback_ts = status.get("startTime") or pod["metadata"].get("creationTimestamp")
+                if not fallback_ts:
+                    print(f"SKIP {name}: failed pod without timestamp")
+                    continue
+                last_finished = datetime.fromisoformat(fallback_ts.replace("Z", "+00:00"))
+            else:
+                if not finished:
+                    print(f"SKIP {name}: no container finish timestamp")
+                    continue
 
-            # Require all known containers to have terminated.
-            if len(finished) != len(statuses):
-                print(f"SKIP {name}: incomplete container termination data")
-                continue
+                # Require all known containers to have terminated.
+                if len(finished) != len(statuses):
+                    print(f"SKIP {name}: incomplete container termination data")
+                    continue
 
-            last_finished = max(finished)
+                last_finished = max(finished)
+
             if last_finished >= cutoff:
                 continue
 
@@ -123,5 +138,5 @@ data:
 
     print(
         f"Cleanup complete: checked={checked}, deleted={deleted}, "
-        f"retention_days={RETENTION_DAYS}"
+        f"retention_hours={RETENTION_HOURS}"
     )
