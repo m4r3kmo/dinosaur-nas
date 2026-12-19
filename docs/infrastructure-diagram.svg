@@ -25,6 +25,9 @@
     <marker id="arr-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#6D28D9" />
     </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#BE185D" />
+    </marker>
 
     <!-- Reusable square icon base (52x52 centered) -->
     <rect id="sq" x="-26" y="-26" width="52" height="52" rx="3" />
@@ -153,7 +156,7 @@
     </g>
 
     <!-- Tailscale VPN Gateway (Perched right on PiHome left border — like Internet/NAT Gateway!) -->
-    <g transform="translate(334, 434)">
+    <g transform="translate(334, 424)">
       <rect x="-32" y="-32" width="64" height="64" rx="4" fill="#F3E8FF" stroke="#7C3AED" stroke-width="1.5" />
       <circle cx="0" cy="0" r="22" fill="none" stroke="#6D28D9" stroke-width="2.5" />
       <!-- 3x3 mesh dots inside -->
@@ -170,14 +173,25 @@
       <text x="0" y="58" text-anchor="middle" class="mono icon-sub">100.102.18.34</text>
     </g>
 
-    <!-- DinoLab Hub (Orange/Teal Control App Icon) -->
-    <g transform="translate(648, 466)">
+    <!-- DinoLab Hub (Teal Control App Icon) -->
+    <g transform="translate(490, 466)">
       <use href="#sq" fill="#0F766E" />
       <rect x="-13" y="-10" width="26" height="18" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2" />
       <polyline points="-8,2 -3,-4 2,1 8,-6" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
       <line x1="-6" y1="13" x2="6" y2="13" stroke="#FFFFFF" stroke-width="2" />
       <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">DinoLab Hub</text>
-      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">dinolab.space · v0.4.16</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">dinolab.space · v0.4.17</text>
+    </g>
+
+    <!-- LLDAP User & Group Directory (Rose Identity Icon) -->
+    <g transform="translate(668, 466)">
+      <use href="#sq" fill="#BE185D" />
+      <circle cx="-5" cy="-6" r="5" fill="none" stroke="#FFFFFF" stroke-width="2" />
+      <path d="M-13,10 C-13,2 3,2 3,10" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+      <circle cx="8" cy="-4" r="4" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+      <path d="M4,9 C6,3 14,3 15,9" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" />
+      <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">LLDAP Directory</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">users.dinolab.space</text>
     </g>
 
     <!-- DinoBao (OpenBao KV v2 + Raft — Gold/Amber Vault Icon) -->
@@ -294,7 +308,7 @@
       <line x1="12" y1="-6" x2="18" y2="-6" stroke="#EA580C" stroke-width="2" />
       <line x1="12" y1="6" x2="18" y2="6" stroke="#EA580C" stroke-width="2" />
       <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">DinoCinema</text>
-      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">Downloader · GHCR</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">Downloader · v0.8.6</text>
     </g>
 
     <!-- DinoPlay (Jellyfin + GTX 1050 Ti) — Orange Compute Chip Icon -->
@@ -378,7 +392,7 @@
       <polyline points="-12,-6 0,1 12,-6" fill="none" stroke="#FFFFFF" stroke-width="2" />
       <line x1="0" y1="1" x2="0" y2="14" stroke="#FFFFFF" stroke-width="2" />
       <text x="0" y="42" text-anchor="middle" class="sans icon-lbl">dinolab-hub</text>
-      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">ARM64 · v0.4.16</text>
+      <text x="0" y="55" text-anchor="middle" class="mono icon-sub">ARM64 · v0.4.17</text>
     </g>
 
     <!-- Image 2: dinosaur-downloader -->
@@ -410,26 +424,29 @@
   <text x="264" y="277" text-anchor="middle" class="mono wire-lbl">DNS :53</text>
 
   <!-- 2. Users -> Tailscale VPN (WireGuard IPv6 P2P) -->
-  <polyline points="124,322 124,434 298,434" fill="none" stroke="#6D28D9" stroke-width="1.8" marker-end="url(#arr-purple)" marker-start="url(#arr-purple)" />
-  <rect x="64" y="368" width="120" height="18" fill="#FFFFFF" />
-  <text x="124" y="381" text-anchor="middle" class="mono wire-lbl" fill="#5B21B6">WireGuard IPv6</text>
+  <polyline points="124,322 124,424 298,424" fill="none" stroke="#6D28D9" stroke-width="1.8" marker-end="url(#arr-purple)" marker-start="url(#arr-purple)" />
+  <rect x="64" y="364" width="120" height="18" fill="#FFFFFF" />
+  <text x="124" y="377" text-anchor="middle" class="mono wire-lbl" fill="#5B21B6">WireGuard IPv6</text>
 
   <!-- 2b. Tailscale -> Pi-hole DNS (Split DNS) -->
-  <polyline points="366,434 462,434 462,354" fill="none" stroke="#6D28D9" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-purple)" />
+  <polyline points="366,424 452,424 452,354" fill="none" stroke="#6D28D9" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-purple)" />
 
   <!-- 3. Users -> Traefik HTTPS (:443) -->
   <polyline points="154,248 648,248 648,264" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)" />
   <rect x="336" y="238" width="84" height="18" fill="#FFFFFF" />
   <text x="378" y="251" text-anchor="middle" class="mono wire-lbl">HTTPS :443</text>
 
-  <!-- 3b. Internal PiHome: Traefik -> Authelia & Traefik -> DinoLab Hub -->
+  <!-- 3b. Internal PiHome: Traefik -> Authelia, Traefik -> DinoLab Hub, Authelia -> LLDAP -->
   <polyline points="676,294 792,294" fill="none" stroke="#1E293B" stroke-width="1.4" marker-end="url(#arr)" />
-  <polyline points="648,354 648,436" fill="none" stroke="#1E293B" stroke-width="1.4" marker-end="url(#arr)" />
+  <polyline points="648,354 648,374 490,374 490,436" fill="none" stroke="#1E293B" stroke-width="1.4" marker-end="url(#arr)" />
+  <polyline points="822,354 822,404 668,404 668,436" fill="none" stroke="#BE185D" stroke-width="1.6" marker-end="url(#arr-rose)" />
+  <rect x="706" y="395" width="78" height="18" rx="3" fill="#FFFFFF" stroke="#FBCFE8" stroke-width="1" />
+  <text x="745" y="408" text-anchor="middle" class="mono wire-lbl" fill="#BE185D">LDAP :3890</text>
 
   <!-- 4. Admins -> DinoLab Hub (HTTPS SSO) -->
-  <polyline points="154,524 562,524 562,466 618,466" fill="none" stroke="#1E293B" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr)" />
-  <rect x="380" y="514" width="94" height="18" fill="#FFFFFF" />
-  <text x="427" y="527" text-anchor="middle" class="mono wire-lbl">HTTPS · SSO</text>
+  <polyline points="154,520 406,520 406,466 460,466" fill="none" stroke="#1E293B" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr)" />
+  <rect x="166" y="511" width="86" height="18" fill="#FFFFFF" />
+  <text x="209" y="524" text-anchor="middle" class="mono wire-lbl">HTTPS · SSO</text>
 
   <!-- 5. Admins -> github.com (git push / PR) -->
   <polyline points="124,572 124,836" fill="none" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)" />
@@ -460,12 +477,12 @@
   <text x="947" y="471" text-anchor="middle" class="mono wire-lbl" fill="#B45309">15 Secrets</text>
 
   <!-- 10. PIHOME -> DINOSAUR CONNECTION 3: DinoLab Hub -> Power Guard (WoL + Restricted SSH) -->
-  <polyline points="648,524 648,566 947,566 947,632 1066,632" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-dasharray="5 3" marker-end="url(#arr-blue)" />
+  <polyline points="490,524 490,566 947,566 947,632 1066,632" fill="none" stroke="#1D4ED8" stroke-width="1.9" stroke-dasharray="5 3" marker-end="url(#arr-blue)" />
   <rect x="758" y="556" width="126" height="18" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1" />
   <text x="821" y="569" text-anchor="middle" class="mono wire-lbl" fill="#1D4ED8">WoL + SSH Guard</text>
 
   <!-- 11. DINOSAUR -> PIHOME CONNECTION 4: Monitoring -> DinoLab Hub (Telemetry & Health) -->
-  <polyline points="1446,690 1446,740 714,740 714,488 678,488" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)" />
+  <polyline points="1446,690 1446,740 582,740 582,484 520,484" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)" />
   <rect x="1032" y="730" width="194" height="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
   <text x="1129" y="743" text-anchor="middle" class="mono wire-lbl">HTTPS Telemetry &amp; SMART</text>
 

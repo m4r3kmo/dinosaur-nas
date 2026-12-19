@@ -10,7 +10,7 @@ This document describes the complete two-node declarative homelab architecture c
 
 The homelab is split across two dedicated Debian 13 + K3s single-node clusters on `192.168.100.0/24`, connected securely to remote devices over a declarative Tailscale WireGuard mesh:
 
-- **PiHome (`192.168.100.33`, Raspberry Pi 4B, always-on 24/7):** provides split-horizon LAN & VPN DNS filtering and encrypted DNS-over-TLS upstream (`Pi-hole` + `Stubby`), remote WireGuard access (`Tailscale` Subnet Router + Exit Node, `100.102.18.34`), centralized SSO identity (`Authelia`), human password manager (`DinoVault` / Vaultwarden), machine secrets engine (`DinoBao` / OpenBao KV v2 + Raft), wildcard certificate automation (`Certbot`), and the **DinoLab Hub** control center (Wake-on-LAN, guarded SSH power control, live NAS/Pi telemetry, and 11-service health monitoring).
+- **PiHome (`192.168.100.33`, Raspberry Pi 4B, always-on 24/7):** provides split-horizon LAN & VPN DNS filtering and encrypted DNS-over-TLS upstream (`Pi-hole` + `Stubby`), remote WireGuard access (`Tailscale` Subnet Router + Exit Node, `100.102.18.34`), centralized SSO identity (`Authelia`) backed by a lightweight LDAP user & group directory (`LLDAP`, `users.dinolab.space`), human password manager (`DinoVault` / Vaultwarden), machine secrets engine (`DinoBao` / OpenBao KV v2 + Raft), wildcard certificate automation (`Certbot`), and the **DinoLab Hub** (`v0.4.17`) control center (Wake-on-LAN, guarded SSH power control, live NAS/Pi telemetry, admin user management shortcut, and 11-service health monitoring).
 - **Dinosaur NAS (`192.168.100.50`, Xeon / GTX 1050 Ti, on-demand):** hosts GPU-accelerated media services (`DinoPlay` / Jellyfin, `DinoCinema` Downloader, `Samba`), full GitOps delivery (`Argo CD` managing 13 apps & Helm charts), centralized secret sync (`External Secrets Operator v1` ← DinoBao), boot-triggered maintenance audits (`DinoFlow` / Argo Workflows), TLS automation (`cert-manager`), multi-disk `mergerfs` storage, and full observability (`Prometheus`, `Alertmanager`, `Grafana`, SMART/GPU/PKI/Blackbox exporters).
 
 ```mermaid
@@ -28,7 +28,8 @@ flowchart TB
         stubby["Stubby DoT Proxy (127.0.0.1:8053)"]
         tailscale["Tailscale Subnet Router + Exit Node"]
         authelia["Authelia SSO (auth.dinolab.space)"]
-        hub["DinoLab Hub v0.4.16 (dinolab.space, hostNetwork)"]
+        lldap["LLDAP Directory (users.dinolab.space · :3890)"]
+        hub["DinoLab Hub v0.4.17 (dinolab.space, hostNetwork)"]
         vault["DinoVault - Vaultwarden (vault.dinolab.space)"]
         bao["DinoBao - OpenBao KV v2 + Raft (secrets.dinolab.space)"]
         certbot["Certbot CronJob (DNS-01 Wildcard)"]
@@ -38,7 +39,7 @@ flowchart TB
         nas_traefik["Traefik Ingress (:80 / :443)"]
         coredns["CoreDNS (coredns-custom)"]
         jellyfin["DinoPlay - Jellyfin (:8096 + NVENC GPU)"]
-        downloader["DinoCinema Downloader (:8085 + CronJobs)"]
+        downloader["DinoCinema Downloader v0.8.6 (:8085 + CronJobs)"]
         samba["Samba SMB (:445 /media)"]
         argocd["Argo CD GitOps (13 Apps)"]
         dinoflow["DinoFlow - Argo Workflows (Boot Audit DAG)"]
@@ -74,10 +75,12 @@ flowchart TB
 
     nft --- pi_traefik
     pi_traefik --> authelia
+    pi_traefik --> lldap
     pi_traefik --> hub
     pi_traefik --> vault
     pi_traefik --> bao
     pi_traefik --> pihole
+    authelia -->|"LDAP :3890"| lldap
 
     nas_traefik --> jellyfin
     nas_traefik --> downloader
@@ -112,7 +115,7 @@ flowchart TB
 | **Hardware** | ASUS X99-E WS/USB 3.1, Xeon E5-2650 v4 (24T), 32 GB DDR4 ECC, NVIDIA GTX 1050 Ti, TP-Link Archer TX55E | Raspberry Pi 4B, 4 GB RAM |
 | **OS & Arch** | Debian 13 (`trixie`), `x86_64` | Debian 13 (`trixie`), `arm64` |
 | **Kubernetes** | K3s `v1.37.2+k3s1` (`flannel-backend: vxlan`, `secrets-encryption: true`) | K3s `v1.34.5+k3s1` (`coredns`, bundled `traefik`, `servicelb` disabled; custom Traefik `v3.7.20`) |
-| **Storage** | 240 GB OS SSD (`/dev/sda`) + 2× 2 TB WD Red + 1× 4 TB WD Red Plus CMR (`ext4`) pooled via `mergerfs` (`epmfs`, ~7.2 TiB) at `/mnt/storage` | SD card with K3s `local-path` PVs (`Retain` policy for Pi-hole, Certbot, Tailscale, Vaultwarden, OpenBao) |
+| **Storage** | 240 GB OS SSD (`/dev/sda`) + 2× 2 TB WD Red + 1× 4 TB WD Red Plus CMR (`ext4`) pooled via `mergerfs` (`epmfs`, ~7.2 TiB) at `/mnt/storage` | SD card with K3s `local-path` PVs (`Retain` policy for Pi-hole, Certbot, Tailscale, Authelia, LLDAP, Vaultwarden, OpenBao) |
 | **Host Hardening** | Restricted SSH (`dinosaur-control`), `sudoers` whitelist, `sysctl` writeback tuning, `smartd`, boot-triggered DinoFlow systemd unit | `nftables` (`inet pihome_guard` on `eth0`), IPv4/IPv6 forwarding (`accept_ra=2`), UDP GRO offload, non-root & `readOnlyRootFilesystem` pods |
 | **Repository** | `m4r3kmo/dinosaur-nas` (public) | `m4r3kmo/pi-home` (private, linked as `pi-home/` submodule) |
 
@@ -150,12 +153,13 @@ flowchart LR
 | Primary URL | Legacy LAN URL | Node | Namespace / Service | Port | Auth | TLS Secret / Issuer |
 | --- | --- | --- | --- | --- | --- | --- |
 | `https://dinolab.space` | — | PiHome (`.33`) | `default` / `dinolab-hub` | `:8088` | Authelia OIDC (`dinolab-hub`) | `dinolab-tls` (Certbot LE) |
-| `https://auth.dinolab.space` | — | PiHome (`.33`) | `default` / `authelia` | `:80` | Authelia (file backend) | `dinolab-tls` (Certbot LE) |
+| `https://auth.dinolab.space` | — | PiHome (`.33`) | `default` / `authelia` | `:80` | Authelia (LLDAP backend) | `dinolab-tls` (Certbot LE) |
+| `https://users.dinolab.space` | — | PiHome (`.33`) | `default` / `lldap` (`10.43.216.150`) | `:17170` / `:3890` | Authelia ForwardAuth (`dinolab-admins`) | `dinolab-tls` (Certbot LE) |
 | `https://vault.dinolab.space` | — | PiHome (`.33`) | `default` / `vaultwarden` | `:8080` | Bitwarden Master Password / 2FA | `dinolab-tls` (Certbot LE) |
-| `https://secrets.dinolab.space` | — | PiHome (`.33`) | `default` / `openbao` | `:8200` | Authelia ForwardAuth (`dinolab-admins`) + OpenBao Auth | `dinolab-tls` (Certbot LE) |
+| `https://secrets.dinolab.space` | — | PiHome (`.33`) | `default` / `openbao` | `:8200` | OpenBao Token / AppRole Auth | `dinolab-tls` (Certbot LE) |
 | `https://dns.dinolab.space/admin/` | `https://pihome.lan` (redirects) | PiHome (`.33`) | `default` / `pihole-svc` | `:8081` | Authelia ForwardAuth (`dinolab-admins`) | `dinolab-tls` (Certbot LE) |
-| `https://jellyfin.dinolab.space` | `https://jellyfin.dinosaur.lan` | Dinosaur (`.50`) | `media` / `jellyfin` (also LB `:8096`) | `:8096` | Authelia OIDC (`dinolab-jellyfin-sso`) + local users | `dinolab-media-tls` (cert-manager LE) |
-| `https://download.dinolab.space` | `https://download.dinosaur.lan` | Dinosaur (`.50`) | `media` / `dinosaur-downloader` | `:8085` | Authelia OIDC (`dinosaur-downloader`) | `dinolab-media-tls` (cert-manager LE) |
+| `https://jellyfin.dinolab.space` | `https://jellyfin.dinosaur.lan` | Dinosaur (`.50`) | `media` / `jellyfin` (also LB `:8096`) | `:8096` | Authelia OIDC (`dinolab-jellyfin-sso`, `media-access`) + local users | `dinolab-media-tls` (cert-manager LE) |
+| `https://download.dinolab.space` | `https://download.dinosaur.lan` | Dinosaur (`.50`) | `media` / `dinosaur-downloader` | `:8085` | Authelia OIDC (`dinosaur-downloader`, `media-access`) | `dinolab-media-tls` (cert-manager LE) |
 | `https://argocd.dinolab.space` | `https://argocd.dinosaur.lan` | Dinosaur (`.50`) | `argocd` / `argocd-server` | `:80` | Authelia OIDC (`argocd`) + RBAC | `dinolab-argocd-tls` (cert-manager LE) |
 | `https://workflows.dinolab.space` | — | Dinosaur (`.50`) | `argo` / `argo-workflows-server` | `:2746` | Authelia ForwardAuth (`dinolab-admins`) | `dinolab-workflows-tls` (cert-manager LE) |
 | `https://grafana.dinolab.space` | `https://grafana.dinosaur.lan` | Dinosaur (`.50`) | `monitoring` / `monitoring-grafana` | `:80` | Authelia OIDC (`grafana`) | `dinolab-monitoring-tls` (cert-manager LE) |
@@ -168,26 +172,29 @@ flowchart LR
 
 ## 4. Authentication & Single Sign-On (DinoLab Identity)
 
-**Authelia** (`4.39.28-dinolab.1`) runs on PiHome at `https://auth.dinolab.space` with a shared session cookie scoped to `dinolab.space` (`8h` expiration, `30m` inactivity, `7d` remember-me). It protects services through two mechanisms:
+**Authelia** (`4.39.28-dinolab.1`) runs on PiHome at `https://auth.dinolab.space` with a shared session cookie scoped to `dinolab.space` (`8h` expiration, `30m` inactivity, `7d` remember-me). User accounts, passwords, and RBAC group memberships are managed centrally in **LLDAP** (`lldap/lldap:v0.6.4-alpine-rootless`, `https://users.dinolab.space`), which Authelia queries over internal LDAP (`ldap://10.43.216.150:3890`, `implementation: lldap`, service user `uid=authelia,ou=people,dc=dinolab,dc=space`). Administrators in `dinolab-admins` also get a direct **`MANAGE USERS ↗`** shortcut to `https://users.dinolab.space` from the identity menu in both **DinoLab Hub** (`v0.4.17`) and **DinoCinema** (`v0.8.6`).
 
-1. **OpenID Connect (OIDC, RS256):** native login integration for `dinolab-hub`, `jellyfin`, `dinosaur-downloader`, `grafana`, and `argocd`.
-2. **Traefik ForwardAuth:** transparent reverse-proxy protection for services without native OIDC (`dns.dinolab.space` and `secrets.dinolab.space` on PiHome; `prometheus.dinolab.space`, `alertmanager.dinolab.space`, and `workflows.dinolab.space` on Dinosaur NAS).
+Authelia protects services through two mechanisms:
+
+1. **OpenID Connect (OIDC, RS256):** native login integration for `dinolab-hub`, `jellyfin` (`media-access`), `dinosaur-downloader` (`media-access`), `grafana`, and `argocd` (`argocd-access`).
+2. **Traefik ForwardAuth:** transparent reverse-proxy protection for services without native OIDC (`dns.dinolab.space` and `users.dinolab.space` on PiHome; `prometheus.dinolab.space`, `alertmanager.dinolab.space`, and `workflows.dinolab.space` on Dinosaur NAS).
 
 ```mermaid
 flowchart LR
     user["User Browser"] -->|"1. Access *.dinolab.space"| proxy["Traefik Ingress (PiHome or NAS)"]
     auth["Authelia SSO (auth.dinolab.space)"]
+    lldap["LLDAP Directory (users.dinolab.space · :3890)"]
 
     subgraph oidc["OIDC Clients (RS256)"]
         hub_c["DinoLab Hub (PKCE)"]
-        jf_c["DinoPlay / Jellyfin SSO (PKCE)"]
-        dl_c["DinoCinema Downloader (PKCE)"]
+        jf_c["DinoPlay / Jellyfin SSO (PKCE · media-access)"]
+        dl_c["DinoCinema Downloader (PKCE · media-access)"]
         gr_c["Grafana (PKCE + groups)"]
-        argo_c["Argo CD (groups RBAC)"]
+        argo_c["Argo CD (argocd-access · groups RBAC)"]
     end
 
     subgraph fwd["ForwardAuth Protected"]
-        pi_f["Pi-hole & DinoBao (dinolab-admins)"]
+        pi_f["Pi-hole & LLDAP UI (dinolab-admins)"]
         wf_f["DinoFlow Workflows (dinolab-admins)"]
         prom_f["Prometheus (dinolab-admins / dinolab-monitoring)"]
         am_f["Alertmanager (dinolab-admins)"]
@@ -195,12 +202,14 @@ flowchart LR
 
     proxy --> oidc
     proxy -->|"Verify Session /api/authz/forward-auth"| auth
+    auth -->|"LDAP :3890 (uid=authelia)"| lldap
     oidc <-->|"OIDC Authorization Code + ID Token"| auth
     auth -->|"200 OK + Headers"| fwd
 ```
 
-**RBAC Groups:**
-- `dinolab-admins`: full admin access across Pi-hole, DinoBao, DinoFlow, Prometheus, Alertmanager, Grafana, and Argo CD (`role:admin`).
+**RBAC Groups (managed in LLDAP):**
+- `dinolab-admins`: full admin access across Pi-hole, LLDAP UI (`users.dinolab.space`), DinoFlow, Prometheus, Alertmanager, Grafana, Argo CD (`role:admin`), DinoLab Hub (`MANAGE USERS ↗`), DinoPlay, and DinoCinema (`MANAGE USERS ↗`).
+- `dinolab-media`: media-only access via the `media-access` OIDC authorization policy (**DinoPlay / Jellyfin** and **DinoCinema Downloader**).
 - `dinolab-monitoring`: read-only access to Prometheus and Argo CD (`role:readonly`).
 
 ---
@@ -238,7 +247,7 @@ flowchart TB
     end
 
     subgraph media_ns["Namespace: media"]
-        dl["DinoCinema Downloader (GHCR sha-* · 2 download workers)"]
+        dl["DinoCinema Downloader v0.8.6 (GHCR sha-* · 2 download workers)"]
         dl_cron1["CronJob: availability-scanner (06:00 daily)"]
         dl_cron2["CronJob: csfd-enrichment (suspended, */4h)"]
         jf["DinoPlay - Jellyfin (runtimeClass: nvidia, GTX 1050 Ti)"]
@@ -270,7 +279,7 @@ All storage scripts dynamically discover pool disks from `storage/disks.conf` an
 
 ## 6. Control Plane, Power Guard & Telemetry
 
-**DinoLab Hub** (`v0.4.16`, `https://dinolab.space` on PiHome, pulled from private `ghcr.io/m4r3kmo/dinolab-hub`) manages Dinosaur NAS lifecycle safely without granting unrestricted root SSH access:
+**DinoLab Hub** (`v0.4.17`, `https://dinolab.space` on PiHome, pulled from private `ghcr.io/m4r3kmo/dinolab-hub`) manages Dinosaur NAS lifecycle safely without granting unrestricted root SSH access:
 
 - **Startup:** sends a Wake-on-LAN magic packet (UDP broadcast port `9`, requiring `hostNetwork: true` on `dinolab-hub`).
 - **Status / Poweroff / Reboot:** connects over SSH (`ed25519`, pinned `known_hosts`, restricted to PiHome's IP) as `dinosaur-control`, where `authorized_keys` forces `/usr/local/bin/dinosaur-control` allowing only `status`, `check`, `poweroff`, and `reboot`.
@@ -368,4 +377,4 @@ No credentials, private keys, or API tokens are stored in Git. All **15 Dinosaur
 | **NAS (`cert-manager`)** | `dinolab-cloudflare` | ESO v1 ← DinoBao (`secret/dinosaur/cert-manager/*`) |
 | **NAS (`external-secrets`)** | `openbao-approle` (`role-id`, `secret-id`) | Bootstrap credential for `ClusterSecretStore/dinobao` |
 | **NAS (Host)** | `/etc/dinosaur-control/jellyfin-api-key`, `~dinosaur-control/.ssh/authorized_keys` | Host-side Power Guard & IP-restricted forced-command SSH |
-| **PiHome (`default`)** | `pihole-secret`, `certbot-cloudflare`, `dinolab-tls`, `dinolab-authelia-*`, `dinolab-hub-*`, `ghcr-pull-secret`, `tailscale-auth` | Bootstrap secrets outside Git; DinoBao Raft snapshots & DinoVault backups |
+| **PiHome (`default`)** | `pihole-secret`, `certbot-cloudflare`, `dinolab-tls`, `dinolab-authelia-*`, `lldap-secrets`, `dinolab-hub-*`, `ghcr-pull-secret`, `tailscale-auth` | Bootstrap secrets outside Git; DinoBao Raft snapshots, LLDAP & DinoVault SQLite backups |

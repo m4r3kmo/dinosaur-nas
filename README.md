@@ -1,6 +1,6 @@
 # Dinosaur NAS · DinoLab Compute & Media Node
 
-Self-hosted, declarative Kubernetes (K3s) media and compute NAS (`192.168.100.50`) integrated with **PiHome / DinoLab** (`192.168.100.33`, linked as the `pi-home/` submodule) for always-on DNS, Tailscale WireGuard VPN, Single Sign-On (**Authelia**), secrets management (**DinoBao**), password vault (**DinoVault**), and guarded power management (**DinoLab Hub**).
+Self-hosted, declarative Kubernetes (K3s) media and compute NAS (`192.168.100.50`) integrated with **PiHome / DinoLab** (`192.168.100.33`, linked as the `pi-home/` submodule) for always-on DNS, Tailscale WireGuard VPN, Single Sign-On & user directory (**Authelia** + **LLDAP**), secrets management (**DinoBao**), password vault (**DinoVault**), and guarded power management (**DinoLab Hub**).
 
 ![Dinosaur NAS & DinoLab Infrastructure Architecture](docs/infrastructure-diagram.svg)
 
@@ -18,7 +18,7 @@ For full architecture tables, sequence diagrams (DNS/TLS, Authelia SSO, Tailscal
 | **Storage Pool** | 240 GB OS SSD (`/dev/sda`) + 2× 2 TB WD Red + 1× 4 TB WD Red Plus CMR (`ext4`) pooled via `mergerfs` (`epmfs`, ~7.2 TiB) at `/mnt/storage` (expandable Icy Dock bays) |
 | **Network** | Wired Ethernet (`enp15s0`, `192.168.100.50`) · TP-Link Archer TX55E · Remote LAN & SMB access via PiHome Tailscale (`100.102.18.34`) |
 | **OS & Cluster** | Debian 13 (`trixie`) · K3s `v1.37.2+k3s1` · Helm · Argo CD `v3.6.3` · Argo Workflows `v4.1.7` |
-| **Companion Control Plane** | Raspberry Pi 4B (`192.168.100.33`, `pi-home/` submodule) running Pi-hole, Stubby DoT, Authelia SSO, Certbot, Tailscale, DinoLab Hub, DinoVault, and DinoBao |
+| **Companion Control Plane** | Raspberry Pi 4B (`192.168.100.33`, `pi-home/` submodule) running Pi-hole, Stubby DoT, Authelia SSO, LLDAP, Certbot, Tailscale, DinoLab Hub `v0.4.17`, DinoVault, and DinoBao |
 
 ---
 
@@ -69,7 +69,7 @@ Because Dinosaur NAS runs on-demand via DinoLab Hub Wake-on-LAN:
 
 | Namespace | Services | Access / Details |
 | --- | --- | --- |
-| `media` | **DinoPlay** ([Jellyfin](apps/jellyfin) + `dinolab-jellyfin-sso`), **DinoCinema** ([Downloader](apps/downloader) + Availability & ČSFD CronJobs), **[Samba SMB](apps/samba)**, [media-pod-cleanup](apps/media-maintenance) | `https://jellyfin.dinolab.space`, `https://download.dinolab.space`, `smb://192.168.100.50/media` (shared `dinosaur-media-pvc`, LAN & Tailscale) |
+| `media` | **DinoPlay** ([Jellyfin](apps/jellyfin) + `dinolab-jellyfin-sso`), **DinoCinema** ([Downloader](apps/downloader) `v0.8.6` + Availability & ČSFD CronJobs), **[Samba SMB](apps/samba)**, [media-pod-cleanup](apps/media-maintenance) | `https://jellyfin.dinolab.space`, `https://download.dinolab.space` (`media-access` OIDC), `smb://192.168.100.50/media` (shared `dinosaur-media-pvc`, LAN & Tailscale) |
 | `argocd` | **Argo CD** (`v3.6.3`) | `https://argocd.dinolab.space` (Authelia OIDC + RBAC) |
 | `argo` | **DinoFlow** (Argo Workflows `v4.1.7`) | `https://workflows.dinolab.space` (Authelia ForwardAuth) |
 | `external-secrets` | **External Secrets Operator** (`v2.15.0`) | `ClusterSecretStore/dinobao` → 15 synced secrets |
