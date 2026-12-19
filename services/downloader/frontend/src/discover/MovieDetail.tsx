@@ -8,6 +8,7 @@ import RatingLogos from "./RatingLogos";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { authFetch } from "../authFetch";
+import DinoSelect from "../DinoSelect";
 import { safeThumbnail } from "../safeThumbnail";
 import SeriesLibraryStatus from "./SeriesLibraryStatus";
 import type {
@@ -683,24 +684,23 @@ export default function MovieDetail({
             </span>
           </button>
 
-          <select
-            aria-label="Result page"
+          <DinoSelect
+            ariaLabel="Result page"
+            compact
             value={currentPage}
             disabled={!!busy}
-            onChange={event => changeFilePage(
-              Number(event.target.value),
-              position === "bottom"
-            )}
-          >
-            {Array.from(
+            options={Array.from(
               { length: pageCount },
               (_, index) => index + 1
-            ).map(number => (
-              <option key={number} value={number}>
-                {number} / {pageCount}
-              </option>
-            ))}
-          </select>
+            ).map(number => ({
+              value: String(number),
+              label: `${number} / ${pageCount}`,
+            }))}
+            onChange={val => changeFilePage(
+              Number(val),
+              position === "bottom"
+            )}
+          />
 
           <button
             type="button"
@@ -1037,59 +1037,45 @@ export default function MovieDetail({
               <label>
                 Season
 
-                <select
+                <DinoSelect
+                  ariaLabel="Season"
                   value={seasonFilter}
                   disabled={!seasons.length || !!busy}
-                  onChange={event => {
-                    updateEpisodeQuery(
-                      event.target.value, ""
-                    );
-                  }}
-                >
-                  <option value="">Select season</option>
-
-                  {seasons.map(season => (
-                    <option
-                      key={season.number}
-                      value={season.number}
-                    >
-                      Season {String(season.number)
-                        .padStart(2, "0")}
-                      {" · "}{season.episodes} episodes
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: "Select season" },
+                    ...seasons.map(season => ({
+                      value: String(season.number),
+                      label: `Season ${String(season.number).padStart(2, "0")} · ${season.episodes} episodes`,
+                    })),
+                  ]}
+                  onChange={val => updateEpisodeQuery(val, "")}
+                />
               </label>
 
               <label>
                 Episode
 
-                <select
+                <DinoSelect
+                  ariaLabel="Episode"
                   value={episodeFilter}
                   disabled={!selectedSeason || !!busy}
-                  onChange={event =>
-                    updateEpisodeQuery(
-                      seasonFilter,
-                      event.target.value
-                    )
-                  }
-                >
-                  <option value="">All episodes</option>
-
-                  {Array.from(
-                    {
-                      length: Math.min(
-                        999,
-                        selectedSeason?.episodes ?? 0
-                      ),
-                    },
-                    (_, index) => index + 1
-                  ).map(number => (
-                    <option key={number} value={number}>
-                      Episode {String(number).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: "All episodes" },
+                    ...Array.from(
+                      {
+                        length: Math.min(
+                          999,
+                          selectedSeason?.episodes ?? 0
+                        ),
+                      },
+                      (_, index) => index + 1
+                    ).map(number => ({
+                      value: String(number),
+                      label: `Episode ${String(number).padStart(2, "0")}`,
+                    })),
+                  ]}
+                  onChange={val => updateEpisodeQuery(seasonFilter, val)}
+                />
               </label>
 
 
@@ -1188,27 +1174,20 @@ export default function MovieDetail({
           <label className="cinema-file-sort">
             <span>Sort by</span>
 
-            <select
-              aria-label="Sort files by size"
+            <DinoSelect
+              ariaLabel="Sort files by size"
+              compact
               value={fileSort}
-              onChange={event => {
-                setFileSort(
-                  event.target.value as
-                    "largest" | "smallest" | "default"
-                );
+              options={[
+                { value: "largest", label: "Largest first" },
+                { value: "smallest", label: "Smallest first" },
+                { value: "default", label: "Default order" },
+              ]}
+              onChange={val => {
+                setFileSort(val as "largest" | "smallest" | "default");
                 setFilePage(1);
               }}
-            >
-              <option value="largest">
-                Largest first
-              </option>
-              <option value="smallest">
-                Smallest first
-              </option>
-              <option value="default">
-                Default order
-              </option>
-            </select>
+            />
           </label>
         </div>
 
@@ -1442,23 +1421,23 @@ export default function MovieDetail({
 
                     <label>
                       Destination library
-                      <select
+                      <DinoSelect
+                        ariaLabel="Destination library"
                         value={selected.library}
                         disabled={!!busy}
-                        onChange={event => {
+                        options={[
+                          { value: "movies", label: "Movies" },
+                          { value: "series", label: "TV Series" },
+                          { value: "downloads", label: "Downloads only" },
+                        ]}
+                        onChange={val => {
                           setSelectionError("");
                           setSelection({
                             ...selected,
-                            library: event.target.value as Library,
+                            library: val as Library,
                           });
                         }}
-                      >
-                        <option value="movies">Movies</option>
-                        <option value="series">TV Series</option>
-                        <option value="downloads">
-                          Downloads only
-                        </option>
-                      </select>
+                      />
                     </label>
 
                     {selected.library !== "downloads" && (

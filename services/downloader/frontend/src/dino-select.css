@@ -1,0 +1,209 @@
+/* Custom DinoLab dark CRT dropdown (replaces OS-native select popups) */
+
+.dino-select {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.dino-select.is-compact {
+  width: auto;
+}
+
+.dino-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 11px 7px 12px;
+  border: 1px solid #4c6637;
+  border-top-color: #66884b;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #25361b 0%, #152111 65%, #111a0d 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(215, 255, 135, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42),
+    0 2px 6px rgba(0, 0, 0, 0.32);
+  color: #dce8d2;
+  font-family: "Share Tech Mono", "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color .15s ease,
+    background .15s ease,
+    color .15s ease,
+    box-shadow .15s ease;
+}
+
+.dino-select.is-compact .dino-select-trigger {
+  min-height: 34px;
+  padding: 5px 10px 5px 12px;
+  font-size: 12px;
+}
+
+.dino-select-trigger:hover:not(:disabled),
+.dino-select-trigger:focus-visible,
+.dino-select.is-open .dino-select-trigger {
+  border-color: #b4ef22;
+  border-top-color: #d4fb65;
+  background: linear-gradient(180deg, #304722 0%, #1b2a15 65%, #152110 100%);
+  color: #f0ffb8;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 255, 160, 0.22),
+    0 0 10px rgba(180, 239, 34, 0.2);
+  outline: none;
+}
+
+.dino-select-trigger:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.dino-select-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dino-select-chevron {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: #a9d944;
+  transition: transform .16s ease, color .15s ease;
+}
+
+.dino-select.is-open .dino-select-chevron {
+  transform: rotate(180deg);
+  color: #d7ff69;
+}
+
+.dino-select-menu {
+  position: fixed;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  max-width: min(360px, calc(100vw - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1.5px solid #6e973b;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #172313 0%, #0e160c 100%);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.78),
+    0 0 18px rgba(180, 239, 34, 0.16),
+    inset 0 1px 0 rgba(220, 255, 140, 0.14);
+  scrollbar-width: thin;
+  scrollbar-color: #668a3e #0d140b;
+}
+
+.dino-select-menu.is-up {
+  transform: translateY(-100%);
+}
+
+.dino-select-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dino-select-menu::-webkit-scrollbar-track {
+  background: #0d140b;
+  border-radius: 999px;
+}
+
+.dino-select-menu::-webkit-scrollbar-thumb {
+  background: #668a3e;
+  border-radius: 999px;
+}
+
+.dino-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #d4e2c8;
+  font-family: "Share Tech Mono", "Courier New", monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.25px;
+  text-align: left;
+  cursor: pointer;
+  transition: background .1s ease, border-color .1s ease, color .1s ease;
+}
+
+.dino-select-option.is-focused,
+.dino-select-option:hover {
+  background: rgba(180, 239, 34, 0.12);
+  border-color: rgba(138, 184, 61, 0.4);
+  color: #f2ffbe;
+}
+
+.dino-select-option.is-selected {
+  background: linear-gradient(180deg, rgba(61, 90, 37, 0.92), rgba(35, 55, 22, 0.95));
+  border-color: #88b53e;
+  color: #d6ff69;
+}
+
+.dino-select-option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dino-select-check {
+  flex: 0 0 auto;
+  color: #b4ef22;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Context sizing and specificity guards inside existing toolbars */
+.cinema-file-sort .dino-select {
+  min-width: 165px;
+  max-width: 220px;
+}
+
+.sort-toolbar .dino-select {
+  min-width: 190px;
+  max-width: 240px;
+}
+
+#file-search .nas-file-pagination .dino-select .dino-select-trigger,
+.cinema-shell .cinema-file-pagination .dino-select .dino-select-trigger {
+  min-height: 36px;
+  min-width: 84px;
+  padding: 6px 10px 6px 12px;
+  border: 1px solid #4c6637;
+  border-top-color: #66884b;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #25361b 0%, #152111 65%, #111a0d 100%);
+  color: #dce8d2;
+  font-family: "Share Tech Mono", "Courier New", monospace;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Fallback styling for any native select */
+select option,
+select optgroup {
+  background-color: #121b10;
+  color: #dce8d2;
+  font-family: "Share Tech Mono", "Courier New", monospace;
+}
