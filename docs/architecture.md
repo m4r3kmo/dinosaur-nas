@@ -252,7 +252,7 @@ flowchart TB
         dl_cron2["CronJob: csfd-enrichment (suspended, */4h)"]
         jf["DinoPlay - Jellyfin (runtimeClass: nvidia, GTX 1050 Ti)"]
         smb["Samba SMB (:445, share: media — LAN & Tailscale)"]
-        maint["CronJob: media-pod-cleanup (*/15m, 7d retention)"]
+        maint["CronJob: media-pod-cleanup (*/15m, 6h retention)"]
     end
 
     dl --> pvc_dl

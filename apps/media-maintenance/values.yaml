@@ -2,7 +2,8 @@ cleanup:
   enabled: true
   schedule: "*/15 * * * *"
   timeZone: Europe/Bratislava
-  retentionDays: 7
+  retentionHours: 6
+  ttlSecondsAfterFinished: 3600
   startingDeadlineSeconds: 3600
   activeDeadlineSeconds: 300
   concurrencyPolicy: Forbid
