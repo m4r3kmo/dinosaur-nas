@@ -13,7 +13,13 @@
   margin: 0 auto;
   color: var(--cinema-text);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+
+.cinema-page > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cinema-page *,
@@ -618,6 +624,11 @@
   aspect-ratio: 2 / 3;
   object-fit: cover;
   border-radius: 9px;
+}
+
+.cinema-detail-description {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cinema-detail-description h1 {
