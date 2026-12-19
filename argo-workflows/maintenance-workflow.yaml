@@ -7,7 +7,9 @@ spec:
   serviceAccountName: dinolab-maintenance
   entrypoint: maintenance-dag
   ttlStrategy:
-    secondsAfterCompletion: 604800
+    secondsAfterSuccess: 86400
+    secondsAfterFailure: 172800
+    secondsAfterCompletion: 172800
   arguments:
     parameters:
       - name: force
