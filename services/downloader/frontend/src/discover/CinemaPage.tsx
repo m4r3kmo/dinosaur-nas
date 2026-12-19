@@ -32,7 +32,6 @@ import {
   FavoritesProvider,
   useFavorites,
   FavoriteButton,
-  HeartIcon,
 } from "./Favorites";
 import "./favorites.css";
 
@@ -47,6 +46,7 @@ type Mode =
 type LegacyMode = "releases" | "streaming";
 
 type DiscoverSort =
+  | "trending"
   | "weighted_shuffle"
   | "bayesian"
   | "csfd"
@@ -95,7 +95,9 @@ const DISCOVER_SORT_OPTIONS: readonly {
   value: DiscoverSort;
   label: string;
   shuffle?: boolean;
+  platformOnly?: boolean;
 }[] = [
+  { value: "trending", label: "Trending Now", platformOnly: true },
   { value: "weighted_shuffle", label: "Smart Shuffle", shuffle: true },
   { value: "bayesian", label: "Top Weighted" },
   { value: "csfd", label: "ČSFD Top" },
@@ -301,9 +303,15 @@ function loadFilters(): Filters {
       localStorage.getItem(STORAGE_KEY) || "{}"
     );
 
+    const platform =
+      typeof saved.platform === "string"
+        ? saved.platform
+        : DEFAULT_FILTERS.platform;
+
     return {
       ...DEFAULT_FILTERS,
       ...saved,
+      platform,
       genres: Array.isArray(saved.genres)
         ? saved.genres.filter(
             (x: unknown) => typeof x === "string"
@@ -315,9 +323,11 @@ function loadFilters(): Filters {
         saved.minCsfd <= 100
           ? saved.minCsfd
           : 0,
-      sortBy: VALID_DISCOVER_SORTS.includes(saved.sortBy)
-        ? saved.sortBy
-        : "weighted_shuffle",
+      sortBy:
+        VALID_DISCOVER_SORTS.includes(saved.sortBy) &&
+        !(saved.sortBy === "trending" && !/^\d+$/.test(platform))
+          ? saved.sortBy
+          : "weighted_shuffle",
       qualityMode:
         saved.qualityMode === "all" ? "all" : "curated",
       curatedSource: VALID_CURATED_SOURCES.includes(
@@ -1038,10 +1048,13 @@ function CinemaPageContent({
       return;
     }
 
-    const nextFilters = {
+    const nextFilters: Filters = {
       ...applied,
       genres: [],
       platform: "global",
+      sortBy: applied.sortBy === "trending"
+        ? "weighted_shuffle"
+        : applied.sortBy,
     };
 
     setKind(next);
@@ -1100,7 +1113,17 @@ function CinemaPageContent({
     }
 
     setFilterError("");
-    setApplied({ ...draft });
+
+    const nextApplied: Filters = {
+      ...draft,
+      sortBy:
+        draft.sortBy === "trending" && !/^\d+$/.test(draft.platform)
+          ? "weighted_shuffle"
+          : draft.sortBy,
+    };
+
+    setApplied(nextApplied);
+    setDraft(nextApplied);
 
     if (filterPanel.current) {
       filterPanel.current.open = false;
@@ -1117,10 +1140,14 @@ function CinemaPageContent({
   }
 
   function choosePlatform(platform: string) {
+    const isProvider = /^\d+$/.test(platform);
     const filters: Filters = {
       ...DEFAULT_FILTERS,
       platform,
       rating: platform === "global" ? 50 : 0,
+      // Streaming platform tiles open the live JustWatch SK
+      // "Trending now" ranking for that service.
+      sortBy: isProvider ? "trending" : "weighted_shuffle",
     };
 
     setApplied(filters);
@@ -1261,8 +1288,15 @@ function CinemaPageContent({
     : CATEGORIES.find(item => item.value === mode)?.label
       || "Discover";
 
+  const isPlatformTrending =
+    mode === "discover" &&
+    applied.sortBy === "trending" &&
+    Boolean(activePlatform);
+
   const heading = activePlatform
-    ? `${baseHeading} on ${activePlatform.name}`
+    ? isPlatformTrending
+      ? `Trending now on ${activePlatform.name}`
+      : `${baseHeading} on ${activePlatform.name}`
     : supportsFilters && applied.platform === "streaming"
       ? `${baseHeading} on streaming`
       : baseHeading;
@@ -1461,31 +1495,26 @@ function CinemaPageContent({
 
 
 <a
-          className="cinema-hub-link"
+          className="cinema-hub-link cinema-deck-btn"
           href="https://dinolab.space"
           aria-label="Open DINOLAB Hub"
           title="Open DINOLAB Hub"
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m3 10 9-7 9 7" />
-            <path d="M5 9v12h14V9" />
-            <path d="M9 21v-8h6v8" />
+          <svg className="cinema-deck-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9.5Z" fill="#b4ef22" fillOpacity="0.22" stroke="#c8fa50" strokeWidth="1.8" strokeLinejoin="round" />
+            <path d="M2.5 11.2 12 3.5l9.5 7.7" fill="none" stroke="#d8ff75" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="9.5" y="13.5" width="5" height="7.5" rx="1" fill="#b4ef22" fillOpacity="0.55" stroke="#d8ff75" strokeWidth="1.5" />
           </svg>
-          <span>DINOLAB HUB</span>
+          <span className="cinema-deck-text">
+            <strong>HUB</strong>
+            <small>Panel</small>
+          </span>
         </a>
 
         <button
           type="button"
           className={
-            "cinema-downloads cinema-favorites-nav" +
+            "cinema-downloads cinema-favorites-nav cinema-deck-btn" +
             (showFavorites ? " active" : "")
           }
           aria-label="Favorites"
@@ -1498,13 +1527,24 @@ function CinemaPageContent({
             window.scrollTo({ top: 0, behavior: "instant" });
           })}
         >
-          <HeartIcon />
-          <span>Favorites</span>
+          <svg className="cinema-deck-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20.5s-7.5-4.7-9.2-9.1C1.7 8.4 3.5 5 6.9 5c1.9 0 3.6 1 5.1 2.7C13.5 6 15.2 5 17.1 5c3.4 0 5.2 3.4 4.1 6.4-1.7 4.4-9.2 9.1-9.2 9.1Z" fill="#b4ef22" fillOpacity={showFavorites ? 0.55 : 0.24} stroke="#c8fa50" strokeWidth="1.9" strokeLinejoin="round" />
+            <path d="M6.8 8.3a2.3 2.3 0 0 1 2.1-.6" fill="none" stroke="#ecffa8" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+          <span className="cinema-deck-text">
+            <strong>FAVS</strong>
+            <small>{favorites.items.length} saved</small>
+          </span>
         </button>
 
         <button
           type="button"
-          className="cinema-downloads"
+          className={
+            "cinema-downloads cinema-deck-btn" +
+            (activeDownloads > 0
+              ? " is-hot"
+              : failedDownloads > 0 ? " is-failed" : "")
+          }
           aria-label={
             activeDownloads > 0
               ? `Downloads (${activeDownloads} active)`
@@ -1521,20 +1561,22 @@ function CinemaPageContent({
           }
           onClick={onBack}
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 3v12" />
-            <path d="m7 10 5 5 5-5" />
-            <path d="M4 16v5h16v-5" />
+          <svg className="cinema-deck-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="14.5" width="17" height="6" rx="2" fill="#b4ef22" fillOpacity="0.22" stroke="#c8fa50" strokeWidth="1.8" />
+            <path d="M12 3.5v10.5" stroke="#d8ff75" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="m7.8 10.2 4.2 4.3 4.2-4.3" fill="none" stroke="#d8ff75" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="17" cy="17.5" r="1" fill="#d8ff75" />
           </svg>
-          <span>Downloads</span>
+          <span className="cinema-deck-text">
+            <strong>QUEUE</strong>
+            <small>
+              {activeDownloads > 0
+                ? `${activeDownloads} active`
+                : failedDownloads > 0
+                  ? `${failedDownloads} failed`
+                  : "Idle"}
+            </small>
+          </span>
           {activeDownloads > 0 ? (
             <em className="cinema-downloads-badge is-active">
               {activeDownloads}
@@ -2482,7 +2524,9 @@ function CinemaPageContent({
             role="group"
             aria-label="Discover sort order"
           >
-            {DISCOVER_SORT_OPTIONS.map(option => {
+            {DISCOVER_SORT_OPTIONS.filter(option =>
+              !option.platformOnly || Boolean(activePlatform)
+            ).map(option => {
               const isActive = applied.sortBy === option.value;
               return (
                 <button
@@ -2491,7 +2535,8 @@ function CinemaPageContent({
                   className={
                     "cinema-discover-sort-pill" +
                     (isActive ? " active" : "") +
-                    (option.shuffle ? " is-shuffle" : "")
+                    (option.shuffle ? " is-shuffle" : "") +
+                    (option.platformOnly ? " is-trending" : "")
                   }
                   aria-pressed={isActive}
                   disabled={loading}
@@ -2510,6 +2555,20 @@ function CinemaPageContent({
                     restartCatalog();
                   }}
                 >
+                  {option.platformOnly && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+                      <polyline points="16 7 22 7 22 13" />
+                    </svg>
+                  )}
                   {option.shuffle && (
                     <svg
                       viewBox="0 0 24 24"
@@ -2532,6 +2591,17 @@ function CinemaPageContent({
         )}
 
         <span>
+          {!loading &&
+            isPlatformTrending &&
+            result?.catalog_source === "justwatch_trending" && (
+            <em
+              className="cinema-live-trending-badge"
+              title="Live trending ranking for Slovakia via JustWatch"
+            >
+              <i aria-hidden="true" />
+              LIVE · JustWatch SK
+            </em>
+          )}
           {loading
             ? "LOADING..."
             : `${visibleItems.length.toLocaleString("en-US")} loaded / ${(result?.total_results ?? 0).toLocaleString("en-US")} total`}

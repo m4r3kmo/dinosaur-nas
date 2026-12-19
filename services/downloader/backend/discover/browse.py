@@ -1,19 +1,27 @@
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 from .catalog import DiscoverCatalog, PLATFORMS, REGION
 from .genres import GENRES, genre_ids_for
-from .csfd import get_cached_ratings
+from .csfd import get_all_cached_ratings, get_cached_ratings
+from .justwatch import (
+    JUSTWATCH_PACKAGES,
+    JustWatchError,
+    get_platform_trending_ids,
+)
 from .library import get_owned_tmdb_ids
 from .local_catalog import (
     LOCAL_SORTS,
     QUALITY_MODES,
+    get_local_titles_by_ids,
     query_local_catalog,
     PAGE_SIZE,
     MAX_LOCAL_PAGES,
 )
 from .scan_catalogs import CURATED_SOURCES
+from .tmdb import TMDBError
 
 
 MODES = (
@@ -140,7 +148,7 @@ class BrowseCatalog:
         if mode == "search" and not 2 <= len(query) <= 200:
             raise ValueError("Invalid search query")
 
-        if mode in ("trending", "search") and (
+        if mode == "search" and (
             scope != "global"
             or provider_id
             or genres
@@ -155,6 +163,29 @@ class BrowseCatalog:
                 "Filters require a discover catalog mode"
             )
 
+        if mode == "trending" and (
+            (scope == "streaming" and not provider_id)
+            or genres
+            or min_rating
+            or min_votes
+            or max_votes
+            or year_from
+            or year_to
+            or original_language
+        ):
+            raise ValueError(
+                "Filters require a discover catalog mode"
+            )
+
+        if mode == "trending" and provider_id:
+            return self._browse_platform_trending(
+                mode="trending",
+                media_type=media_type,
+                provider_id=provider_id,
+                page=page,
+                hide_owned=hide_owned,
+            )
+
         if mode == "discover":
             ids = genre_ids_for(media_type, genres)
 
@@ -165,6 +196,32 @@ class BrowseCatalog:
                 )
 
             effective_sort = sort_by or "weighted_shuffle"
+            if (
+                effective_sort == "trending"
+                and provider_id
+                and provider_id in JUSTWATCH_PACKAGES
+                and not curated_source
+            ):
+                live = self._browse_platform_trending(
+                    mode="discover",
+                    media_type=media_type,
+                    provider_id=provider_id,
+                    page=page,
+                    min_rating=min_rating,
+                    min_votes=min_votes,
+                    max_votes=max_votes,
+                    genre_ids=ids,
+                    year_from=year_from,
+                    year_to=year_to,
+                    original_language=original_language,
+                    min_csfd=min_csfd,
+                    hide_owned=hide_owned,
+                    quality_mode=quality_mode,
+                )
+                if live is not None:
+                    return live
+                effective_sort = "popularity"
+
             exclude_ids = (
                 get_owned_tmdb_ids("movie")
                 if hide_owned and media_type == "movie" else ()
@@ -454,6 +511,176 @@ class BrowseCatalog:
             int(payload.get("total_pages") or 0),
             int(payload.get("total_results") or 0),
         )
+
+    def _browse_platform_trending(
+        self,
+        *,
+        mode,
+        media_type,
+        provider_id,
+        page=1,
+        min_rating=0,
+        min_votes=0,
+        max_votes=0,
+        genre_ids=(),
+        year_from=0,
+        year_to=0,
+        original_language="",
+        min_csfd=0,
+        hide_owned=False,
+        quality_mode="curated",
+    ):
+        """Serve real-time JustWatch SK trending order for a streaming platform."""
+        try:
+            trending_ids = get_platform_trending_ids(
+                provider_id,
+                media_type,
+                cache=getattr(self.catalog, "cache", None),
+                region=REGION,
+                limit=100,
+            )
+        except JustWatchError:
+            return None if mode == "discover" else self.response(
+                mode, media_type, "streaming", page, [], 0, 0
+            )
+
+        if not trending_ids:
+            return None if mode == "discover" else self.response(
+                mode, media_type, "streaming", page, [], 0, 0
+            )
+
+        owned_ids = (
+            get_owned_tmdb_ids("movie")
+            if hide_owned and media_type == "movie"
+            else set()
+        )
+        csfd_map = (
+            get_all_cached_ratings(media_type)
+            if min_csfd else {}
+        )
+
+        provider = {
+            "id": provider_id,
+            "name": PLATFORMS[provider_id],
+            "logo": None,
+        }
+
+        local_map = get_local_titles_by_ids(media_type, trending_ids)
+
+        # Hydrate up to 12 brand-new trending IDs not yet in local media_titles
+        # (e.g., new releases added today before the 06:00 scanner run).
+        window_end = min(len(trending_ids), page * PAGE_SIZE + 12)
+        missing_ids = [
+            tid for tid in trending_ids[:window_end]
+            if tid not in local_map and tid not in owned_ids
+        ][:12]
+
+        hydrated = {}
+        if missing_ids:
+            def load_detail(tid):
+                return tid, self.catalog.details(media_type, tid)
+
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                for fut in [pool.submit(load_detail, tid) for tid in missing_ids]:
+                    try:
+                        tid, detail = fut.result()
+                        hydrated[tid] = detail
+                    except TMDBError:
+                        continue
+
+        genre_set = set(genre_ids or ())
+        date_field = "release_date" if media_type == "movie" else "first_air_date"
+
+        ordered_items = []
+        for rank, tid in enumerate(trending_ids, start=1):
+            if tid in owned_ids:
+                continue
+            if min_csfd and csfd_map.get(tid, 0) < min_csfd:
+                continue
+
+            if tid in local_map:
+                raw = local_map[tid]
+                if raw.get("adult"):
+                    continue
+                item = self.catalog.normalize(raw, media_type, provider)
+                item["providers"] = [provider]
+                item["poster"] = self.client.poster_url(
+                    raw.get("poster_path"), "w500"
+                )
+                lang = str(raw.get("original_language") or "").lower()
+            elif tid in hydrated:
+                detail = dict(hydrated[tid])
+                item = {
+                    "id": detail["id"],
+                    "key": detail["key"],
+                    "media_type": media_type,
+                    "title": detail.get("title") or "",
+                    "original_title": detail.get("original_title") or "",
+                    "year": detail.get("year") or "",
+                    "release_date": detail.get(date_field) or detail.get("release_date") or "",
+                    "overview": detail.get("overview") or "",
+                    "poster": detail.get("poster"),
+                    "backdrop": detail.get("backdrop"),
+                    "genre_ids": detail.get("genre_ids") or [],
+                    "tmdb_rating": detail.get("tmdb_rating"),
+                    "tmdb_votes": detail.get("tmdb_votes") or 0,
+                    "csfd_rating": None,
+                    "popularity": detail.get("popularity") or 0,
+                    "providers": [provider],
+                }
+                lang = ""
+            else:
+                continue
+
+            if min_rating and (
+                item["tmdb_rating"] is None
+                or item["tmdb_rating"] < min_rating
+            ):
+                continue
+            if min_votes and item["tmdb_votes"] < min_votes:
+                continue
+            if max_votes and item["tmdb_votes"] > max_votes:
+                continue
+            if genre_set and not (genre_set & set(item.get("genre_ids") or ())):
+                continue
+
+            try:
+                year_val = int(item["year"]) if item["year"] else 0
+            except ValueError:
+                year_val = 0
+            if year_from and year_val < year_from:
+                continue
+            if year_to and (year_val == 0 or year_val > year_to):
+                continue
+            if original_language and lang and lang != original_language:
+                continue
+
+            item["availability_checked"] = False
+            item["trending_rank"] = rank
+            ordered_items.append(item)
+
+        start = (page - 1) * PAGE_SIZE
+        page_items = ordered_items[start:start + PAGE_SIZE]
+        self.attach_cached_ratings(media_type, page_items)
+
+        total = len(ordered_items)
+        total_pages = (total + PAGE_SIZE - 1) // PAGE_SIZE if total else 0
+
+        response = self.response(
+            mode,
+            media_type,
+            "streaming",
+            page,
+            page_items,
+            total_pages,
+            total,
+        )
+        response.update({
+            "catalog_source": "justwatch_trending",
+            "sort_by": "trending",
+            "quality_mode": quality_mode,
+        })
+        return response
 
     @staticmethod
     def attach_cached_ratings(media_type, items):
