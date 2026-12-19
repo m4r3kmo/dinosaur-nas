@@ -1,4 +1,5 @@
 import { authFetch } from "../authFetch";
+import DinoSelect from "../DinoSelect";
 import { useEffect, useMemo, useState } from "react";
 import GenreFilter from "./GenreFilter";
 import MediaCard from "./MediaCard";
@@ -487,18 +488,20 @@ export default function DiscoverPage({
             <span>{mode === "streaming"
               ? "DETECTION PERIOD"
               : "RELEASE PERIOD"}</span>
-            <select
+            <DinoSelect
+              ariaLabel={mode === "streaming" ? "Detection period" : "Release period"}
               value={days}
-              onChange={event => {
+              options={[
+                { value: "7", label: "Last 7 days" },
+                { value: "14", label: "Last 14 days" },
+                { value: "30", label: "Last 30 days" },
+                { value: "90", label: "Last 90 days" },
+              ]}
+              onChange={val => {
                 setPageLimit(2);
-                setDays(Number(event.target.value));
+                setDays(Number(val));
               }}
-            >
-              <option value={7}>Last 7 days</option>
-              <option value={14}>Last 14 days</option>
-              <option value={30}>Last 30 days</option>
-              <option value={90}>Last 90 days</option>
-            </select>
+            />
           </label>
 
           <GenreFilter
@@ -511,23 +514,19 @@ export default function DiscoverPage({
           <label>
             <span>SORT BY {mode === "streaming"
               ? "(LOADED TITLES)" : ""}</span>
-            <select
+            <DinoSelect
+              ariaLabel="Sort releases"
               value={sort}
-              onChange={event => {
+              options={[
+                { value: "newest", label: "Newest first" },
+                { value: "rating", label: "Highest rated" },
+                { value: "popular", label: "Most popular" },
+              ]}
+              onChange={val => {
                 setPageLimit(2);
-                setSort(event.target.value);
+                setSort(val);
               }}
-            >
-              <option value="newest">
-                Newest first
-              </option>
-              <option value="rating">
-                Highest rated
-              </option>
-              <option value="popular">
-                Most popular
-              </option>
-            </select>
+            />
           </label>
         </div>
 

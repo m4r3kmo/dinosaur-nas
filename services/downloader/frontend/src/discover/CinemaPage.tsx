@@ -8,6 +8,7 @@ import type { MediaItem as CinemaCardItem } from "./types";
 import cinemaRatingTmdbLogo from "./tmdb-logo.svg";
 import { useEffect, useRef, useState } from "react";
 import { authFetch } from "../authFetch";
+import DinoSelect from "../DinoSelect";
 import IdentityPanel from "../IdentityPanel";
 
 import DiscoverPage from "./DiscoverPage";
@@ -90,14 +91,21 @@ type BrowseResponse = {
   seed?: number;
 };
 
-const VALID_DISCOVER_SORTS: readonly DiscoverSort[] = [
-  "weighted_shuffle",
-  "bayesian",
-  "csfd",
-  "popularity",
-  "newest",
-  "shuffle",
+const DISCOVER_SORT_OPTIONS: readonly {
+  value: DiscoverSort;
+  label: string;
+  shuffle?: boolean;
+}[] = [
+  { value: "weighted_shuffle", label: "Smart Shuffle", shuffle: true },
+  { value: "bayesian", label: "Top Weighted" },
+  { value: "csfd", label: "ČSFD Top" },
+  { value: "popularity", label: "Most Popular" },
+  { value: "newest", label: "Newest" },
+  { value: "shuffle", label: "Random", shuffle: true },
 ];
+
+const VALID_DISCOVER_SORTS: readonly DiscoverSort[] =
+  DISCOVER_SORT_OPTIONS.map(option => option.value);
 
 const VALID_CURATED_SOURCES: readonly CuratedSource[] = [
   "",
@@ -996,8 +1004,15 @@ function CinemaPageContent({
     setLegacy(null);
     setSelectedPerson(null);
     dismissTitle();
-    if (applied.curatedSource) {
-      const cleared = { ...applied, curatedSource: "" as CuratedSource };
+    if (
+      applied.curatedSource ||
+      (next === "discover" && applied.sortBy !== "weighted_shuffle")
+    ) {
+      const cleared: Filters = {
+        ...applied,
+        curatedSource: "",
+        sortBy: next === "discover" ? "weighted_shuffle" : applied.sortBy,
+      };
       setApplied(cleared);
       setDraft(cleared);
     }
@@ -1738,15 +1753,17 @@ function CinemaPageContent({
               Hide in library
             </button>
 
-            <select
-              aria-label="Sort favorites"
+            <DinoSelect
+              ariaLabel="Sort favorites"
+              compact
               value={favoriteSort}
-              onChange={event => setFavoriteSort(event.target.value)}
-            >
-              <option value="recent">Recently added</option>
-              <option value="title">Title A–Z</option>
-              <option value="rating">TMDB rating</option>
-            </select>
+              options={[
+                { value: "recent", label: "Recently added" },
+                { value: "title", label: "Title A–Z" },
+                { value: "rating", label: "TMDB rating" },
+              ]}
+              onChange={setFavoriteSort}
+            />
           </div>
         </div>
 
@@ -2010,8 +2027,8 @@ function CinemaPageContent({
       {mode !== "search" && forYou.length > 0 && (
         <section className="cinema-for-you-section">
           <div className="cinema-platform-heading">
-            <h2>For You</h2>
-            <small>BASED ON YOUR FAVORITES & LIBRARY</small>
+            <h2>DINO PICKS</h2>
+            <small>HAND-PICKED FROM YOUR TASTE</small>
           </div>
 
           <div className="cinema-horizontal-strip">
@@ -2216,33 +2233,27 @@ function CinemaPageContent({
                 <label>
                   Streaming platform
 
-                  <select
+                  <DinoSelect
+                    ariaLabel="Streaming platform"
                     value={draft.platform}
-                    onChange={event =>
-                      updateDraft(
-                        "platform", event.target.value
-                      )
-                    }
-                  >
-                    <option value="global">
-                      {mode === "discover"
-                        ? "All indexed titles"
-                        : "Entire movie database"}
-                    </option>
-
-                    <option value="streaming">
-                      All streaming platforms
-                    </option>
-
-                    {providers?.[kind].map(platform => (
-                      <option
-                        key={platform.id}
-                        value={platform.id}
-                      >
-                        {platform.name}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      {
+                        value: "global",
+                        label: mode === "discover"
+                          ? "All indexed titles"
+                          : "Entire movie database",
+                      },
+                      {
+                        value: "streaming",
+                        label: "All streaming platforms",
+                      },
+                      ...(providers?.[kind] ?? []).map(platform => ({
+                        value: String(platform.id),
+                        label: platform.name,
+                      })),
+                    ]}
+                    onChange={val => updateDraft("platform", val)}
+                  />
                 </label>
 
                 <label>
@@ -2279,59 +2290,42 @@ function CinemaPageContent({
 
                 <label>
                   Original language
-                  <select
+                  <DinoSelect
+                    ariaLabel="Original language"
                     value={draft.language}
-                    onChange={event =>
-                      updateDraft(
-                        "language", event.target.value
-                      )
-                    }
-                  >
-                    {LANGUAGES.map(([value, name]) => (
-                      <option key={value} value={value}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
+                    options={LANGUAGES.map(([value, name]) => ({
+                      value,
+                      label: name,
+                    }))}
+                    onChange={val => updateDraft("language", val)}
+                  />
                 </label>
 
                 <label>
                   Minimum votes
-                  <select
+                  <DinoSelect
+                    ariaLabel="Minimum votes"
                     value={draft.votes}
-                    onChange={event =>
-                      updateDraft(
-                        "votes", Number(event.target.value)
-                      )
-                    }
-                  >
-                    {[0, 50, 100, 200, 500, 1000, 5000]
-                      .map(value => (
-                        <option key={value} value={value}>
-                          {value || "Any"}
-                        </option>
-                    ))}
-                  </select>
+                    options={[0, 50, 100, 200, 500, 1000, 5000].map(value => ({
+                      value: String(value),
+                      label: value ? String(value) : "Any",
+                    }))}
+                    onChange={val => updateDraft("votes", Number(val))}
+                  />
                 </label>
 
 
                 <label>
                   Maximum votes
-                  <select
+                  <DinoSelect
+                    ariaLabel="Maximum votes"
                     value={draft.maxVotes}
-                    onChange={event =>
-                      updateDraft(
-                        "maxVotes",
-                        Number(event.target.value)
-                      )
-                    }
-                  >
-                    {[0, 500, 1000, 5000, 10000].map(value => (
-                      <option key={value} value={value}>
-                        {value || "Any"}
-                      </option>
-                    ))}
-                  </select>
+                    options={[0, 500, 1000, 5000, 10000].map(value => ({
+                      value: String(value),
+                      label: value ? String(value) : "Any",
+                    }))}
+                    onChange={val => updateDraft("maxVotes", Number(val))}
+                  />
                 </label>
               <label className="cinema-rating-control">
                 <span>
@@ -2468,51 +2462,57 @@ function CinemaPageContent({
         )}
 
         {mode === "discover" && (
-          <div className="cinema-discover-controls">
-            <select
-              className="cinema-discover-sort"
-              aria-label="Discover sort order"
-              value={applied.sortBy}
-              disabled={loading}
-              onChange={event => {
-                const nextSort = event.target.value as DiscoverSort;
-                const nextFilters = { ...applied, sortBy: nextSort };
-                setApplied(nextFilters);
-                setDraft(nextFilters);
-                restartCatalog();
-              }}
-            >
-              <option value="weighted_shuffle">Smart Shuffle</option>
-              <option value="bayesian">Top Weighted</option>
-              <option value="csfd">ČSFD Top</option>
-              <option value="popularity">Most Popular</option>
-              <option value="newest">Newest</option>
-              <option value="shuffle">Pure Random</option>
-            </select>
-
-            {(applied.sortBy === "weighted_shuffle" ||
-              applied.sortBy === "shuffle") && (
-              <button
-                type="button"
-                className="cinema-shuffle"
-                disabled={loading}
-                onClick={restartCatalog}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+          <div
+            className="cinema-discover-sort-bar"
+            role="group"
+            aria-label="Discover sort order"
+          >
+            {DISCOVER_SORT_OPTIONS.map(option => {
+              const isActive = applied.sortBy === option.value;
+              return (
+                <button
+                  type="button"
+                  key={option.value}
+                  className={
+                    "cinema-discover-sort-pill" +
+                    (isActive ? " active" : "") +
+                    (option.shuffle ? " is-shuffle" : "")
+                  }
+                  aria-pressed={isActive}
+                  disabled={loading}
+                  title={
+                    option.shuffle && isActive
+                      ? `Click again to re-shuffle (${option.label})`
+                      : option.label
+                  }
+                  onClick={() => {
+                    const nextFilters: Filters = {
+                      ...applied,
+                      sortBy: option.value,
+                    };
+                    setApplied(nextFilters);
+                    setDraft(nextFilters);
+                    restartCatalog();
+                  }}
                 >
-                  <path d="M3 7h3l12 10h3M17 13l4 4-4 4" />
-                  <path d="M3 17h3l12-10h3M17 3l4 4-4 4" />
-                </svg>
-                SHUFFLE
-              </button>
-            )}
+                  {option.shuffle && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 7h3l12 10h3M17 13l4 4-4 4" />
+                      <path d="M3 17h3l12-10h3M17 3l4 4-4 4" />
+                    </svg>
+                  )}
+                  <span>{option.label}</span>
+                </button>
+              );
+            })}
           </div>
         )}
 

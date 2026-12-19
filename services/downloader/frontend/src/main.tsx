@@ -3,6 +3,7 @@ import { detectQuality } from "./fileQuality";
 import { sanitizeMediaTitle } from "./mediaTitle";
 import IdentityPanel from "./IdentityPanel";
 import { authFetch } from "./authFetch";
+import DinoSelect from "./DinoSelect";
 import { safeThumbnail } from "./safeThumbnail";
 import { useRef as useTransferRef } from "react";
 import React, { useEffect, useLayoutEffect, useState } from "react";
@@ -1058,23 +1059,20 @@ function App() {
             ← Previous
           </button>
 
-          <select
-            aria-label="Results page"
+          <DinoSelect
+            ariaLabel="Results page"
+            compact
             value={currentPage}
             disabled={batchBusy}
-            onChange={event =>
-              changePage(Number(event.target.value))
-            }
-          >
-            {Array.from(
+            options={Array.from(
               { length: pageCount },
               (_, i) => i + 1
-            ).map(number => (
-              <option key={number} value={number}>
-                {number} / {pageCount}
-              </option>
-            ))}
-          </select>
+            ).map(number => ({
+              value: String(number),
+              label: `${number} / ${pageCount}`,
+            }))}
+            onChange={val => changePage(Number(val))}
+          />
 
           <button
             type="button"
@@ -1569,21 +1567,22 @@ function App() {
           <div className="sort-toolbar">
             <label htmlFor="result-sort">SORT BY</label>
 
-            <select
+            <DinoSelect
               id="result-sort"
+              ariaLabel="Sort results"
+              compact
               value={sortOrder}
               disabled={batchBusy}
-              onChange={(event) => {
-                setSortOrder(
-                  event.target.value as typeof sortOrder
-                );
+              options={[
+                { value: "default", label: "Default order" },
+                { value: "size-desc", label: "Size: largest first" },
+                { value: "size-asc", label: "Size: smallest first" },
+              ]}
+              onChange={val => {
+                setSortOrder(val as typeof sortOrder);
                 setFilePage(1);
               }}
-            >
-              <option value="default">Default order</option>
-              <option value="size-desc">Size: largest first</option>
-              <option value="size-asc">Size: smallest first</option>
-            </select>
+            />
           </div>
         )}
 
@@ -2190,26 +2189,24 @@ function App() {
                         Existing TV show
                       </label>
 
-                      <select
+                      <DinoSelect
                         id="existing-series"
+                        ariaLabel="Existing TV show"
                         value=""
                         disabled={submitting}
-                        onChange={(e) => {
-                          if (e.target.value) {
-                            setTitle(e.target.value);
+                        options={[
+                          { value: "", label: "Create new or select existing" },
+                          ...existingSeries.map(name => ({
+                            value: name,
+                            label: name,
+                          })),
+                        ]}
+                        onChange={val => {
+                          if (val) {
+                            setTitle(val);
                           }
                         }}
-                      >
-                        <option value="">
-                          Create new or select existing
-                        </option>
-
-                        {existingSeries.map((name) => (
-                          <option key={name} value={name}>
-                            {name}
-                          </option>
-                        ))}
-                      </select>
+                      />
 
                       {seriesLookupFailed && (
                         <small>
