@@ -142,12 +142,42 @@ class TMDBClient:
             f"{media_type}/{int(tmdb_id)}",
             language="en-US",
             append_to_response=(
-                "external_ids,watch/providers,videos"
+                "external_ids,watch/providers,videos,"
+                "recommendations,credits,translations"
             ),
+        )
+
+    def collection(self, collection_id: int):
+        cid = int(collection_id)
+        if cid < 1:
+            raise ValueError("Invalid collection ID")
+
+        return self.get(
+            f"collection/{cid}",
+            language="en-US",
+        )
+
+    def person(self, person_id: int):
+        pid = int(person_id)
+        if pid < 1:
+            raise ValueError("Invalid person ID")
+
+        return self.get(
+            f"person/{pid}",
+            language="en-US",
+            append_to_response="combined_credits",
         )
 
     @staticmethod
     def poster_url(path, size="w342"):
+
+        if not path:
+            return None
+
+        return f"{TMDB_IMAGE_URL}/{size}{path}"
+
+    @staticmethod
+    def profile_url(path, size="w185"):
 
         if not path:
             return None

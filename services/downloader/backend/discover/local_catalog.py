@@ -1,14 +1,34 @@
 import hashlib
 import json
+import math
 import os
 import sqlite3
 
 from contextlib import closing
 from pathlib import Path
 
+from .csfd import get_all_cached_ratings
+from .scoring import (
+    CURATED_MIN_VOTES,
+    CZ_SK_LANGUAGES,
+    EXCLUDED_TV_GENRES,
+    bayesian_score,
+)
+
 
 PAGE_SIZE = 20
 MAX_LOCAL_PAGES = 5000
+
+LOCAL_SORTS = (
+    "weighted_shuffle",
+    "shuffle",
+    "bayesian",
+    "popularity",
+    "csfd",
+    "newest",
+)
+
+QUALITY_MODES = ("curated", "all")
 
 
 def query_local_catalog(
@@ -24,6 +44,14 @@ def query_local_catalog(
     year_to=0,
     original_language="",
     db_path=None,
+    *,
+    scope="global",
+    curated_source="",
+    quality_mode="all",
+    sort_by="shuffle",
+    min_csfd=0,
+    exclude_ids=(),
+    csfd_db_path=None,
 ):
     path = Path(
         db_path or Path(
@@ -34,17 +62,66 @@ def query_local_catalog(
     if not path.is_file():
         return [], 0, 0, 0
 
+    if sort_by not in LOCAL_SORTS:
+        raise ValueError("Invalid local catalog sort")
+
+    if quality_mode not in QUALITY_MODES:
+        raise ValueError("Invalid quality mode")
+
     date_field = (
         "release_date"
         if media_type == "movie"
         else "first_air_date"
     )
 
+    excluded_set = frozenset(
+        int(v) for v in (exclude_ids or ())
+        if isinstance(v, int) and v > 0
+    )
+
+    need_csfd = bool(min_csfd or sort_by == "csfd")
+    csfd_ratings = {}
+    if need_csfd:
+        resolved_csfd_path = (
+            Path(csfd_db_path)
+            if csfd_db_path is not None
+            else (
+                path.parent / "csfd_cache.db"
+                if db_path is not None
+                else None
+            )
+        )
+        csfd_ratings = get_all_cached_ratings(
+            media_type,
+            db_path=resolved_csfd_path,
+        )
+
     def seeded_rank(tmdb_id):
         return hashlib.blake2b(
             f"{seed}:{media_type}:{tmdb_id}".encode(),
             digest_size=8,
         ).hexdigest()
+
+    def weighted_rank(tmdb_id, vote_avg, vote_cnt, popularity):
+        digest = hashlib.blake2b(
+            f"{seed}:{media_type}:{tmdb_id}".encode(),
+            digest_size=8,
+        ).digest()
+        u = (int.from_bytes(digest, "big") + 1) / (float(1 << 64) + 1.0)
+        wr = bayesian_score(vote_avg, vote_cnt, media_type)
+        quality_factor = max(0.05, wr - 5.2) ** 3
+        pop_factor = 1.0 + math.log1p(max(0.0, float(popularity or 0.0))) * 0.25
+        weight = quality_factor * pop_factor
+        return -math.log(u) / weight
+
+    def bayesian_udf(vote_avg, vote_cnt):
+        return bayesian_score(vote_avg, vote_cnt, media_type)
+
+    def csfd_score(tmdb_id):
+        return csfd_ratings.get(tmdb_id, -1)
+
+    def is_excluded(tmdb_id):
+        return 1 if tmdb_id in excluded_set else 0
 
     with closing(sqlite3.connect(
         path.resolve().as_uri() + "?mode=ro",
@@ -53,9 +130,19 @@ def query_local_catalog(
     )) as db:
 
         db.create_function(
-            "seeded_rank", 1,
-            seeded_rank,
-            deterministic=True,
+            "seeded_rank", 1, seeded_rank, deterministic=True,
+        )
+        db.create_function(
+            "weighted_rank", 4, weighted_rank, deterministic=True,
+        )
+        db.create_function(
+            "bayesian_rank", 2, bayesian_udf, deterministic=True,
+        )
+        db.create_function(
+            "csfd_score", 1, csfd_score, deterministic=True,
+        )
+        db.create_function(
+            "is_excluded", 1, is_excluded, deterministic=True,
         )
 
         db.execute("BEGIN")
@@ -67,25 +154,69 @@ def query_local_catalog(
             )
         }
 
-        if "catalogs" not in tables:
+        if "catalogs" not in tables and "curated_catalogs" not in tables:
             return [], 0, 0, 0
 
-        members = """
-            WITH members AS (
-                SELECT DISTINCT
-                    CAST(j.value AS INTEGER) AS tmdb_id
-                FROM catalogs AS c,
-                     json_each(c.confirmed) AS j
-                WHERE c.media_type = ?
-                  AND (? = 0 OR c.provider_id = ?)
-            )
-        """
+        has_curated = "curated_catalogs" in tables
+        has_streaming = "catalogs" in tables
 
-        member_params = [
-            media_type,
-            provider_id,
-            provider_id,
-        ]
+        if curated_source:
+            if not has_curated:
+                return [], 0, 0, 0
+            members = """
+                WITH members AS (
+                    SELECT DISTINCT
+                        CAST(j.value AS INTEGER) AS tmdb_id
+                    FROM curated_catalogs AS cc,
+                         json_each(cc.ids) AS j
+                    WHERE cc.media_type = ?
+                      AND cc.source_key = ?
+                )
+            """
+            member_params = [media_type, curated_source]
+        elif scope == "global" and not provider_id and has_curated:
+            if has_streaming:
+                members = """
+                    WITH members AS (
+                        SELECT DISTINCT
+                            CAST(j.value AS INTEGER) AS tmdb_id
+                        FROM catalogs AS c,
+                             json_each(c.confirmed) AS j
+                        WHERE c.media_type = ?
+                        UNION
+                        SELECT DISTINCT
+                            CAST(j.value AS INTEGER) AS tmdb_id
+                        FROM curated_catalogs AS cc,
+                             json_each(cc.ids) AS j
+                        WHERE cc.media_type = ?
+                    )
+                """
+                member_params = [media_type, media_type]
+            else:
+                members = """
+                    WITH members AS (
+                        SELECT DISTINCT
+                            CAST(j.value AS INTEGER) AS tmdb_id
+                        FROM curated_catalogs AS cc,
+                             json_each(cc.ids) AS j
+                        WHERE cc.media_type = ?
+                    )
+                """
+                member_params = [media_type]
+        else:
+            if not has_streaming:
+                return [], 0, 0, 0
+            members = """
+                WITH members AS (
+                    SELECT DISTINCT
+                        CAST(j.value AS INTEGER) AS tmdb_id
+                    FROM catalogs AS c,
+                         json_each(c.confirmed) AS j
+                    WHERE c.media_type = ?
+                      AND (? = 0 OR c.provider_id = ?)
+                )
+            """
+            member_params = [media_type, provider_id, provider_id]
 
         if "media_titles" not in tables:
             total = db.execute(
@@ -94,6 +225,46 @@ def query_local_catalog(
             ).fetchone()[0]
 
             return [], 0, 0, total
+
+        title_columns = {
+            row[1] for row in db.execute("PRAGMA table_info(media_titles)")
+        }
+        has_indexed_cols = "weighted_score" in title_columns
+
+        if has_indexed_cols:
+            col_vote_avg = "COALESCE(t.vote_average, json_extract(t.payload, '$.vote_average'), 0)"
+            col_vote_cnt = "COALESCE(t.vote_count, json_extract(t.payload, '$.vote_count'), 0)"
+            col_pop = "COALESCE(t.popularity, json_extract(t.payload, '$.popularity'), 0)"
+            col_year = (
+                "COALESCE(t.release_year, CAST(substr(json_extract(t.payload, "
+                f"'$.{date_field}'), 1, 4) AS INTEGER), 0)"
+            )
+            col_lang = "COALESCE(t.original_language, json_extract(t.payload, '$.original_language'), '')"
+            col_poster = (
+                "COALESCE(t.has_poster, "
+                "CASE WHEN COALESCE(json_extract(t.payload, '$.poster_path'), '') != '' "
+                "THEN 1 ELSE 0 END)"
+            )
+            col_weighted = (
+                "COALESCE(t.weighted_score, "
+                f"bayesian_rank({col_vote_avg}, {col_vote_cnt}))"
+            )
+            col_excluded_tv = "COALESCE(t.is_excluded_tv, 0)"
+        else:
+            col_vote_avg = "COALESCE(json_extract(t.payload, '$.vote_average'), 0)"
+            col_vote_cnt = "COALESCE(json_extract(t.payload, '$.vote_count'), 0)"
+            col_pop = "COALESCE(json_extract(t.payload, '$.popularity'), 0)"
+            col_year = (
+                "CAST(substr(json_extract(t.payload, "
+                f"'$.{date_field}'), 1, 4) AS INTEGER)"
+            )
+            col_lang = "COALESCE(json_extract(t.payload, '$.original_language'), '')"
+            col_poster = (
+                "CASE WHEN COALESCE(json_extract(t.payload, '$.poster_path'), '') != '' "
+                "THEN 1 ELSE 0 END"
+            )
+            col_weighted = f"bayesian_rank({col_vote_avg}, {col_vote_cnt})"
+            col_excluded_tv = None
 
         indexed, catalog_total = db.execute(
             members + """
@@ -119,52 +290,66 @@ def query_local_catalog(
 
         params = [*member_params, media_type]
 
+        if excluded_set:
+            conditions.append("is_excluded(m.tmdb_id) = 0")
+
+        if quality_mode == "curated":
+            conditions.append(f"{col_poster} = 1")
+
+            if not min_votes and not max_votes and not min_csfd:
+                default_floor = CURATED_MIN_VOTES.get(media_type, 50)
+                if original_language in CZ_SK_LANGUAGES or curated_source == "cz_sk_classics":
+                    conditions.append(f"{col_vote_cnt} >= 5")
+                else:
+                    conditions.append(
+                        f"({col_vote_cnt} >= ? "
+                        f"OR ({col_lang} IN ('cs', 'sk') AND {col_vote_cnt} >= 5))"
+                    )
+                    params.append(default_floor)
+
+            if media_type == "tv" and not genre_ids:
+                if col_excluded_tv is not None:
+                    conditions.append(f"{col_excluded_tv} = 0")
+                else:
+                    excl_placeholders = ",".join(
+                        "?" for _ in EXCLUDED_TV_GENRES
+                    )
+                    conditions.append(f"""
+                        NOT EXISTS (
+                            SELECT 1
+                            FROM json_each(t.payload, '$.genre_ids') AS eg
+                            WHERE eg.value IN ({excl_placeholders})
+                        )
+                    """)
+                    params.extend(sorted(EXCLUDED_TV_GENRES))
+
         if min_rating:
-            conditions.append(
-                "COALESCE(json_extract(t.payload, "
-                "'$.vote_average'), 0) >= ?"
-            )
+            conditions.append(f"{col_vote_avg} >= ?")
             params.append(min_rating / 10)
 
         if min_votes:
-            conditions.append(
-                "COALESCE(json_extract(t.payload, "
-                "'$.vote_count'), 0) >= ?"
-            )
+            conditions.append(f"{col_vote_cnt} >= ?")
             params.append(min_votes)
 
         if max_votes:
-            conditions.append(
-                "COALESCE(json_extract(t.payload, "
-                "'$.vote_count'), 0) <= ?"
-            )
+            conditions.append(f"{col_vote_cnt} <= ?")
             params.append(max_votes)
 
-        year = (
-            "CAST(substr(json_extract(t.payload, "
-            f"'$.{date_field}'), 1, 4) AS INTEGER)"
-        )
-
         if year_from:
-            conditions.append(f"{year} >= ?")
+            conditions.append(f"{col_year} >= ?")
             params.append(year_from)
 
         if year_to:
-            conditions.append(f"{year} > 0")
-            conditions.append(f"{year} <= ?")
+            conditions.append(f"{col_year} > 0")
+            conditions.append(f"{col_year} <= ?")
             params.append(year_to)
 
         if original_language:
-            conditions.append(
-                "json_extract(t.payload, "
-                "'$.original_language') = ?"
-            )
+            conditions.append(f"{col_lang} = ?")
             params.append(original_language)
 
         if genre_ids:
-            placeholders = ",".join(
-                "?" for _ in genre_ids
-            )
+            placeholders = ",".join("?" for _ in genre_ids)
 
             conditions.append(f"""
                 EXISTS (
@@ -178,6 +363,12 @@ def query_local_catalog(
 
             params.extend(genre_ids)
 
+        if min_csfd:
+            conditions.append("csfd_score(m.tmdb_id) >= ?")
+            params.append(int(min_csfd))
+        elif sort_by == "csfd":
+            conditions.append("csfd_score(m.tmdb_id) > 0")
+
         where = " WHERE " + " AND ".join(conditions)
 
         total = db.execute(
@@ -185,15 +376,37 @@ def query_local_catalog(
             params,
         ).fetchone()[0]
 
+        if sort_by == "weighted_shuffle":
+            order_clause = (
+                f"ORDER BY weighted_rank(m.tmdb_id, {col_vote_avg}, "
+                f"{col_vote_cnt}, {col_pop}) ASC, m.tmdb_id"
+            )
+        elif sort_by == "bayesian":
+            order_clause = (
+                f"ORDER BY {col_weighted} DESC, {col_vote_cnt} DESC, m.tmdb_id"
+            )
+        elif sort_by == "popularity":
+            order_clause = (
+                f"ORDER BY {col_pop} DESC, {col_weighted} DESC, m.tmdb_id"
+            )
+        elif sort_by == "csfd":
+            order_clause = (
+                f"ORDER BY csfd_score(m.tmdb_id) DESC, {col_weighted} DESC, m.tmdb_id"
+            )
+        elif sort_by == "newest":
+            order_clause = (
+                f"ORDER BY COALESCE(json_extract(t.payload, '$.{date_field}'), '') DESC, "
+                f"{col_weighted} DESC, m.tmdb_id"
+            )
+        else:
+            order_clause = "ORDER BY seeded_rank(m.tmdb_id), m.tmdb_id"
+
         rows = db.execute(
             members
             + "SELECT t.payload "
             + source
             + where
-            + """
-                ORDER BY seeded_rank(m.tmdb_id), m.tmdb_id
-                LIMIT ? OFFSET ?
-            """,
+            + f" {order_clause} LIMIT ? OFFSET ?",
             (
                 *params,
                 PAGE_SIZE,

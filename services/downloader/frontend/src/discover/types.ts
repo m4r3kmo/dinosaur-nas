@@ -13,6 +13,7 @@ export type MediaItem = {
   key: string;
   media_type: "movie" | "tv";
   title: string;
+  local_title?: string | null;
   original_title: string;
   year: string;
   release_date: string;
@@ -30,6 +31,44 @@ export type MediaItem = {
   csfd_url?: string | null;
   popularity: number;
   providers: Platform[];
+  based_on?: string[];
+  match_count?: number;
+  role?: string;
+};
+
+export type PersonSummary = {
+  id: number;
+  name: string;
+  profile: string | null;
+  character?: string;
+};
+
+export type CollectionRef = {
+  id: number;
+  name: string;
+  poster: string | null;
+  backdrop: string | null;
+};
+
+export type CollectionDetail = CollectionRef & {
+  overview: string;
+  parts: MediaItem[];
+};
+
+export type PersonProfile = {
+  id: number;
+  name: string;
+  biography: string;
+  known_for_department: string;
+  birthday: string;
+  place_of_birth: string;
+  profile: string | null;
+  credits: MediaItem[];
+};
+
+export type ForYouResponse = {
+  seed_count: number;
+  items: MediaItem[];
 };
 
 export type CatalogResponse = {

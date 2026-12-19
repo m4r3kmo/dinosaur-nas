@@ -17,7 +17,9 @@ import dinosaurLogo from "../dinosaur.svg";
 import tmdbLogo from "./tmdb-logo.svg";
 
 import type {
+  ForYouResponse,
   MediaItem,
+  PersonProfile,
   ProviderResponse,
   GenreOption,
   GenreResponse,
@@ -43,15 +45,35 @@ type Mode =
 
 type LegacyMode = "releases" | "streaming";
 
+type DiscoverSort =
+  | "weighted_shuffle"
+  | "bayesian"
+  | "csfd"
+  | "popularity"
+  | "newest"
+  | "shuffle";
+
+type QualityMode = "curated" | "all";
+
+type CuratedSource =
+  | ""
+  | "evergreen_top"
+  | "recent_cinema"
+  | "cz_sk_classics";
+
 type Filters = {
   platform: string;
   genres: string[];
   rating: number;
+  minCsfd: number;
   votes: number;
   maxVotes: number;
   yearFrom: string;
   yearTo: string;
   language: string;
+  sortBy: DiscoverSort;
+  qualityMode: QualityMode;
+  curatedSource: CuratedSource;
   hideOwned: boolean;
 };
 
@@ -68,15 +90,35 @@ type BrowseResponse = {
   seed?: number;
 };
 
+const VALID_DISCOVER_SORTS: readonly DiscoverSort[] = [
+  "weighted_shuffle",
+  "bayesian",
+  "csfd",
+  "popularity",
+  "newest",
+  "shuffle",
+];
+
+const VALID_CURATED_SOURCES: readonly CuratedSource[] = [
+  "",
+  "evergreen_top",
+  "recent_cinema",
+  "cz_sk_classics",
+];
+
 const DEFAULT_FILTERS: Filters = {
   platform: "global",
   genres: [],
   rating: 50,
+  minCsfd: 0,
   votes: 0,
   maxVotes: 0,
   yearFrom: "",
   yearTo: "",
   language: "",
+  sortBy: "weighted_shuffle",
+  qualityMode: "curated",
+  curatedSource: "",
   hideOwned: false,
 };
 
@@ -144,8 +186,42 @@ const COLLECTIONS: {
   id: string;
   name: string;
   description: string;
+  mode?: Mode;
   filters: Partial<Filters>;
 }[] = [
+  {
+    id: "cinema_vod",
+    name: "Cinema & VOD Hits",
+    description: "Fresh releases beyond SVOD",
+    mode: "discover",
+    filters: {
+      curatedSource: "recent_cinema",
+      sortBy: "popularity",
+      rating: 55,
+    },
+  },
+  {
+    id: "csfd_top",
+    name: "ČSFD Top Rated",
+    description: "Best rated on ČSFD",
+    mode: "discover",
+    filters: {
+      minCsfd: 75,
+      sortBy: "csfd",
+      rating: 0,
+    },
+  },
+  {
+    id: "cz_sk",
+    name: "CZ / SK Classics",
+    description: "Czech & Slovak cinema",
+    mode: "discover",
+    filters: {
+      curatedSource: "cz_sk_classics",
+      sortBy: "bayesian",
+      rating: 0,
+    },
+  },
   {
     id: "scifi",
     name: "Sci-Fi Essentials",
@@ -225,6 +301,22 @@ function loadFilters(): Filters {
             (x: unknown) => typeof x === "string"
           )
         : [],
+      minCsfd:
+        typeof saved.minCsfd === "number" &&
+        saved.minCsfd >= 0 &&
+        saved.minCsfd <= 100
+          ? saved.minCsfd
+          : 0,
+      sortBy: VALID_DISCOVER_SORTS.includes(saved.sortBy)
+        ? saved.sortBy
+        : "weighted_shuffle",
+      qualityMode:
+        saved.qualityMode === "all" ? "all" : "curated",
+      curatedSource: VALID_CURATED_SOURCES.includes(
+        saved.curatedSource
+      )
+        ? saved.curatedSource
+        : "",
     };
   } catch {
     return { ...DEFAULT_FILTERS };
@@ -381,6 +473,15 @@ function CinemaPageContent({
     });
   }, [selected]);
 
+  const [selectedPerson, setSelectedPerson] =
+    useState<{ id: number; name: string } | null>(null);
+
+  const [personProfile, setPersonProfile] =
+    useState<PersonProfile | null>(null);
+
+  const [personLoading, setPersonLoading] = useState(false);
+  const [personError, setPersonError] = useState("");
+
   function openTitle(item: MediaItem) {
     if (pendingBack.current) return;
 
@@ -401,15 +502,54 @@ function CinemaPageContent({
       },
     };
 
-    if (current) {
+    if (current && current.item.key === item.key) {
       window.history.replaceState(state, "");
     } else {
       window.history.pushState(state, "");
     }
 
+    setSelectedPerson(null);
     scrollTarget.current = 0;
     setSelected(item);
   }
+
+  function openPerson(personId: number, name: string) {
+    setSelectedPerson({ id: personId, name });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  useEffect(() => {
+    if (!selectedPerson) {
+      setPersonProfile(null);
+      setPersonError("");
+      setPersonLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setPersonLoading(true);
+    setPersonError("");
+    setPersonProfile(null);
+
+    request<PersonProfile>(
+      `person/${selectedPerson.id}`,
+      controller.signal,
+    ).then(data => {
+      if (!controller.signal.aborted) {
+        setPersonProfile(data);
+      }
+    }).catch(err => {
+      if (!controller.signal.aborted) {
+        setPersonError(String(err.message || err));
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) {
+        setPersonLoading(false);
+      }
+    });
+
+    return () => controller.abort();
+  }, [selectedPerson]);
 
   function dismissTitle(
     restore = false,
@@ -535,6 +675,8 @@ function CinemaPageContent({
 
   const [collectionArt, setCollectionArt] =
     useState<Record<string, string>>({});
+
+  const [forYou, setForYou] = useState<MediaItem[]>([]);
 
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
@@ -670,6 +812,20 @@ function CinemaPageContent({
 
   if (mode === "discover") {
     params.set("seed", String(seed));
+    params.set("sort_by", applied.sortBy);
+    params.set("quality_mode", applied.qualityMode);
+
+    if (applied.minCsfd > 0) {
+      params.set("min_csfd", String(applied.minCsfd));
+    }
+
+    if (applied.curatedSource) {
+      params.set("curated_source", applied.curatedSource);
+    }
+  }
+
+  if (supportsFilters && applied.hideOwned) {
+    params.set("hide_owned", "true");
   }
 
   const requestKey = params.toString();
@@ -714,6 +870,23 @@ function CinemaPageContent({
   }, [requestKey, page, revision, legacy, showFavorites]);
 
   useEffect(() => {
+    if (!active || showFavorites || legacy) return;
+
+    const controller = new AbortController();
+
+    request<ForYouResponse>(
+      "for-you?limit=16",
+      controller.signal,
+    ).then(data => {
+      if (!controller.signal.aborted) {
+        setForYou(Array.isArray(data.items) ? data.items : []);
+      }
+    }).catch(() => {});
+
+    return () => controller.abort();
+  }, [active, showFavorites, legacy, favorites.items.length]);
+
+  useEffect(() => {
     if (kind !== "movie" || showFavorites) return;
 
     const controller = new AbortController();
@@ -723,10 +896,11 @@ function CinemaPageContent({
         ...DEFAULT_FILTERS,
         ...collection.filters,
       };
+      const colMode = collection.mode ?? "top_rated";
 
       const params = new URLSearchParams({
         media_type: "movie",
-        mode: "top_rated",
+        mode: colMode,
         scope: "global",
         page: "1",
         min_rating: String(filters.rating),
@@ -734,6 +908,17 @@ function CinemaPageContent({
         max_votes: String(filters.maxVotes),
         genres: filters.genres.join(","),
       });
+
+      if (colMode === "discover") {
+        params.set("sort_by", filters.sortBy);
+        params.set("quality_mode", filters.qualityMode);
+        if (filters.minCsfd > 0) {
+          params.set("min_csfd", String(filters.minCsfd));
+        }
+        if (filters.curatedSource) {
+          params.set("curated_source", filters.curatedSource);
+        }
+      }
 
       if (filters.yearFrom) {
         params.set("year_from", filters.yearFrom);
@@ -779,7 +964,7 @@ function CinemaPageContent({
       ...collection.filters,
     };
 
-    setMode("top_rated");
+    setMode(collection.mode ?? "top_rated");
     setQuery("");
     setSearchInput("");
     setApplied(filters);
@@ -808,7 +993,13 @@ function CinemaPageContent({
   function chooseMode(next: Mode) {
     setShowFavorites(false);
     setLegacy(null);
+    setSelectedPerson(null);
     dismissTitle();
+    if (applied.curatedSource) {
+      const cleared = { ...applied, curatedSource: "" as CuratedSource };
+      setApplied(cleared);
+      setDraft(cleared);
+    }
     setMode(next);
     setQuery("");
     setSearchInput("");
@@ -818,6 +1009,7 @@ function CinemaPageContent({
   function chooseKind(next: "movie" | "tv") {
     setShowFavorites(false);
     setLegacy(null);
+    setSelectedPerson(null);
     dismissTitle();
 
     if (next === kind) {
@@ -1036,11 +1228,14 @@ function CinemaPageContent({
           applied.platform !== "global",
           applied.genres.length > 0,
           applied.rating !== 50,
+          mode === "discover" && applied.minCsfd > 0,
           applied.votes > 0,
           applied.maxVotes > 0,
           !!applied.yearFrom,
           !!applied.yearTo,
           !!applied.language,
+          mode === "discover" && applied.qualityMode === "all",
+          mode === "discover" && !!applied.curatedSource,
         ].filter(Boolean).length
       : 0
   ) + Number(applied.hideOwned);
@@ -1281,6 +1476,7 @@ function CinemaPageContent({
           aria-pressed={showFavorites}
           title="Favorites"
           onClick={() => dismissTitle(false, () => {
+            setSelectedPerson(null);
             setLegacy(null);
             setShowFavorites(true);
             window.scrollTo({ top: 0, behavior: "instant" });
@@ -1381,6 +1577,83 @@ function CinemaPageContent({
     </>
   );
 
+  if (selectedPerson) {
+    return (
+      <section className="cinema-page">
+        {navigation}
+
+        <nav className="cinema-detail-nav">
+          <button
+            type="button"
+            onClick={() => setSelectedPerson(null)}
+          >
+            ← {selected ? `BACK TO ${selected.title.toUpperCase()}` : "BACK TO CATALOG"}
+          </button>
+        </nav>
+
+        <section className="cinema-person-header">
+          {personProfile?.profile && (
+            <img
+              src={personProfile.profile}
+              alt={personProfile.name}
+              className="cinema-person-avatar"
+            />
+          )}
+
+          <div className="cinema-person-meta">
+            <small>
+              {personProfile?.known_for_department || "FILMOGRAPHY"}
+            </small>
+            <h2>{personProfile?.name || selectedPerson.name}</h2>
+            {personProfile?.birthday && (
+              <p className="cinema-person-facts">
+                Born {personProfile.birthday}
+                {personProfile.place_of_birth
+                  ? ` · ${personProfile.place_of_birth}`
+                  : ""}
+              </p>
+            )}
+            {personProfile?.biography && (
+              <p className="cinema-person-bio">
+                {personProfile.biography}
+              </p>
+            )}
+          </div>
+        </section>
+
+        {personLoading && (
+          <p className="cinema-note">LOADING FILMOGRAPHY...</p>
+        )}
+
+        {personError && (
+          <p className="cinema-error">{personError}</p>
+        )}
+
+        {personProfile && !personLoading && (
+          <>
+            <div className="cinema-results-heading">
+              <h2>CREDITS</h2>
+              <span>{personProfile.credits.length} TITLES</span>
+            </div>
+
+            <div className="cinema-movie-grid">
+              {personProfile.credits.map(credit => (
+                <CinemaCatalogCard
+                  key={credit.key}
+                  item={credit}
+                  owned={Boolean(library?.has(credit.key))}
+                  showMediaBadge
+                  ratingLogo={cinemaRatingTmdbLogo}
+                  onOpen={() => openTitle(credit)}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+    );
+  }
+
   if (selected) {
     return (
       <section className="cinema-page">
@@ -1390,11 +1663,14 @@ function CinemaPageContent({
           key={selected.key}
           item={selected}
           owned={Boolean(library?.has(selected.key))}
+          library={library}
           jellyfinUrl={jellyfinLinkFor(selected.key)}
           favoriteAction={
             <FavoriteButton item={selected} inline showLabel />
           }
           onBack={() => dismissTitle(true)}
+          onOpenTitle={openTitle}
+          onOpenPerson={openPerson}
         />
       </section>
     );
@@ -1730,6 +2006,57 @@ function CinemaPageContent({
         </section>
       )}
 
+      {mode !== "search" && forYou.length > 0 && (
+        <section className="cinema-for-you-section">
+          <div className="cinema-platform-heading">
+            <h2>For You</h2>
+            <small>BASED ON YOUR FAVORITES & LIBRARY</small>
+          </div>
+
+          <div className="cinema-horizontal-strip">
+            {forYou.map(item => (
+              <button
+                type="button"
+                key={item.key}
+                className="cinema-strip-card"
+                onClick={() => openTitle(item)}
+              >
+                <div className="cinema-strip-poster">
+                  {item.poster ? (
+                    <img
+                      src={item.poster}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <span>NO POSTER</span>
+                  )}
+                  <span className="cinema-strip-badge is-kind">
+                    {item.media_type === "tv" ? "TV" : "MOVIE"}
+                  </span>
+                </div>
+                <div className="cinema-strip-info">
+                  <strong title={item.title}>{item.title}</strong>
+                  <small>
+                    {item.year || "—"}
+                    {item.tmdb_rating != null &&
+                      ` · ${Math.round(item.tmdb_rating)}%`}
+                    {item.csfd_rating != null &&
+                      ` · ČSFD ${Math.round(item.csfd_rating)}%`}
+                  </small>
+                  {item.based_on && item.based_on.length > 0 && (
+                    <em className="cinema-based-on" title={`Like ${item.based_on.join(", ")}`}>
+                      Like {item.based_on.join(", ")}
+                    </em>
+                  )}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {kind === "movie" && mode !== "search" && (
         <section className="cinema-collection-section">
           <div className="cinema-platform-heading">
@@ -2024,6 +2351,30 @@ function CinemaPageContent({
                   }
                 />
               </label>
+
+              {mode === "discover" && (
+                <label className="cinema-rating-control">
+                  <span>
+                    Minimum ČSFD rating
+                    <strong>
+                      {draft.minCsfd ? `${draft.minCsfd}%` : "Any"}
+                    </strong>
+                  </span>
+
+                  <input
+                    type="range"
+                    min={0}
+                    max={95}
+                    step={5}
+                    value={draft.minCsfd}
+                    onChange={event =>
+                      updateDraft(
+                        "minCsfd", Number(event.target.value)
+                      )
+                    }
+                  />
+                </label>
+              )}
               </div>
             </>
           ) : (
@@ -2034,20 +2385,39 @@ function CinemaPageContent({
           )}
 
           <div className="cinema-filter-footer">
-            <label className="cinema-checkbox">
-              <input
-                type="checkbox"
-                checked={draft.hideOwned}
-                disabled={!library}
-                onChange={event =>
-                  updateDraft(
-                    "hideOwned", event.target.checked
-                  )
-                }
-              />
+            <div className="cinema-filter-toggles">
+              <label className="cinema-checkbox">
+                <input
+                  type="checkbox"
+                  checked={draft.hideOwned}
+                  disabled={!library}
+                  onChange={event =>
+                    updateDraft(
+                      "hideOwned", event.target.checked
+                    )
+                  }
+                />
 
-              Hide titles already in DINOCINEMA
-            </label>
+                Hide titles already in DINOCINEMA
+              </label>
+
+              {mode === "discover" && (
+                <label className="cinema-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={draft.qualityMode === "curated"}
+                    onChange={event =>
+                      updateDraft(
+                        "qualityMode",
+                        event.target.checked ? "curated" : "all",
+                      )
+                    }
+                  />
+
+                  Curated quality filter (hide low-vote & clutter)
+                </label>
+              )}
+            </div>
 
             <div className="cinema-filter-actions">
               <button type="button" onClick={resetFilters}>RESET</button>
@@ -2097,26 +2467,52 @@ function CinemaPageContent({
         )}
 
         {mode === "discover" && (
-          <button
-            type="button"
-            className="cinema-shuffle"
-            disabled={loading}
-            onClick={restartCatalog}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+          <div className="cinema-discover-controls">
+            <select
+              className="cinema-discover-sort"
+              aria-label="Discover sort order"
+              value={applied.sortBy}
+              disabled={loading}
+              onChange={event => {
+                const nextSort = event.target.value as DiscoverSort;
+                const nextFilters = { ...applied, sortBy: nextSort };
+                setApplied(nextFilters);
+                setDraft(nextFilters);
+                restartCatalog();
+              }}
             >
-              <path d="M3 7h3l12 10h3M17 13l4 4-4 4" />
-              <path d="M3 17h3l12-10h3M17 3l4 4-4 4" />
-            </svg>
-            SHUFFLE
-          </button>
+              <option value="weighted_shuffle">Smart Shuffle</option>
+              <option value="bayesian">Top Weighted</option>
+              <option value="csfd">ČSFD Top</option>
+              <option value="popularity">Most Popular</option>
+              <option value="newest">Newest</option>
+              <option value="shuffle">Pure Random</option>
+            </select>
+
+            {(applied.sortBy === "weighted_shuffle" ||
+              applied.sortBy === "shuffle") && (
+              <button
+                type="button"
+                className="cinema-shuffle"
+                disabled={loading}
+                onClick={restartCatalog}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 7h3l12 10h3M17 13l4 4-4 4" />
+                  <path d="M3 17h3l12-10h3M17 3l4 4-4 4" />
+                </svg>
+                SHUFFLE
+              </button>
+            )}
+          </div>
         )}
 
         <span>
@@ -2299,6 +2695,11 @@ function CinemaCatalogCard({
                 {item.title}
               </strong>
               <small>{item.year || "—"}</small>
+              {item.role && (
+                <em className="cinema-card-role" title={item.role}>
+                  {item.role}
+                </em>
+              )}
 
 
 
