@@ -20,6 +20,7 @@ PAGE_SIZE = 20
 MAX_LOCAL_PAGES = 5000
 
 LOCAL_SORTS = (
+    "trending",
     "weighted_shuffle",
     "shuffle",
     "bayesian",
@@ -385,7 +386,7 @@ def query_local_catalog(
             order_clause = (
                 f"ORDER BY {col_weighted} DESC, {col_vote_cnt} DESC, m.tmdb_id"
             )
-        elif sort_by == "popularity":
+        elif sort_by in ("popularity", "trending"):
             order_clause = (
                 f"ORDER BY {col_pop} DESC, {col_weighted} DESC, m.tmdb_id"
             )
@@ -420,3 +421,57 @@ def query_local_catalog(
             indexed,
             catalog_total,
         )
+
+
+def get_local_titles_by_ids(media_type, tmdb_ids, db_path=None):
+    """Read raw TMDB payloads from local media_titles for a list of IDs."""
+    ids = sorted({
+        int(v) for v in (tmdb_ids or ())
+        if isinstance(v, int) and v > 0
+    })
+    if not ids or media_type not in ("movie", "tv"):
+        return {}
+
+    path = Path(
+        db_path or Path(
+            os.getenv("DOWNLOADER_STATE_DIR", "/state")
+        ) / "streaming_catalog.db"
+    )
+    if not path.is_file():
+        return {}
+
+    results = {}
+    try:
+        with closing(sqlite3.connect(
+            path.resolve().as_uri() + "?mode=ro",
+            uri=True,
+            timeout=5,
+        )) as db:
+            tables = {
+                row[0] for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                )
+            }
+            if "media_titles" not in tables:
+                return {}
+
+            for offset in range(0, len(ids), 200):
+                batch = ids[offset:offset + 200]
+                placeholders = ",".join("?" for _ in batch)
+                rows = db.execute(
+                    "SELECT tmdb_id, payload FROM media_titles "
+                    "WHERE media_type = ? "
+                    f"AND tmdb_id IN ({placeholders})",
+                    (media_type, *batch),
+                )
+                for tmdb_id, payload in rows:
+                    try:
+                        parsed = json.loads(payload)
+                    except (ValueError, TypeError):
+                        continue
+                    if isinstance(parsed, dict):
+                        results[tmdb_id] = parsed
+    except (sqlite3.Error, OSError):
+        return {}
+
+    return results
