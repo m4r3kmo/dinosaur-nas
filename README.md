@@ -106,6 +106,7 @@ dinosaur-nas/
 ```bash
 # Cluster, GitOps, Secrets & Workflows overview
 make help
+make sync-status
 make status
 kubectl get applications -n argocd
 kubectl get externalsecrets -A

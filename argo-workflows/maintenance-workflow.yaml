@@ -96,9 +96,25 @@ spec:
         image: python:3.15-alpine
         command: [python3]
         source: |
-          import json, urllib.parse, urllib.request
+          import json, time, urllib.parse, urllib.request
 
-          PROM = "http://dinosaur-monitoring-prometheus.monitoring.svc.cluster.local:9090/api/v1/query"
+          PROM_BASE = "http://dinosaur-monitoring-prometheus.monitoring.svc.cluster.local:9090"
+          PROM = PROM_BASE + "/api/v1/query"
+
+          # Wait up to 120s for Prometheus WAL replay after a cold NAS boot.
+          deadline = time.monotonic() + 120
+          ready = False
+          while time.monotonic() < deadline:
+              try:
+                  with urllib.request.urlopen(PROM_BASE + "/-/ready", timeout=5) as r:
+                      if r.status == 200:
+                          ready = True
+                          break
+              except Exception:
+                  pass
+              time.sleep(5)
+          if not ready:
+              raise RuntimeError("Prometheus did not become ready within 120s")
 
           def q(expr):
               url = PROM + "?" + urllib.parse.urlencode({"query": expr})
@@ -229,7 +245,7 @@ spec:
         image: python:3.15-alpine
         command: [python3]
         source: |
-          import json, sys, urllib.request
+          import json, sys, urllib.error, urllib.request
 
           print("=== PIHOME & VAULTS AUDIT ===")
           errors = []
@@ -262,6 +278,25 @@ spec:
           code, auth = check("Authelia", "https://auth.dinolab.space/api/health", True)
           if auth:
               print(f"  [OK] Authelia status={auth.get('status')}")
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          try:
+              opener = urllib.request.build_opener(NoRedirect())
+              opener.open(urllib.request.Request("https://users.dinolab.space/"), timeout=10)
+              errors.append("LLDAP: expected HTTP 302/401 SSO gate, got 200")
+              print("  [FAIL] LLDAP: expected HTTP 302/401 SSO gate, got 200")
+          except urllib.error.HTTPError as e:
+              if e.code in (302, 401):
+                  print(f"  [OK] LLDAP SSO protected (HTTP {e.code})")
+              else:
+                  errors.append(f"LLDAP: unexpected HTTP {e.code}")
+                  print(f"  [FAIL] LLDAP: unexpected HTTP {e.code}")
+          except Exception as e:
+              errors.append(f"LLDAP: {e}")
+              print(f"  [FAIL] LLDAP: {e}")
 
           if errors:
               print("\nErrors:", errors, file=sys.stderr)
