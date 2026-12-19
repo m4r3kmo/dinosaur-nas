@@ -4,7 +4,7 @@ downloadWorkers: 2
 
 image:
   repository: ghcr.io/m4r3kmo/dinosaur-downloader
-  tag: "sha-286367d"
+  tag: "sha-a7f2b26"
   pullPolicy: IfNotPresent
 
 imagePullSecrets:
