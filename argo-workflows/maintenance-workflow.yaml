@@ -54,7 +54,7 @@ spec:
           - name: force
           - name: cooldown_hours
       script:
-        image: python:3.13-alpine
+        image: python:3.15-alpine
         command: [python3]
         source: |
           import json, ssl, sys, time, urllib.error, urllib.request
@@ -93,7 +93,7 @@ spec:
 
     - name: hw-disk-audit
       script:
-        image: python:3.13-alpine
+        image: python:3.15-alpine
         command: [python3]
         source: |
           import json, urllib.parse, urllib.request
@@ -162,7 +162,7 @@ spec:
 
     - name: k8s-eso-audit
       script:
-        image: python:3.13-alpine
+        image: python:3.15-alpine
         command: [python3]
         source: |
           import json, ssl, sys, urllib.request
@@ -226,7 +226,7 @@ spec:
 
     - name: pihome-vault-audit
       script:
-        image: python:3.13-alpine
+        image: python:3.15-alpine
         command: [python3]
         source: |
           import json, sys, urllib.request
@@ -270,7 +270,7 @@ spec:
 
     - name: record-summary
       script:
-        image: python:3.13-alpine
+        image: python:3.15-alpine
         command: [python3]
         source: |
           import json, ssl, time, urllib.error, urllib.request
