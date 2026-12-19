@@ -71,6 +71,7 @@ spec:
 
               securityContext:
                 allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
 
                 capabilities:
                   drop:
@@ -98,9 +99,14 @@ spec:
               volumeMounts:
                 - name: state
                   mountPath: /state
+                - name: tmp
+                  mountPath: /tmp
 
           volumes:
             - name: state
               persistentVolumeClaim:
                 claimName: dinosaur-downloader-state
+            - name: tmp
+              emptyDir:
+                sizeLimit: 16Mi
 {{- end }}

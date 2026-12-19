@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 from providers.webshare import (
+    MAX_XML_SIZE,
     WebShareProvider,
     password_digest,
 )
@@ -114,6 +115,33 @@ class WebshareAuthTests(unittest.TestCase):
                 provider.login("", "")
 
             request.assert_not_called()
+
+    def test_oversized_xml_response_rejected(self):
+
+        class OversizedResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self, size=-1):
+                return b"x" * (MAX_XML_SIZE + 1)
+
+        class FakeOpener:
+            def open(self, req, timeout=None):
+                return OversizedResponse()
+
+        provider = WebShareProvider()
+
+        with patch(
+            "providers.webshare.urllib.request.build_opener",
+            return_value=FakeOpener(),
+        ):
+            with self.assertRaisesRegex(
+                RuntimeError, "too large"
+            ):
+                provider.request("salt", username_or_email="u")
 
 
 if __name__ == "__main__":
