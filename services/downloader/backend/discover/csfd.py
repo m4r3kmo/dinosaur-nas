@@ -421,6 +421,60 @@ def get_cached_ratings(
     return ratings
 
 
+def get_all_cached_ratings(media_type, db_path=None):
+    """Return {tmdb_id: csfd_rating} for all valid cached titles (read-only)."""
+
+    if media_type not in MEDIA_TYPES:
+        return {}
+
+    path = Path(
+        db_path or Path(
+            os.getenv("DOWNLOADER_STATE_DIR", "/state")
+        ) / "csfd_cache.db"
+    )
+
+    ratings = {}
+
+    try:
+        if not path.is_file():
+            return {}
+
+        uri = path.resolve().as_uri() + "?mode=ro"
+
+        with closing(sqlite3.connect(
+            uri,
+            uri=True,
+            timeout=0.5,
+        )) as db:
+            rows = db.execute(
+                "SELECT tmdb_id, payload FROM ratings "
+                "WHERE media_type = ?",
+                (media_type,),
+            )
+
+            for tmdb_id, payload in rows:
+                try:
+                    data = json.loads(payload)
+                except (ValueError, TypeError):
+                    continue
+
+                if not isinstance(data, dict):
+                    continue
+
+                rating = data.get("csfd_rating")
+                if (
+                    data.get("status") == "ok"
+                    and type(rating) is int
+                    and 1 <= rating <= 100
+                ):
+                    ratings[tmdb_id] = rating
+
+    except (sqlite3.Error, OSError):
+        return {}
+
+    return ratings
+
+
 def read_rating_for_request(
     media_type, tmdb_id, db_path=None, *, refresh=False
 ):

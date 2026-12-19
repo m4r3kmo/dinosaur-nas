@@ -5,11 +5,15 @@ from datetime import date
 from .catalog import DiscoverCatalog, PLATFORMS, REGION
 from .genres import GENRES, genre_ids_for
 from .csfd import get_cached_ratings
+from .library import get_owned_tmdb_ids
 from .local_catalog import (
+    LOCAL_SORTS,
+    QUALITY_MODES,
     query_local_catalog,
     PAGE_SIZE,
     MAX_LOCAL_PAGES,
 )
+from .scan_catalogs import CURATED_SOURCES
 
 
 MODES = (
@@ -47,6 +51,11 @@ class BrowseCatalog:
         original_language="",
         max_votes=0,
         seed=0,
+        sort_by="",
+        quality_mode="curated",
+        min_csfd=0,
+        curated_source="",
+        hide_owned=False,
     ):
 
         if media_type == "all":
@@ -75,6 +84,18 @@ class BrowseCatalog:
 
         if not 0 <= min_rating <= 100:
             raise ValueError("Invalid rating")
+
+        if not 0 <= min_csfd <= 100:
+            raise ValueError("Invalid CSFD rating")
+
+        if quality_mode not in QUALITY_MODES:
+            raise ValueError("Invalid quality mode")
+
+        if curated_source and curated_source not in CURATED_SOURCES:
+            raise ValueError("Invalid curated source")
+
+        if sort_by and sort_by not in LOCAL_SORTS:
+            raise ValueError("Invalid catalog sort")
 
         if not 0 <= max_votes <= 100000:
             raise ValueError("Invalid maximum vote count")
@@ -143,6 +164,12 @@ class BrowseCatalog:
                     [], 0, 0,
                 )
 
+            effective_sort = sort_by or "weighted_shuffle"
+            exclude_ids = (
+                get_owned_tmdb_ids("movie")
+                if hide_owned and media_type == "movie" else ()
+            )
+
             raws, total, indexed, catalog_total = (
                 query_local_catalog(
                     media_type=media_type,
@@ -156,6 +183,12 @@ class BrowseCatalog:
                     year_from=year_from,
                     year_to=year_to,
                     original_language=original_language,
+                    scope=scope,
+                    curated_source=curated_source,
+                    quality_mode=quality_mode,
+                    sort_by=effective_sort,
+                    min_csfd=min_csfd,
+                    exclude_ids=exclude_ids,
                 )
             )
 
@@ -203,6 +236,8 @@ class BrowseCatalog:
                 "indexed_titles": indexed,
                 "catalog_titles": catalog_total,
                 "seed": seed,
+                "sort_by": effective_sort,
+                "quality_mode": quality_mode,
             })
 
             return response
@@ -354,6 +389,12 @@ class BrowseCatalog:
             lambda: self.client.get(path, **params),
         )
 
+        owned_ids = (
+            get_owned_tmdb_ids("movie")
+            if hide_owned and media_type == "movie"
+            else set()
+        )
+
         items = []
 
         for raw in payload.get("results", []):
@@ -367,6 +408,9 @@ class BrowseCatalog:
                     continue
             else:
                 item_kind = media_type
+
+            if owned_ids and raw.get("id") in owned_ids:
+                continue
 
             item = self.catalog.normalize(
                 raw, item_kind, provider

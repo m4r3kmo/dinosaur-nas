@@ -10,13 +10,19 @@ import { useEffect, useRef, useState } from "react";
 import { authFetch } from "../authFetch";
 import { safeThumbnail } from "../safeThumbnail";
 import SeriesLibraryStatus from "./SeriesLibraryStatus";
-import type { MediaItem } from "./types";
+import type {
+  CollectionDetail,
+  CollectionRef,
+  MediaItem,
+  PersonSummary,
+} from "./types";
 
 type Details = MediaItem & {
   runtime?: number;
   imdb_id?: string;
   watch_url?: string;
   trailer_url?: string | null;
+  local_title?: string | null;
   number_of_seasons?: number;
   number_of_episodes?: number;
   seasons?: {
@@ -25,6 +31,10 @@ type Details = MediaItem & {
     episodes: number;
     air_date: string | null;
   }[];
+  collection?: CollectionRef | null;
+  directors?: PersonSummary[];
+  cast?: PersonSummary[];
+  recommendations?: MediaItem[];
 };
 
 type Provider = "fastshare" | "webshare";
@@ -172,20 +182,29 @@ async function request<T>(
 export default function MovieDetail({
   item,
   owned = false,
+  library = null,
   jellyfinUrl = null,
   favoriteAction = null,
   onBack,
+  onOpenTitle,
+  onOpenPerson,
 }: {
   item: MediaItem;
   owned?: boolean;
+  library?: Set<string> | null;
   jellyfinUrl?: string | null;
   favoriteAction?: ReactNode;
   onBack: () => void;
+  onOpenTitle?: (next: MediaItem) => void;
+  onOpenPerson?: (personId: number, name: string) => void;
 }) {
   const confirm = useConfirm();
 
   const [detail, setDetail] =
     useState<Details | null>(null);
+
+  const [collectionData, setCollectionData] =
+    useState<CollectionDetail | null>(null);
 
   const [csfd, setCsfd] = useState<{
     key: string;
@@ -304,6 +323,27 @@ export default function MovieDetail({
 
     return () => controller.abort();
   }, [item.id, item.media_type]);
+
+  const collectionId = detail?.collection?.id ?? null;
+
+  useEffect(() => {
+    setCollectionData(null);
+
+    if (!collectionId) return;
+
+    const controller = new AbortController();
+
+    request<CollectionDetail>(
+      `/api/discover/collection/${collectionId}`,
+      { signal: controller.signal }
+    ).then(data => {
+      if (!controller.signal.aborted) {
+        setCollectionData(data);
+      }
+    }).catch(() => {});
+
+    return () => controller.abort();
+  }, [collectionId]);
 
   useEffect(() => {
     if (query.length < 2) {
@@ -730,6 +770,12 @@ export default function MovieDetail({
 
             <h1>{media.title}</h1>
 
+            {detail?.local_title && (
+              <p className="cinema-detail-local-title">
+                CZ/SK: {detail.local_title}
+              </p>
+            )}
+
             <p>
               {media.year}
               {!!runtime && ` · ${runtime} min`}
@@ -808,10 +854,143 @@ export default function MovieDetail({
             {detailError && (
               <small>{detailError}</small>
             )}
+
+            {((detail?.directors?.length ?? 0) > 0 ||
+              (detail?.cast?.length ?? 0) > 0) && (
+              <div className="cinema-credits-block">
+                {(detail?.directors?.length ?? 0) > 0 && (
+                  <div className="cinema-credits-row">
+                    <span className="cinema-credits-label">
+                      {media.media_type === "tv" ? "CREATOR" : "DIRECTOR"}
+                    </span>
+                    <div className="cinema-credits-chips">
+                      {detail!.directors!.map(person => (
+                        <button
+                          type="button"
+                          key={`dir-${person.id}`}
+                          className="cinema-credit-chip is-director"
+                          disabled={!onOpenPerson}
+                          onClick={() => onOpenPerson?.(person.id, person.name)}
+                        >
+                          {person.profile && (
+                            <img
+                              src={person.profile}
+                              alt=""
+                              className="cinema-credit-avatar"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          )}
+                          <span>{person.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {(detail?.cast?.length ?? 0) > 0 && (
+                  <div className="cinema-credits-row">
+                    <span className="cinema-credits-label">CAST</span>
+                    <div className="cinema-credits-chips is-scrollable">
+                      {detail!.cast!.slice(0, 8).map(actor => (
+                        <button
+                          type="button"
+                          key={`cast-${actor.id}`}
+                          className="cinema-credit-chip"
+                          title={
+                            actor.character
+                              ? `${actor.name} as ${actor.character}`
+                              : actor.name
+                          }
+                          disabled={!onOpenPerson}
+                          onClick={() => onOpenPerson?.(actor.id, actor.name)}
+                        >
+                          {actor.profile && (
+                            <img
+                              src={actor.profile}
+                              alt=""
+                              className="cinema-credit-avatar"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          )}
+                          <span>{actor.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
         </div>
       </section>
+
+      {collectionData && collectionData.parts.length > 1 && (
+        <section className="cinema-detail-shelf">
+          <div className="cinema-results-heading">
+            <h2>{collectionData.name}</h2>
+            <span>
+              {library
+                ? `${collectionData.parts.filter(p => library.has(p.key)).length} / ${collectionData.parts.length} IN LIBRARY`
+                : `${collectionData.parts.length} FILMS`}
+            </span>
+          </div>
+
+          <div className="cinema-horizontal-strip">
+            {collectionData.parts.map(part => {
+              const isCurrent = part.key === item.key;
+              const isPartOwned = Boolean(library?.has(part.key));
+              return (
+                <button
+                  type="button"
+                  key={part.key}
+                  className={
+                    "cinema-strip-card" +
+                    (isCurrent ? " is-current" : "")
+                  }
+                  disabled={isCurrent || !onOpenTitle}
+                  onClick={() => onOpenTitle?.(part)}
+                >
+                  <div className="cinema-strip-poster">
+                    {part.poster ? (
+                      <img
+                        src={part.poster}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span>NO POSTER</span>
+                    )}
+                    {isCurrent && (
+                      <span className="cinema-strip-badge is-current">
+                        VIEWING
+                      </span>
+                    )}
+                    {!isCurrent && isPartOwned && (
+                      <span className="cinema-strip-badge is-owned">
+                        ✓ IN LIBRARY
+                      </span>
+                    )}
+                  </div>
+                  <div className="cinema-strip-info">
+                    <strong title={part.title}>{part.title}</strong>
+                    <small>
+                      {part.year || "TBA"}
+                      {part.tmdb_rating != null &&
+                        ` · ${Math.round(part.tmdb_rating)}%`}
+                      {part.csfd_rating != null &&
+                        ` · ČSFD ${Math.round(part.csfd_rating)}%`}
+                    </small>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
 
 
@@ -962,6 +1141,30 @@ export default function MovieDetail({
             <span>SEARCH</span>
           </button>
         </form>
+
+        {detail?.local_title && (
+          <div className="cinema-search-alt-row">
+            {(() => {
+              const localQuery = media.media_type === "movie" && media.year
+                ? `${detail.local_title} ${media.year}`
+                : detail.local_title;
+              const enQuery = initialSearchQuery(media);
+              const usingLocal = query.trim().toLowerCase() === localQuery.trim().toLowerCase();
+              return (
+                <button
+                  type="button"
+                  className="cinema-search-alt-btn"
+                  disabled={loading || !!busy}
+                  onClick={() => search(usingLocal ? enQuery : localQuery)}
+                >
+                  {usingLocal
+                    ? `↩ Search English title: "${enQuery}"`
+                    : `🔍 Search CZ/SK title: "${localQuery}"`}
+                </button>
+              );
+            })()}
+          </div>
+        )}
 
         <div className="cinema-file-toolbar" ref={fileToolbarRef}>
         <nav className="cinema-categories">
@@ -1358,6 +1561,58 @@ export default function MovieDetail({
 
         {renderPagination("bottom")}
       </section>
+
+      {(detail?.recommendations?.length ?? 0) > 0 && (
+        <section className="cinema-detail-shelf">
+          <div className="cinema-results-heading">
+            <h2>MORE LIKE THIS</h2>
+            <span>{detail!.recommendations!.length} RECOMMENDATIONS</span>
+          </div>
+
+          <div className="cinema-horizontal-strip">
+            {detail!.recommendations!.map(rec => {
+              const isRecOwned = Boolean(library?.has(rec.key));
+              return (
+                <button
+                  type="button"
+                  key={rec.key}
+                  className="cinema-strip-card"
+                  disabled={!onOpenTitle}
+                  onClick={() => onOpenTitle?.(rec)}
+                >
+                  <div className="cinema-strip-poster">
+                    {rec.poster ? (
+                      <img
+                        src={rec.poster}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span>NO POSTER</span>
+                    )}
+                    {isRecOwned && (
+                      <span className="cinema-strip-badge is-owned">
+                        ✓ IN LIBRARY
+                      </span>
+                    )}
+                  </div>
+                  <div className="cinema-strip-info">
+                    <strong title={rec.title}>{rec.title}</strong>
+                    <small>
+                      {rec.year || "—"}
+                      {rec.tmdb_rating != null &&
+                        ` · ${Math.round(rec.tmdb_rating)}%`}
+                      {rec.csfd_rating != null &&
+                        ` · ČSFD ${Math.round(rec.csfd_rating)}%`}
+                    </small>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
     </section>
   );

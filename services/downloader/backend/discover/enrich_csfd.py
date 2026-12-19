@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 import os
 import sqlite3
 import time
@@ -10,6 +11,7 @@ from pathlib import Path
 
 from . import csfd
 from .catalog import DiscoverCatalog
+from .scoring import bayesian_score
 from .tmdb import TMDBError
 
 
@@ -21,6 +23,7 @@ def candidates(state):
     ratings_path = state / "csfd_cache.db"
 
     titles = Counter()
+    quality = {}
     known = set()
     deferred = set()
 
@@ -28,6 +31,12 @@ def candidates(state):
         catalog_path.resolve().as_uri() + "?mode=ro",
         uri=True,
     )) as db:
+        catalog_tables = {
+            row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+
         for kind, confirmed in db.execute(
             "SELECT media_type, confirmed FROM catalogs"
         ):
@@ -37,6 +46,39 @@ def candidates(state):
             for tmdb_id in set(json.loads(confirmed)):
                 if type(tmdb_id) is int and tmdb_id > 0:
                     titles[(kind, tmdb_id)] += 1
+
+        if "curated_catalogs" in catalog_tables:
+            for kind, raw_ids in db.execute(
+                "SELECT media_type, ids FROM curated_catalogs"
+            ):
+                if kind not in ("movie", "tv"):
+                    continue
+                for tmdb_id in set(json.loads(raw_ids)):
+                    if type(tmdb_id) is int and tmdb_id > 0:
+                        titles[(kind, tmdb_id)] += 1
+
+        if "media_titles" in catalog_tables:
+            for kind, tmdb_id, raw_payload in db.execute(
+                "SELECT media_type, tmdb_id, payload FROM media_titles"
+            ):
+                if (kind, tmdb_id) not in titles:
+                    continue
+                try:
+                    item = json.loads(raw_payload)
+                except (ValueError, TypeError):
+                    continue
+                if not isinstance(item, dict):
+                    continue
+                wr = bayesian_score(
+                    item.get("vote_average"),
+                    item.get("vote_count"),
+                    kind,
+                )
+                pop = float(item.get("popularity") or 0.0)
+                quality[(kind, tmdb_id)] = (
+                    round(wr, 2),
+                    round(math.log1p(max(0.0, pop)), 2),
+                )
 
     if ratings_path.is_file():
         with closing(sqlite3.connect(
@@ -67,9 +109,16 @@ def candidates(state):
         if key not in known and key not in deferred
     ]
 
-    # Prioritize titles available on multiple platforms.
+    # Prioritize high-Bayesian-score & popular titles first (falling back
+    # cleanly to platform availability count when metadata is absent).
     pending.sort(
-        key=lambda key: (-titles[key], key[1], key[0])
+        key=lambda key: (
+            -quality.get(key, (0.0, 0.0))[0],
+            -quality.get(key, (0.0, 0.0))[1],
+            -titles[key],
+            key[1],
+            key[0],
+        )
     )
 
     print("Catalog titles:", len(titles))

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from .catalog import DiscoverCatalog, PLATFORMS, DEFAULT_PAGES, MAX_PAGES
 from .tmdb import TMDBError
@@ -63,6 +63,11 @@ def browse_catalog(
     original_language: str = Query(
         default="", max_length=2
     ),
+    sort_by: str = Query(default="", max_length=32),
+    quality_mode: Literal["curated", "all"] = "curated",
+    min_csfd: int = Query(default=0, ge=0, le=100),
+    curated_source: str = Query(default="", max_length=32),
+    hide_owned: bool = False,
 ):
 
     selected_genres = tuple(dict.fromkeys(
@@ -87,6 +92,11 @@ def browse_catalog(
             year_from=year_from,
             year_to=year_to,
             original_language=original_language,
+            sort_by=sort_by,
+            quality_mode=quality_mode,
+            min_csfd=min_csfd,
+            curated_source=curated_source,
+            hide_owned=hide_owned,
         )
 
     except ValueError as exc:
@@ -179,6 +189,106 @@ def get_details(
             media_type, tmdb_id
         )
 
+    except TMDBError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from None
+
+
+@router.get("/collection/{collection_id}")
+def get_collection(collection_id: int):
+
+    if collection_id < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid collection ID",
+        )
+
+    try:
+        return DiscoverCatalog().collection(collection_id)
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from None
+
+    except TMDBError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from None
+
+
+@router.get("/person/{person_id}")
+def get_person(person_id: int):
+
+    if person_id < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid person ID",
+        )
+
+    try:
+        return DiscoverCatalog().person(person_id)
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from None
+
+    except TMDBError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from None
+
+
+@router.get("/for-you")
+def get_for_you(
+    request: Request,
+    limit: int = Query(default=18, ge=1, le=40),
+):
+    import sqlite3
+
+    from .favorites import FavoritesStore
+    from .favorites_router import user_id as resolve_user_id
+    from .library import (
+        LibraryError,
+        get_cached_library_index,
+        get_library_seeds,
+    )
+
+    owner = resolve_user_id(request)
+
+    seeds = []
+    exclude_keys = set()
+
+    try:
+        favs = FavoritesStore().list(owner)
+        for item in favs:
+            key = item.get("key")
+            if key:
+                exclude_keys.add(key)
+        seeds.extend(favs[:6])
+    except (sqlite3.Error, OSError):
+        pass
+
+    try:
+        lib_index = get_cached_library_index()
+        exclude_keys.update(lib_index.get("keys", ()))
+        seeds.extend(get_library_seeds(limit=8))
+    except LibraryError:
+        pass
+
+    try:
+        return DiscoverCatalog().for_you(
+            seeds,
+            exclude_keys=exclude_keys,
+            limit=limit,
+        )
     except TMDBError as exc:
         raise HTTPException(
             status_code=503,
