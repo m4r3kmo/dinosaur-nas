@@ -6,7 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: roxie-streams
 spec:
-  schedule: "7,37 * * * *"          # kazdych 30 min (mimo celej hodiny)
+  schedule: "23 * * * *"    # raz za hodinu staci - URL netokenizovane
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3

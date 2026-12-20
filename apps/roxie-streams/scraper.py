@@ -252,14 +252,23 @@ def entry_name(page_title, stream_url, path):
     return page_title
 
 
+_reach_cache = {}   # (sub, domain) -> bool, testovane raz za beh
+
+
+def host_works(sub, domain):
+    key = (sub, domain)
+    if key not in _reach_cache:
+        _reach_cache[key] = reachable(f"https://{sub}.{domain}/", timeout=8)
+        time.sleep(0.2)
+    return _reach_cache[key]
+
+
 def build_stream_url(stream_path, subdomain, host_domains):
     """Replicates site JS: https://{sub}.{domain}/{path}, first reachable wins."""
     sub = subdomain or DEFAULT_SUBDOMAIN
     for d in host_domains:
-        url = f"https://{sub}.{d}/{stream_path}"
-        if reachable(url, timeout=8):
-            return url
-        time.sleep(0.2)
+        if host_works(sub, d):
+            return f"https://{sub}.{d}/{stream_path}"
     # nic nefunguje - vrat prvu (Jellyfin dostane aspon platnu strukturu)
     return f"https://{sub}.{host_domains[0]}/{stream_path}"
 
