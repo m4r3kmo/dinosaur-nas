@@ -238,7 +238,13 @@ data:
         Fallback: raw m3u8 / clappr source / one iframe level."""
         calls = GETRANDOM_RE.findall(html)
         if calls:
-            return [build_stream_url(p, s, host_domains) for p, s in calls]
+            seen, out = set(), []
+            for p, s in calls:          # dedup: rovnaky subor je v HTML viackrat
+                if p in seen:
+                    continue
+                seen.add(p)
+                out.append(build_stream_url(p, s, host_domains))
+            return out
         streams = M3U8_RE.findall(html)
         if streams:
             return streams
