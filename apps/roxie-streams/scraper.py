@@ -450,17 +450,26 @@ def sport_resolve(league_hint, name, stream_url):
 _logo_cache = {}
 
 
+LOGO_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+
 def fetch_bytes(url, timeout=15, min_size=1500):
-    """Stiahne binarny obsah; None pri chybe/malom subore."""
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
-            if r.status != 200:
-                return None
-            body = r.read(512 * 1024)
-            return body if len(body) >= min_size else None
-    except Exception:
-        return None
+    """Stiahne binarny obsah; pri zlyhani priameho pokusu skusi cez roxie-proxy.
+    (Wikimedia blokuje plny Chrome UA -> 429, preto LOGO_UA.)"""
+    targets = [(url, LOGO_UA),
+               (f"{PROXY_BASE}/proxy?u={urllib.parse.quote(url, safe='')}", UA)]
+    for u, ua in targets:
+        try:
+            req = urllib.request.Request(u, headers={"User-Agent": ua})
+            with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
+                if r.status != 200:
+                    continue
+                body = r.read(512 * 1024)
+                if len(body) >= min_size:
+                    return body
+        except Exception:
+            continue
+    return None
 
 
 def league_logo(sport):
