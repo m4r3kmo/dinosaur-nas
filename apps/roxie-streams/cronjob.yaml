@@ -13,6 +13,7 @@ spec:
   startingDeadlineSeconds: 600
   jobTemplate:
     spec:
+      ttlSecondsAfterFinished: 3600    # job+pod sa samy vymaze 1h po dobehnuti
       backoffLimit: 1
       activeDeadlineSeconds: 900
       template:
