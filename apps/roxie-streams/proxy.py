@@ -7,6 +7,7 @@ Endpoints:
   GET /health          - 200
 """
 import os
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, quote, urljoin
@@ -45,8 +46,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Connection", "close")
         self.end_headers()
-        if body:
+        if body and not getattr(self, "_head_only", False):
             self.wfile.write(body)
+
+    def do_HEAD(self):
+        self._head_only = True
+        self.do_GET()
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -84,7 +89,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not s or s.startswith("#"):
                     lines.append(line)
                 else:
-                    lines.append(f"/proxy?u={quote(urljoin(base, s), safe='')}")
+                    seg = urljoin(base, s)
+                    if re.search(r"\.(ts|m4s|mp4|aac|m3u8)(\?|$)", seg, re.I):
+                        lines.append(f"/proxy?u={quote(seg, safe='')}")
+                    else:
+                        lines.append(f"/proxy?u={quote(seg, safe='')}&ext=.ts")
             body = ("\n".join(lines) + "\n").encode()
             ctype = "application/vnd.apple.mpegurl"
 
