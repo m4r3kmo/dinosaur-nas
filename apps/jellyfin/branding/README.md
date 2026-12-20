@@ -22,6 +22,8 @@
 - Admin role: dinolab-admins
 - Enable authorization by plugin: true
 - Enable all folders: true
+- Enable Live TV: true
+- Enable Live TV management: true
 - Preserve existing admin permissions: false
 - Disable pushed authorization: true
 - Scheme override: https
