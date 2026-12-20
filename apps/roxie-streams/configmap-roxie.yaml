@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: roxie-config
+  namespace: media
+  labels:
+    app.kubernetes.io/part-of: roxie-streams
+data:
+  # Zdroje pre zistenie aktualnej domeny (scraper ich prehlada a otestuje)
+  status_page: "https://roxiestreams.cc"
+  link_hub: "https://guns.lol/roxiestreams"
+  # Fallback domeny (ciarkou oddelene) - pouziju sa, ked status page neodpovie
+  fallback_domains: "roxiestreams.info,roxiestreams.xyz,roxiestreams.cc"
+  # Aktivna domena - prepsiuje ju scraper, sluzi ako cache / priorita
+  active_domain: "roxiestreams.info"
+  # HTTP referer pre EXT-VLC-OPT (Jellyfin 10.9+ ho posiela cez ffmpeg)
+  referer: "https://roxiestreams.info/"
+  # Max. pocet event stranok na jeden beh scrapera
+  max_events: "25"
+  # Liga stranky, ktore scraper prehlada (relativne cesty na domene)
+  league_paths: "nba-streams,nfl-streams,nhl-streams,mlb-streams,ufc-streams,f1-streams,soccer-streams,boxing-streams"

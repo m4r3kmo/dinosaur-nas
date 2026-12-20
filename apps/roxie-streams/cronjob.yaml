@@ -1,0 +1,47 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: roxie-scraper
+  namespace: media
+  labels:
+    app.kubernetes.io/part-of: roxie-streams
+spec:
+  schedule: "7,37 * * * *"          # kazdych 30 min (mimo celej hodiny)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 600
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app: roxie-scraper
+        spec:
+          serviceAccountName: roxie-scraper
+          restartPolicy: Never
+          containers:
+            - name: scraper
+              image: python:3.12-alpine
+              command: ["python", "/app/scraper.py"]
+              env:
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+              volumeMounts:
+                - name: script
+                  mountPath: /app
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 128Mi
+          volumes:
+            - name: script
+              configMap:
+                name: roxie-scraper-script

@@ -1,0 +1,107 @@
+# RoxieStreams → Jellyfin (k3s)
+
+Live streamy z roxiestreams.info ako **M3U Tuner** v Jellyfin, nasadené cez GitOps.
+
+## Architektúra
+
+```javascript
+roxiestreams (aktívna doména)
+        │  1. domain resolution (status page → link hub → fallback → last known)
+        ▼
+CronJob roxie-scraper (Python, stdlib) ──► ConfigMap media/iptv-m3u (streams.m3u)
+        │                                        │
+        │ (NETRACKUJE ArgoCD)                    ▼
+        │                              Deployment roxie-m3u (nginx)
+        │                                        │
+        ▼                                        ▼
+   ConfigMap roxie-config          http://roxie-m3u.media.svc/streams.m3u
+   (domény, nastavenia)                      │
+                                      Jellyfin M3U Tuner
+```
+
+**Keď doménu zablokujú/seiznú:** scraper automaticky nájde novú cez `status_page`
+(roxiestreams.cc) a `link_hub` (guns.lol/roxiestreams), otestuje ju a uloží do
+`roxie-config → active_domain`. Jellyfin o ničom nevie, M3U URL sa nemení.
+Ručný zásah potrebuješ len ak všetky zdroje zlyhajú – vtedy uprav
+`fallback_domains` v `configmap-roxie.yaml`.
+
+## Inštalácia
+
+### ArgoCD (odporúčané – zrepo `dinosaur-nas`)
+
+```bash
+mkdir -p apps/roxie-streams
+# skopíruj obsah tohto foldera
+```
+
+Pridaj Application (alebo ho doplň do svojho existujúceho app-of-apps):
+
+```yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: roxie-streams
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: <URL>
+    targetRevision: HEAD
+    path: apps/roxie-streams
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: media
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+```
+
+### Bez ArgoCD
+
+```bash
+kubectl apply -k roxie-streams/
+```
+
+## Jellyfin (12.4)
+
+1. Dashboard → **Live TV → + (Tuner Devices) → M3U Tuner**
+2. **URL:** `http://roxie-m3u.media.svc/streams.m3u`
+3. Guide Data Providers: nenastavuj (stránka EPG neposkytuje)
+4. `#EXTVLCOPT` hlavičky (referer + user-agent) Jellyfin 10.9+ posiela cez ffmpeg –
+bez nich stream servery vracajú 403.
+
+## Súbory
+
+| Súbor | Účel |
+| --- | --- |
+| `configmap-roxie.yaml` | Konfigurácia – domény, referer, ligy (trackuje GitOps) |
+| `configmap-script.yaml` | Scraper Python skript (trackuje GitOps) |
+| `rbac.yaml` | ServiceAccount + Role (prístup len na 2 ConfigMapy) |
+| `deployment.yaml` | nginx servujúci streams.m3u + Service |
+| `cronjob.yaml` | Scraper každých 30 min |
+| `scraper.py` | Zdroják scrapera (ladenie, identický obsah ako v configmap-script.yaml) |
+
+**Pozor:** `iptv-m3u` ConfigMap vytvára scraper a **nie je v Git-e** –
+inak by ArgoCD neustále vracal drift.
+
+## Ladnie / troubleshooting
+
+```bash
+# logy posledného behu
+kubectl -n media logs job/$(kubectl -n media get jobs -l app=roxie-scraper --sort-by=.metadata.creationTimestamp -o name | tail -1)
+
+# aktuálny playlist
+kubectl -n media get cm iptv-m3u -o jsonpath='{.data.streams\.m3u}'
+
+# manuálne spustenie
+kubectl -n media create job --from=cronjob/roxie-scraper roxie-scraper-manual
+```
+
+**Keď nájde 0 streamov:** markup stránky sa zmenil. Uprav regexy v
+`scraper.py` (`EVENT_PATH_RE`, `M3U8_RE`, iframe logika) – section *Stream
+extraction*. Stránky z tejto rodiny menia štruktúru pomerne často.
+
+**Tokeny:** `.m3u8` URL obsahujú tokeny s platnosťou ~ hodiny. Scraper beží
+každých 30 min a Jellyfin si M3U reťahuje, takže platnosť drží. Ak stream
+vyprší počas sledovania, pomôže re-tune (prepnúť kanál a späť).
