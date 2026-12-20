@@ -26,7 +26,8 @@ data:
     REFERER = os.environ.get("REFERER", "https://roxiestreams.info/")
     PORT = int(os.environ.get("PORT", "8080"))
 
-    SESSION = creq.Session(impersonate="chrome126")
+    IMPERSONATE = os.environ.get("IMPERSONATE", "chrome")  # genericky = najnovsi podporovany
+    SESSION = creq.Session(impersonate=IMPERSONATE)
 
 
     def fetch(url, timeout=30):
@@ -95,6 +96,7 @@ data:
     if __name__ == "__main__":
         print(f"[proxy] listening on :{PORT}, referer={REFERER}", flush=True)
         ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+
 ---
 apiVersion: apps/v1
 kind: Deployment

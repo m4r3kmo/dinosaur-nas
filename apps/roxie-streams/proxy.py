@@ -15,7 +15,8 @@ from curl_cffi import requests as creq
 REFERER = os.environ.get("REFERER", "https://roxiestreams.info/")
 PORT = int(os.environ.get("PORT", "8080"))
 
-SESSION = creq.Session(impersonate="chrome126")
+IMPERSONATE = os.environ.get("IMPERSONATE", "chrome")  # genericky = najnovsi podporovany
+SESSION = creq.Session(impersonate=IMPERSONATE)
 
 
 def fetch(url, timeout=30):
