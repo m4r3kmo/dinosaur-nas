@@ -53,6 +53,7 @@ GETRANDOM_RE = re.compile(
 STREAM_DOMAINS_PATH = "domainsz77.txt"
 STREAM_FALLBACK_DOMAIN = "shadow-ran.online"
 DEFAULT_SUBDOMAIN = "admin2"
+PROXY_BASE = os.environ.get("PROXY_BASE", "http://roxie-proxy.media.svc")
 
 # Relativne cesty, ktore vyzeraju ako event/stranka so streamom (nie css/js/nav)
 EVENT_PATH_RE = re.compile(
@@ -87,17 +88,19 @@ def reachable(url, timeout=8):
         return False
 
 
-def stream_reachable(url, timeout=8):
-    """True len ak url vracia realny HLS playlist (nie parking/block page)."""
+def stream_reachable(url, timeout=15):
+    """True len ak url (cez proxy) vracia realny HLS playlist."""
+    check = f"{PROXY_BASE}/check?u={urllib.parse.quote(url, safe='')}"
     try:
-        req = urllib.request.Request(url, headers=HEADERS)
+        req = urllib.request.Request(check, headers=HEADERS)
         with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
-            if r.status != 200:
-                return False
-            chunk = r.read(4096)
-            return chunk.lstrip().startswith(b"#EXTM3U")
+            return r.status == 200
     except Exception:
         return False
+
+
+def proxied(url):
+    return f"{PROXY_BASE}/proxy?u={urllib.parse.quote(url, safe='')}"
 
 
 # ---------------- Kubernetes API ----------------
@@ -281,9 +284,9 @@ def build_stream_url(stream_path, subdomain, host_domains):
     sub = subdomain or DEFAULT_SUBDOMAIN
     for d in host_domains:
         if host_works(sub, d, stream_path):
-            return f"https://{sub}.{d}/{stream_path}"
-    # nic nefunguje - vrat prvu (Jellyfin dostane aspon platnu strukturu)
-    return f"https://{sub}.{host_domains[0]}/{stream_path}"
+            return proxied(f"https://{sub}.{d}/{stream_path}")
+    # nic nefunguje - vrat prvu cez proxy (fallback v riesi upstream)
+    return proxied(f"https://{sub}.{host_domains[0]}/{stream_path}")
 
 
 def extract_from_event(html, host_domains):

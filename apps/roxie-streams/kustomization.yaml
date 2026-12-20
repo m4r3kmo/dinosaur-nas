@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: media
 
 resources:
+  - deployment-proxy.yaml
   - configmap-roxie.yaml
   - configmap-script.yaml
   - rbac.yaml
