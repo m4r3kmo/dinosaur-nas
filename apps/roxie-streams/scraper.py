@@ -262,6 +262,9 @@ def entry_name(page_title, stream_url, path):
     """Ak ma stranka genericky titulok, pouzi nazov suboru zo stream URL."""
     t = page_title.lower()
     if t.startswith("roxiestreams") or "watch live sports" in t:
+        if "/proxy?u=" in stream_url:          # rozbal proxy URL
+            stream_url = urllib.parse.parse_qs(
+                urllib.parse.urlparse(stream_url).query).get("u", [stream_url])[0]
         fname = urllib.parse.urlparse(stream_url).path.rsplit("/", 1)[-1]
         base = re.sub(r"\.m3u8.*$", "", fname, flags=re.I)
         return base.upper() if base.islower() and len(base) <= 6 else base
@@ -303,10 +306,10 @@ def extract_from_event(html, host_domains):
         return out
     streams = M3U8_RE.findall(html)
     if streams:
-        return streams
+        return [proxied(s) for s in streams]
     m = CLAPPR_RE.search(html)
     if m and (".m3u8" in m.group(1) or "/live/" in m.group(1)):
-        return [m.group(1)]
+        return [proxied(m.group(1))]
     for src in IFRAME_RE.findall(html)[:2]:
         if src.startswith("//"):
             src = "https:" + src
@@ -316,7 +319,7 @@ def extract_from_event(html, host_domains):
             sub = fetch(src, timeout=10)
             streams = M3U8_RE.findall(sub)
             if streams:
-                return streams
+                return [proxied(s) for s in streams]
         except Exception as e:
             log(f"WARN: iframe {src} failed: {e}")
     return []
