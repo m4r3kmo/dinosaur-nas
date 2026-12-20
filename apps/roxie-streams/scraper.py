@@ -418,6 +418,35 @@ LEAGUE_LOGO_CANDIDATES = {
     ],
 }
 
+LEAGUE_SPORT = {
+    "nba": "basketball", "nfl": "football", "nhl": "hockey",
+    "mlb": "baseball", "soccer": "soccer",
+    "fighting": "fighting", "ufc": "fighting", "boxing": "fighting",
+    "motorsports": "racing", "f1": "racing", "darts": "",
+    "": "",
+}
+
+FILE_SPORT = (("nba", "basketball"), ("nfl", "football"), ("nhl", "hockey"),
+              ("mlb", "baseball"), ("bein", "soccer"), ("sky", "soccer"),
+              ("prem", "soccer"), ("foot", "soccer"), ("golazo", "soccer"))
+
+
+def sport_resolve(league_hint, name, stream_url):
+    """Priorita: ligova stranka -> heuristiky z nazvu -> nazov suboru streamu."""
+    if league_hint:
+        return league_hint
+    s = sport_of(name)
+    if s != "tv":
+        return s
+    m = re.search(r"%2F([a-z0-9]+?)\d*\.m3u8", stream_url, re.I)
+    if m:
+        f = m.group(1)
+        for pref, sp in FILE_SPORT:
+            if f.startswith(pref):
+                return sp
+    return "tv"
+
+
 _logo_cache = {}
 
 
@@ -484,7 +513,7 @@ def crawl(domain, cfg):
             rel = urllib.parse.urlparse(raw).path or raw
             if rel not in seen:
                 seen.add(rel)
-                events.append((rel, lname))
+                events.append((rel, lname, LEAGUE_SPORT.get(lp, "")))
         time.sleep(0.5)
 
     if max_events <= 0:
@@ -493,7 +522,7 @@ def crawl(domain, cfg):
     host_domains = stream_host_domains(domain)
 
     entries = []
-    for path, lname in events[:max_events]:
+    for path, lname, lsport in events[:max_events]:
         url = urllib.parse.urljoin(base + "/", path)
         try:
             html = fetch(url, timeout=12)
@@ -507,18 +536,18 @@ def crawl(domain, cfg):
                 nm = entry_name(title, s, path, lname)
                 if i:
                     nm = f"{nm} (alt{i})"
-                entries.append((nm, s))
+                entries.append((nm, s, lsport))
                 log(f"OK: {nm} -> {s}")
         time.sleep(0.5)
 
     seen_urls = set()          # globalny dedup napriec strankami
-    entries = [(n, s) for n, s in entries if not (s in seen_urls or seen_urls.add(s))]
+    entries = [(n, s, sp) for n, s, sp in entries if not (s in seen_urls or seen_urls.add(s))]
 
     icons = {}    # textove SVG -> ConfigMap data
     logos = {}    # binarne logo -> ConfigMap binaryData
     lines = ["#EXTM3U"]
-    for name, stream in entries:
-        sport = sport_of(name)
+    for name, stream, lsport in entries:
+        sport = sport_resolve(lsport, name, stream)
         logo = league_logo(sport)
         if logo:
             ext = ".svg" if logo.lstrip()[:4] == b"<svg" else ".png"
