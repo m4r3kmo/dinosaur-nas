@@ -251,6 +251,16 @@ def extract_from_event(html, host_domains):
     return []
 
 
+def entry_name(page_title, stream_url, path):
+    """Ak ma stranka genericky titulok, pouzi nazov suboru zo stream URL."""
+    t = page_title.lower()
+    if t.startswith("roxiestreams") or "watch live sports" in t:
+        fname = urllib.parse.urlparse(stream_url).path.rsplit("/", 1)[-1]
+        base = re.sub(r"\.m3u8.*$", "", fname, flags=re.I)
+        return base.upper() if base.islower() and len(base) <= 6 else base
+    return page_title
+
+
 def crawl(domain, cfg):
     base = f"https://{domain}"
     league_paths = [p.strip() for p in cfg.get("league_paths", "").split(",") if p.strip()]
@@ -285,11 +295,13 @@ def crawl(domain, cfg):
             continue
         streams = extract_from_event(html, host_domains)
         if streams:
-            name = page_name(html, path)
-            entries.append((name, streams[0]))
-            log(f"OK: {name} -> {streams[0]}")
-            for extra in streams[1:3]:  # dalsie streamy tej istej udalosti
-                entries.append((f"{name} (alt)", extra))
+            title = page_name(html, path)
+            for i, s in enumerate(streams[:3]):
+                nm = entry_name(title, s, path)
+                if i:
+                    nm = f"{nm} (alt{i})"
+                entries.append((nm, s))
+                log(f"OK: {nm} -> {s}")
         time.sleep(0.5)
 
     lines = ["#EXTM3U"]
