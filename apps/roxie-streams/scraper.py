@@ -45,6 +45,7 @@ EVENT_PATH_RE = re.compile(
     r"[a-z0-9-]*(?:-vs-|-at-)[a-z0-9-]+)[\"']", re.I)
 
 SSL_CTX = ssl.create_default_context()
+SSL_CTX.load_verify_locations(cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
 
 
 def log(msg):
