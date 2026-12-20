@@ -1,3 +1,11 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: roxie-scraper
+  namespace: media
+  labels:
+    app.kubernetes.io/part-of: roxie-streams
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -17,3 +25,19 @@ rules:
   resources: ["configmaps"]
   resourceNames: ["roxie-config"]
   verbs: ["get", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: roxie-scraper
+  namespace: media
+  labels:
+    app.kubernetes.io/part-of: roxie-streams
+subjects:
+- kind: ServiceAccount
+  name: roxie-scraper
+  namespace: media
+roleRef:
+  kind: Role
+  name: roxie-scraper
+  apiGroup: rbac.authorization.k8s.io
