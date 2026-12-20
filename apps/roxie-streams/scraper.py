@@ -87,6 +87,19 @@ def reachable(url, timeout=8):
         return False
 
 
+def stream_reachable(url, timeout=8):
+    """True len ak url vracia realny HLS playlist (nie parking/block page)."""
+    try:
+        req = urllib.request.Request(url, headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
+            if r.status != 200:
+                return False
+            chunk = r.read(4096)
+            return chunk.lstrip().startswith(b"#EXTM3U")
+    except Exception:
+        return False
+
+
 # ---------------- Kubernetes API ----------------
 
 def k8s(method, path, payload=None):
@@ -255,10 +268,10 @@ def entry_name(page_title, stream_url, path):
 _reach_cache = {}   # (sub, domain) -> bool, testovane raz za beh
 
 
-def host_works(sub, domain):
+def host_works(sub, domain, sample_path):
     key = (sub, domain)
     if key not in _reach_cache:
-        _reach_cache[key] = reachable(f"https://{sub}.{domain}/", timeout=8)
+        _reach_cache[key] = stream_reachable(f"https://{sub}.{domain}/{sample_path}")
         time.sleep(0.2)
     return _reach_cache[key]
 
@@ -267,7 +280,7 @@ def build_stream_url(stream_path, subdomain, host_domains):
     """Replicates site JS: https://{sub}.{domain}/{path}, first reachable wins."""
     sub = subdomain or DEFAULT_SUBDOMAIN
     for d in host_domains:
-        if host_works(sub, d):
+        if host_works(sub, d, stream_path):
             return f"https://{sub}.{d}/{stream_path}"
     # nic nefunguje - vrat prvu (Jellyfin dostane aspon platnu strukturu)
     return f"https://{sub}.{host_domains[0]}/{stream_path}"
