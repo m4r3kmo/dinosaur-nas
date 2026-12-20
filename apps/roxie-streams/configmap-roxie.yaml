@@ -8,9 +8,9 @@ metadata:
 data:
   # Zdroje pre zistenie aktualnej domeny (scraper ich prehlada a otestuje)
   status_page: "https://roxiestreams.cc"
-  link_hub: "https://guns.lol/roxiestreams"
+  link_hub: ""                      # guns.lol je JS-only, server-side nepouzitelny
   # Fallback domeny (ciarkou oddelene) - pouziju sa, ked status page neodpovie
-  fallback_domains: "roxiestreams.info,roxiestreams.xyz,roxiestreams.cc"
+  fallback_domains: "roxiestreams.info,roxiestreams.su,roxiestreams.xyz,roxiestreams.cc"
   # Aktivna domena - prepsiuje ju scraper, sluzi ako cache / priorita
   active_domain: "roxiestreams.info"
   # HTTP referer pre EXT-VLC-OPT (Jellyfin 10.9+ ho posiela cez ffmpeg)

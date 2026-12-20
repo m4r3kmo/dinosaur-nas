@@ -45,7 +45,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: <URL>
+    repoURL: <tvoj-repo-url>
     targetRevision: HEAD
     path: apps/roxie-streams
   destination:
@@ -98,10 +98,16 @@ kubectl -n media get cm iptv-m3u -o jsonpath='{.data.streams\.m3u}'
 kubectl -n media create job --from=cronjob/roxie-scraper roxie-scraper-manual
 ```
 
-**Keď nájde 0 streamov:** markup stránky sa zmenil. Uprav regexy v
-`scraper.py` (`EVENT_PATH_RE`, `M3U8_RE`, iframe logika) – section *Stream
-extraction*. Stránky z tejto rodiny menia štruktúru pomerne často.
+**Ako stránka skladá stream URL:** player volá `getRandomStream('<subor>.m3u8', '<sub>')`,
+ktorý poskladá `https://<sub|admin2>.<doména-z-domainsz77.txt>/<subor>` (fallback
+`shadow-ran.online`). Scraper replikuje túto logiku – `GETRANDOM_RE` +
+`build_stream_url()` + `stream_host_domains()` v `scraper.py`. Žiadne tokeny,
+URL držia, kým sa nezmení zoznam v `domainsz77.txt`.
 
-**Tokeny:** `.m3u8` URL obsahujú tokeny s platnosťou ~ hodiny. Scraper beží
-každých 30 min a Jellyfin si M3U reťahuje, takže platnosť drží. Ak stream
-vyprší počas sledovania, pomôže re-tune (prepnúť kanál a späť).
+**Keď nájde 0 streamov:** markup stránky sa zmenil. Uprav regexy v
+`scraper.py` (`EVENT_PATH_RE`, `GETRANDOM_RE`) – section *Stream extraction*.
+Stránky z tejto rodiny menia štruktúru pomerne často.
+
+**Životnosť URL:** stream URL sú netokenizované – držia, kým sa nezmení
+`domainsz77.txt` alebo názov súboru. Scraper pre istotu beží každých 30 min
+a testuje dosiahnuteľnosť každej stream domény.
