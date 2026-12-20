@@ -221,6 +221,16 @@ data:
         return fallback
 
 
+    def entry_name(page_title, stream_url, path):
+        """Ak ma stranka genericky titulok, pouzi nazov suboru zo stream URL."""
+        t = page_title.lower()
+        if t.startswith("roxiestreams") or "watch live sports" in t:
+            fname = urllib.parse.urlparse(stream_url).path.rsplit("/", 1)[-1]
+            base = re.sub(r"\.m3u8.*$", "", fname, flags=re.I)
+            return base.upper() if base.islower() and len(base) <= 6 else base
+        return page_title
+
+
     def build_stream_url(stream_path, subdomain, host_domains):
         """Replicates site JS: https://{sub}.{domain}/{path}, first reachable wins."""
         sub = subdomain or DEFAULT_SUBDOMAIN
@@ -266,16 +276,6 @@ data:
         return []
 
 
-    def entry_name(page_title, stream_url, path):
-        """Ak ma stranka genericky titulok, pouzi nazov suboru zo stream URL."""
-        t = page_title.lower()
-        if t.startswith("roxiestreams") or "watch live sports" in t:
-            fname = urllib.parse.urlparse(stream_url).path.rsplit("/", 1)[-1]
-            base = re.sub(r"\.m3u8.*$", "", fname, flags=re.I)
-            return base.upper() if base.islower() and len(base) <= 6 else base
-        return page_title
-
-
     def crawl(domain, cfg):
         base = f"https://{domain}"
         league_paths = [p.strip() for p in cfg.get("league_paths", "").split(",") if p.strip()]
@@ -297,6 +297,8 @@ data:
                     events.append(rel)
             time.sleep(0.5)
 
+        if max_events <= 0:
+            max_events = len(events)   # 0 = vsetky
         log(f"found {len(events)} event links, scanning up to {max_events}")
         host_domains = stream_host_domains(domain)
 
@@ -318,6 +320,9 @@ data:
                     entries.append((nm, s))
                     log(f"OK: {nm} -> {s}")
             time.sleep(0.5)
+
+        seen_urls = set()          # globalny dedup napriec strankami
+        entries = [(n, s) for n, s in entries if not (s in seen_urls or seen_urls.add(s))]
 
         lines = ["#EXTM3U"]
         for name, stream in entries:
