@@ -123,11 +123,41 @@ def save_active_domain(domain):
     log(f"active_domain updated -> {domain}")
 
 
-def publish_m3u(content, stream_count):
+def build_xmltv(names):
+    """Syntheticke EPG: 6h bloky na kanal, aby Jellyfin home ukazoval 'On Now'."""
+    from xml.sax.saxutils import escape
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    start = (now - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=4)
+
+    def ts(dt):
+        return dt.strftime("%Y%m%d%H%M%S +0000")
+
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<tv generator-info-name="roxie-scraper">']
+    for name in names:
+        out.append(f'  <channel id="{escape(name)}">'
+                   f'<display-name>{escape(name)}</display-name></channel>')
+    block = timedelta(hours=6)
+    t = start
+    while t < end:
+        t2 = t + block
+        for name in names:
+            out.append(f'  <programme start="{ts(t)}" stop="{ts(t2)}" '
+                       f'channel="{escape(name)}">'
+                       f'<title>{escape(name)} - Live</title></programme>')
+        t = t2
+    out.append('</tv>')
+    return "\n".join(out) + "\n"
+
+
+def publish_m3u(content, xmltv, stream_count):
     body = {
         "metadata": {"name": M3U_CM, "namespace": NS,
                      "labels": {"app.kubernetes.io/part-of": "roxie-streams"}},
-        "data": {"streams.m3u": content, "status": f"{stream_count} streams"},
+        "data": {"streams.m3u": content, "guide.xml": xmltv, "status": f"{stream_count} streams"},
     }
     path = f"/api/v1/namespaces/{NS}/configmaps/{M3U_CM}"
     if k8s("GET", path):
@@ -338,7 +368,8 @@ def main():
     m3u, count = crawl(domain, cfg)
     if count == 0:
         log("WARN: 0 streams found - site markup probably changed, tune regexes in scraper.py")
-    publish_m3u(m3u, count)
+    names = re.findall(r'tvg-name="([^"]+)"', m3u)
+    publish_m3u(m3u, build_xmltv(names), count)
 
 
 if __name__ == "__main__":
