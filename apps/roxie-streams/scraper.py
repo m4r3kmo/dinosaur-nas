@@ -92,6 +92,7 @@ def reachable(url, timeout=8):
 def k8s(method, path, payload=None):
     sa = "/var/run/secrets/kubernetes.io/serviceaccount"
     token = open(f"{sa}/token").read().strip()
+    ctx = ssl.create_default_context(cafile=f"{sa}/ca.crt")
     req = urllib.request.Request(
         f"https://kubernetes.default.svc{path}",
         method=method,
@@ -100,7 +101,7 @@ def k8s(method, path, payload=None):
                  "Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(req, context=SSL_CTX, timeout=15) as r:
+        with urllib.request.urlopen(req, context=ctx, timeout=15) as r:
             raw = r.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
