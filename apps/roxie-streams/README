@@ -111,3 +111,29 @@ Stránky z tejto rodiny menia štruktúru pomerne často.
 **Životnosť URL:** stream URL sú netokenizované – držia, kým sa nezmení
 `domainsz77.txt` alebo názov súboru. Scraper pre istotu beží každých 30 min
 a testuje dosiahnuteľnosť každej stream domény.
+
+
+roxiestreams.info (doména sa môže meniť)
+        │
+        ▼
+CronJob roxie-scraper (1×/hod, TTL cleanup)
+  ├─ domain failover: status page → fallback list → last known
+  ├─ homepage + ligy → event stránky
+  ├─ getRandomStream('<file>', '<sub>') extrakcia + dedup
+  ├─ reachability cez proxy /check (#EXTM3U guard proti parking stránkam)
+  └─ publish: ConfigMap iptv-m3u { streams.m3u, guide.xml, status }
+        │
+        ▼
+┌─────────────────┐     ┌──────────────────┐
+│ nginx roxie-m3u │◄────│ Jellyfin M3U     │
+│ (streams+guide) │     │ tuner + XmlTV    │
+└─────────────────┘     └────────┬─────────┘
+                                 │ http://roxie-proxy.../proxy?u=...
+                                 ▼
+                        ┌──────────────────┐
+                        │ roxie-proxy      │
+                        │ curl_cffi chrome │
+                        │ + Referer header │
+                        └────────┬─────────┘
+                                 ▼
+                        formaturamaxi.com.br (WAF bypassed)

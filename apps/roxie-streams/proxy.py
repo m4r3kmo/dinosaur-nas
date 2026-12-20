@@ -7,6 +7,7 @@ Endpoints:
   GET /health          - 200
 """
 import os
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, quote, urljoin
 
@@ -16,12 +17,20 @@ REFERER = os.environ.get("REFERER", "https://roxiestreams.info/")
 PORT = int(os.environ.get("PORT", "8080"))
 
 IMPERSONATE = os.environ.get("IMPERSONATE", "chrome")  # genericky = najnovsi podporovany
-SESSION = creq.Session(impersonate=IMPERSONATE)
+_local = threading.local()          # curl_cffi Session NIE JE thread-safe
+
+
+def get_session():
+    s = getattr(_local, "s", None)
+    if s is None:
+        s = creq.Session(impersonate=IMPERSONATE)
+        _local.s = s
+    return s
 
 
 def fetch(url, timeout=30):
-    return SESSION.get(url, headers={"Referer": REFERER, "Accept": "*/*"},
-                       timeout=timeout, allow_redirects=True)
+    return get_session().get(url, headers={"Referer": REFERER, "Accept": "*/*"},
+                             timeout=timeout, allow_redirects=True)
 
 
 class Handler(BaseHTTPRequestHandler):
