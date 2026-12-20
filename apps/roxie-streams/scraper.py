@@ -61,6 +61,28 @@ EVENT_PATH_RE = re.compile(
     r"(?:[a-z0-9-]+/)?(?:watch|stream|event|game|live|match)?"
     r"[a-z0-9-]*(?:-vs-|-at-)[a-z0-9-]+))[\"']", re.I)
 
+EVENT_ANCHOR_RE = re.compile(
+    r"<a[^>]+href=[\"']((?:https?://[^\"']*)?/(?:[a-z0-9-]+-streams-\d+|"
+    r"(?:[a-z0-9-]+/)?(?:watch|stream|event|game|live|match)?"
+    r"[a-z0-9-]*(?:-vs-|-at-)[a-z0-9-]+))[\"'][^>]*>(.*?)</a>",
+    re.I | re.S)
+
+GENERIC_TEXT_RE = re.compile(
+    r"^(watch|live|stream|streams|click|here|link|play|now|hd|4k|free|online"
+    r"|channel|channels|tv|home|back|game|event)$", re.I)
+
+
+def clean_link_text(s):
+    """Text z odkazu -> cisty nazov eventu; genericke/odpad -> ''."""
+    s = TAG_RE.sub("", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    if len(s) < 3 or "roxiestream" in s.lower():
+        return ""
+    if GENERIC_TEXT_RE.match(s):
+        return ""
+    return s[:80]
+
+
 SSL_CTX = ssl.create_default_context()
 
 
@@ -153,14 +175,15 @@ def build_xmltv(names):
 
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<tv generator-info-name="roxie-scraper">']
-    for name in names:
+    for name, icon in names:
         out.append(f'  <channel id="{escape(name)}">'
-                   f'<display-name>{escape(name)}</display-name></channel>')
+                   f'<display-name>{escape(name)}</display-name>'
+                   f'<icon src="{escape(icon)}"/></channel>')
     block = timedelta(hours=6)
     t = start
     while t < end:
         t2 = t + block
-        for name in names:
+        for name, icon in names:
             out.append(f'  <programme start="{ts(t)}" stop="{ts(t2)}" '
                        f'channel="{escape(name)}">'
                        f'<title>{escape(name)} - Live</title></programme>')
@@ -169,11 +192,12 @@ def build_xmltv(names):
     return "\n".join(out) + "\n"
 
 
-def publish_m3u(content, xmltv, stream_count):
+def publish_m3u(content, xmltv, icons, stream_count):
     body = {
         "metadata": {"name": M3U_CM, "namespace": NS,
                      "labels": {"app.kubernetes.io/part-of": "roxie-streams"}},
-        "data": {"streams.m3u": content, "guide.xml": xmltv, "status": f"{stream_count} streams"},
+        "data": {"streams.m3u": content, "guide.xml": xmltv,
+                 "status": f"{stream_count} streams", **icons},
     }
     path = f"/api/v1/namespaces/{NS}/configmaps/{M3U_CM}"
     if k8s("GET", path):
@@ -258,8 +282,10 @@ def page_name(html, fallback):
     return fallback
 
 
-def entry_name(page_title, stream_url, path):
-    """Ak ma stranka genericky titulok, pouzi nazov suboru zo stream URL."""
+def entry_name(page_title, stream_url, path, preferred=""):
+    """Priorita: text linku -> titulok stranky -> nazov suboru zo stream URL."""
+    if preferred:
+        return preferred
     t = page_title.lower()
     if t.startswith("roxiestreams") or "watch live sports" in t:
         if "/proxy?u=" in stream_url:          # rozbal proxy URL
@@ -325,6 +351,47 @@ def extract_from_event(html, host_domains):
     return []
 
 
+ICON_BASE = "http://roxie-m3u.media.svc"
+ICON_COLORS = {
+    "soccer": "#16a34a", "basketball": "#ea580c", "football": "#b45309",
+    "hockey": "#0284c7", "baseball": "#dc2626", "fighting": "#be123c",
+    "racing": "#7c3aed", "tv": "#475569",
+}
+
+
+def sport_of(name):
+    n = re.sub(r"\s*\(alt\d+\)$", "", name, flags=re.I).upper()
+    if n.startswith("NBA") or "BASKET" in n:
+        return "basketball"
+    if n.startswith("NFL") or "REDZONE" in n:
+        return "football"
+    if n.startswith("NHL") or "HOCKEY" in n:
+        return "hockey"
+    if n.startswith("MLB"):
+        return "baseball"
+    if n.startswith(("PPV", "UFC", "BOX", "FIGHT", "DART")):
+        return "fighting"
+    if "MOTORSPORT" in n or n.startswith("F1") or " RACE" in n:
+        return "racing"
+    if n.startswith(("BEIN", "SKY", "PREM", "FOOT", "GOLAZO", "DEP", "MAIN",
+                     "USA", "NOW", "EVER", "CBS", "FS1", "FS2", "ESPN", "TNT",
+                     "GOLF", "TENN", "DAZN", "UNI", "TUDN", "PEACOCK", "SPORT")):
+        return "soccer"
+    return "tv"
+
+
+def channel_icon(name):
+    """SVG ikona podla sportu; vracia (url, svg)."""
+    color = ICON_COLORS[sport_of(name)]
+    safe = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "ch"
+    label = re.sub(r"[^A-Za-z0-9]", "", name)[:5].upper() or "TV"
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180">'
+           f'<rect width="320" height="180" rx="16" fill="{color}"/>'
+           f'<text x="160" y="112" font-family="Arial,sans-serif" font-size="54" '
+           f'font-weight="bold" fill="#fff" text-anchor="middle">{label}</text></svg>')
+    return f"{ICON_BASE}/icon-{safe}.svg", svg
+
+
 def crawl(domain, cfg):
     base = f"https://{domain}"
     league_paths = [p.strip() for p in cfg.get("league_paths", "").split(",") if p.strip()]
@@ -339,12 +406,13 @@ def crawl(domain, cfg):
         except Exception as e:
             log(f"WARN: league page {lp}: {e}")
             continue
-        for path in EVENT_PATH_RE.findall(html):
+        for m in EVENT_ANCHOR_RE.finditer(html):
+            raw, lname = m.group(1), clean_link_text(m.group(2))
             # normalizuj na relativnu cestu (dedup napr. /x vs https://mirror/x)
-            rel = urllib.parse.urlparse(path).path or path
+            rel = urllib.parse.urlparse(raw).path or raw
             if rel not in seen:
                 seen.add(rel)
-                events.append(rel)
+                events.append((rel, lname))
         time.sleep(0.5)
 
     if max_events <= 0:
@@ -353,7 +421,7 @@ def crawl(domain, cfg):
     host_domains = stream_host_domains(domain)
 
     entries = []
-    for path in events[:max_events]:
+    for path, lname in events[:max_events]:
         url = urllib.parse.urljoin(base + "/", path)
         try:
             html = fetch(url, timeout=12)
@@ -364,7 +432,7 @@ def crawl(domain, cfg):
         if streams:
             title = page_name(html, path)
             for i, s in enumerate(streams[:3]):
-                nm = entry_name(title, s, path)
+                nm = entry_name(title, s, path, lname)
                 if i:
                     nm = f"{nm} (alt{i})"
                 entries.append((nm, s))
@@ -374,15 +442,18 @@ def crawl(domain, cfg):
     seen_urls = set()          # globalny dedup napriec strankami
     entries = [(n, s) for n, s in entries if not (s in seen_urls or seen_urls.add(s))]
 
+    icons = {}
     lines = ["#EXTM3U"]
     for name, stream in entries:
+        icon_url, icon_svg = channel_icon(name)
+        icons[icon_url.rsplit("/", 1)[-1]] = icon_svg
         lines += [
-            f'#EXTINF:-1 tvg-name="{name}" group-title="Roxie",{name}',
+            f'#EXTINF:-1 tvg-name="{name}" tvg-logo="{icon_url}" group-title="Roxie",{name}',
             f"#EXTVLCOPT:http-referrer={referer}",
             f"#EXTVLCOPT:http-user-agent={UA}",
             stream,
         ]
-    return "\n".join(lines) + "\n", len(entries)
+    return "\n".join(lines) + "\n", len(entries), icons
 
 
 def main():
@@ -393,11 +464,11 @@ def main():
         sys.exit(1)
     log(f"using domain: {domain}")
 
-    m3u, count = crawl(domain, cfg)
+    m3u, count, icons = crawl(domain, cfg)
     if count == 0:
         log("WARN: 0 streams found - site markup probably changed, tune regexes in scraper.py")
-    names = re.findall(r'tvg-name="([^"]+)"', m3u)
-    publish_m3u(m3u, build_xmltv(names), count)
+    meta = re.findall(r'tvg-name="([^"]+)" tvg-logo="([^"]+)"', m3u)
+    publish_m3u(m3u, build_xmltv(meta), icons, count)
 
 
 if __name__ == "__main__":
