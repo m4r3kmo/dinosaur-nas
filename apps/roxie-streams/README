@@ -137,3 +137,16 @@ CronJob roxie-scraper (1×/hod, TTL cleanup)
                         └────────┬─────────┘
                                  ▼
                         formaturamaxi.com.br (WAF bypassed)
+
+# 1. vynut refresh + sync
+kubectl -n argocd annotate app roxie-streams argocd.argoproj.io/refresh=hard --overwrite
+kubectl -n argocd patch app roxie-streams --type merge -p '{"operation":{"sync":{}}}'
+
+# 2. over, ze sa hashy zhoduju
+kubectl -n argocd get app roxie-streams -o jsonpath='{.status.sync.revision}'; echo
+git -C ~/dinosaur-nas rev-parse HEAD
+
+# 3. az potom over ConfigMap a test
+kubectl -n media get cm roxie-scraper-script -o jsonpath='{.data.scraper\.py}' | grep -c sport_resolve
+kubectl -n media create job --from=cronjob/roxie-scraper roxie-test25
+kubectl -n media logs -l job-name=roxie-test25 -f | grep -E "logo"

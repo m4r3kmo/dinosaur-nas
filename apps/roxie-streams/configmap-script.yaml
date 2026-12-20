@@ -398,32 +398,32 @@ data:
 
     LEAGUE_LOGO_CANDIDATES = {
         "basketball": [
+            "https://commons.wikimedia.org/wiki/Special:FilePath/National_Basketball_Association_logo_2017-present.svg?width=240",
             "https://upload.wikimedia.org/wikipedia/en/0/03/NBA_logo.png",
-            "https://upload.wikimedia.org/wikipedia/en/thumb/0/03/NBA_logo.png/240px-NBA_logo.png",
         ],
         "football": [
             "https://upload.wikimedia.org/wikipedia/en/a/a2/National_Football_League_logo.svg",
-            "https://upload.wikimedia.org/wikipedia/en/thumb/a/a2/National_Football_League_logo.svg/240px-National_Football_League_logo.svg.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/National_Football_League_logo.svg?width=240",
         ],
         "hockey": [
-            "https://upload.wikimedia.org/wikipedia/en/3/3a/NHL_shield.png",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/NHL_shield.svg/240px-NHL_shield.svg.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/National_Hockey_League_shield_(2).svg?width=240",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/National_Hockey_League_shield.svg?width=240",
         ],
         "baseball": [
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Major_League_Baseball_logo.svg?width=240",
             "https://upload.wikimedia.org/wikipedia/en/a/a6/Major_League_Baseball_logo.svg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Major_League_Baseball_logo.svg/240px-Major_League_Baseball_logo.svg.png",
         ],
         "soccer": [
             "https://upload.wikimedia.org/wikipedia/en/f/f2/Premier_League_Logo.svg",
-            "https://upload.wikimedia.org/wikipedia/en/thumb/f/f2/Premier_League_Logo.svg/240px-Premier_League_Logo.svg.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Premier_League_Logo.svg?width=240",
         ],
         "fighting": [
-            "https://upload.wikimedia.org/wikipedia/en/0/0d/UFC_logo.svg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/UFC_Logo.svg/240px-UFC_Logo.svg.png",
+            "https://en.wikipedia.org/wiki/Special:FilePath/Ultimate_Fighting_Championship_logo.svg?width=240",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/UFC_logo.svg?width=240",
         ],
         "racing": [
             "https://upload.wikimedia.org/wikipedia/commons/3/33/F1_logo.svg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/F1_logo.svg/240px-F1_logo.svg.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/F1_logo.svg?width=240",
         ],
     }
 
