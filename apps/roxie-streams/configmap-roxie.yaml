@@ -18,4 +18,4 @@ data:
   # Max. pocet event stranok na jeden beh scrapera
   max_events: "25"
   # Liga stranky, ktore scraper prehlada (relativne cesty na domene)
-  league_paths: "nba-streams,nfl-streams,nhl-streams,mlb-streams,ufc-streams,f1-streams,soccer-streams,boxing-streams"
+  league_paths: "nba,nfl,nhl,mlb,fighting,motorsports,soccer,darts"
