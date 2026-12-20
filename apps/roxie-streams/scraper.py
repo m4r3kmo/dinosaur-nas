@@ -41,8 +41,9 @@ TAG_RE = re.compile(r"<[^>]+>")
 
 # Relativne cesty, ktore vyzeraju ako event/stranka so streamom (nie css/js/nav)
 EVENT_PATH_RE = re.compile(
-    r"href=[\"'](/(?:[a-z0-9-]+/)?(?:watch|stream|event|game|live|match)?"
-    r"[a-z0-9-]*(?:-vs-|-at-)[a-z0-9-]+)[\"']", re.I)
+    r"href=[\"']((?:https?://[^\"']*)?/(?:[a-z0-9-]+-streams-\d+|"
+    r"(?:[a-z0-9-]+/)?(?:watch|stream|event|game|live|match)?"
+    r"[a-z0-9-]*(?:-vs-|-at-)[a-z0-9-]+))[\"']", re.I)
 
 SSL_CTX = ssl.create_default_context()
 SSL_CTX.load_verify_locations(cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
