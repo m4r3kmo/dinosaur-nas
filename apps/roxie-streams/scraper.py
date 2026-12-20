@@ -80,6 +80,10 @@ def clean_link_text(s):
         return ""
     if GENERIC_TEXT_RE.match(s):
         return ""
+    if re.search(r"\b(19|20)\d{2}\b", s):          # obsahuje rok -> schedule text
+        return ""
+    if len(s.split()) > 9:                            # prilis dlhe -> menu/nav text
+        return ""
     return s[:80]
 
 
