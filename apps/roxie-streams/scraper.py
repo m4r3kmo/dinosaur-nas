@@ -2,7 +2,7 @@
 """RoxieStreams -> M3U updater (runs in-cluster as a CronJob).
 
 Flow:
-  1. Resolve working site domain (status page -> link hub -> fallback -> last known)
+  1. Resolve working site domain (status page -> fallback -> last known)
   2. Fetch domainsz77.txt (list of stream host domains) from the site
   3. Crawl league/event pages, extract getRandomStream('<file>', '<sub>') calls
   4. Build stream URL https://<sub>.<domain>/<file> (first reachable domain wins)
@@ -36,7 +36,7 @@ NS = os.environ.get("POD_NAMESPACE", "media")
 CFG_CM = "roxie-config"
 M3U_CM = "iptv-m3u"
 
-# roxie* domény s aj bez https:// (status page ich často dáva ako holý text)
+# roxie* domeny s aj bez https:// (status page ich casto dava ako holy text)
 DOMAIN_RE = re.compile(
     r"(?:https?://(?:www\.)?)?\b([a-z0-9-]*roxiestreams[a-z0-9-]*\.[a-z]{2,})\b", re.I)
 M3U8_RE = re.compile(r"https?://[^\"'<>\s]+?\.m3u8[^\"'<>\s]*")
@@ -46,10 +46,10 @@ TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 H1_RE = re.compile(r"<h1[^>]*>(.*?)</h1>", re.I | re.S)
 TAG_RE = re.compile(r"<[^>]+>")
 
-# volania getRandomStream('<subor.m3u8>'[, '<subdoména>']) z HTML event stránky
+# volania getRandomStream('<subor.m3u8>'[, '<subdomena>']) z HTML event stranky
 GETRANDOM_RE = re.compile(
     r"getRandomStream\(\s*'([^']+?\.m3u8)'(?:\s*,\s*'([^']+?)')?\s*\)")
-# externý súbor so zoznamom stream domén (načítava ho player JS)
+# externy subor so zoznamom stream domen (nacitava ho player JS)
 STREAM_DOMAINS_PATH = "domainsz77.txt"
 STREAM_FALLBACK_DOMAIN = "shadow-ran.online"
 DEFAULT_SUBDOMAIN = "admin2"
@@ -213,108 +213,4 @@ def page_name(html, fallback):
 
 def build_stream_url(stream_path, subdomain, host_domains):
     """Replicates site JS: https://{sub}.{domain}/{path}, first reachable wins."""
-    sub = subdomain or DEFAULT_SUBDOMAIN
-    for d in host_domains:
-        url = f"https://{sub}.{d}/{stream_path}"
-        if reachable(url, timeout=8):
-            return url
-        time.sleep(0.2)
-    # nič nefunguje - vráť prvú (Jellyfin dostane aspoň platnú štruktúru)
-    return f"https://{sub}.{host_domains[0]}/{stream_path}"
-
-
-def extract_from_event(html, host_domains):
-    """Primary: getRandomStream('file.m3u8', 'sub') calls from the page.
-    Fallback: raw m3u8 / clappr source / one iframe level."""
-    calls = GETRANDOM_RE.findall(html)
-    if calls:
-        return [build_stream_url(p, s, host_domains) for p, s in calls]
-    streams = M3U8_RE.findall(html)
-    if streams:
-        return streams
-    m = CLAPPR_RE.search(html)
-    if m and (".m3u8" in m.group(1) or "/live/" in m.group(1)):
-        return [m.group(1)]
-    for src in IFRAME_RE.findall(html)[:2]:
-        if src.startswith("//"):
-            src = "https:" + src
-        if not src.startswith("http"):
-            continue
-        try:
-            sub = fetch(src, timeout=10)
-            streams = M3U8_RE.findall(sub)
-            if streams:
-                return streams
-        except Exception as e:
-            log(f"WARN: iframe {src} failed: {e}")
-    return []
-
-
-def crawl(domain, cfg):
-    base = f"https://{domain}"
-    league_paths = [p.strip() for p in cfg.get("league_paths", "").split(",") if p.strip()]
-    max_events = int(cfg.get("max_events", "25"))
-    referer = cfg.get("referer", base + "/")
-
-    events, seen = [], set()
-    for lp in league_paths:
-        try:
-            html = fetch(f"{base}/{lp}", timeout=12)
-        except Exception as e:
-            log(f"WARN: league page {lp}: {e}")
-            continue
-        for path in EVENT_PATH_RE.findall(html):
-            # normalizuj na relatívnu cestu (dedup napr. /x vs https://mirror/x)
-            rel = urllib.parse.urlparse(path).path or path
-            if rel not in seen:
-                seen.add(rel)
-                events.append(rel)
-        time.sleep(0.5)
-
-    log(f"found {len(events)} event links, scanning up to {max_events}")
-    host_domains = stream_host_domains(domain)
-
-    entries = []
-    for path in events[:max_events]:
-        url = urllib.parse.urljoin(base + "/", path)
-        try:
-            html = fetch(url, timeout=12)
-        except Exception as e:
-            log(f"WARN: event {url}: {e}")
-            continue
-        streams = extract_from_event(html, host_domains)
-        if streams:
-            name = page_name(html, path)
-            entries.append((name, streams[0]))
-            log(f"OK: {name} -> {streams[0]}")
-            for extra in streams[1:3]:  # dalsie streamy tej istej udalosti
-                entries.append((f"{name} (alt)", extra))
-        time.sleep(0.5)
-
-    lines = ["#EXTM3U"]
-    for name, stream in entries:
-        lines += [
-            f'#EXTINF:-1 tvg-name="{name}" group-title="Roxie",{name}',
-            f"#EXTVLCOPT:http-referrer={referer}",
-            f"#EXTVLCOPT:http-user-agent={UA}",
-            stream,
-        ]
-    return "\n".join(lines) + "\n", len(entries)
-
-
-def main():
-    cfg = read_config()
-    domain = resolve_domain(cfg)
-    if not domain:
-        log("ERROR: no working domain found - check status_page / fallback_domains in roxie-config")
-        sys.exit(1)
-    log(f"using domain: {domain}")
-
-    m3u, count = crawl(domain, cfg)
-    if count == 0:
-        log("WARN: 0 streams found - site markup probably changed, tune regexes in scraper.py")
-    publish_m3u(m3u, count)
-
-
-if __name__ == "__main__":
-    main()
+    sub
