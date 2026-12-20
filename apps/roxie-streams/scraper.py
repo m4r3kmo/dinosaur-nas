@@ -393,8 +393,8 @@ LEAGUE_LOGO_CANDIDATES = {
         "https://upload.wikimedia.org/wikipedia/en/0/03/NBA_logo.png",
     ],
     "football": [
-        "https://upload.wikimedia.org/wikipedia/en/a/a2/National_Football_League_logo.svg",
         "https://commons.wikimedia.org/wiki/Special:FilePath/National_Football_League_logo.svg?width=240",
+        "https://upload.wikimedia.org/wikipedia/en/a/a2/National_Football_League_logo.svg",
     ],
     "hockey": [
         "https://commons.wikimedia.org/wiki/Special:FilePath/National_Hockey_League_shield_(2).svg?width=240",
@@ -405,8 +405,8 @@ LEAGUE_LOGO_CANDIDATES = {
         "https://upload.wikimedia.org/wikipedia/en/a/a6/Major_League_Baseball_logo.svg",
     ],
     "soccer": [
-        "https://upload.wikimedia.org/wikipedia/en/f/f2/Premier_League_Logo.svg",
         "https://commons.wikimedia.org/wiki/Special:FilePath/Premier_League_Logo.svg?width=240",
+        "https://upload.wikimedia.org/wikipedia/en/f/f2/Premier_League_Logo.svg",
     ],
     "fighting": [
         "https://en.wikipedia.org/wiki/Special:FilePath/Ultimate_Fighting_Championship_logo.svg?width=240",
