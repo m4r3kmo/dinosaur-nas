@@ -283,7 +283,8 @@ data:
         referer = cfg.get("referer", base + "/")
 
         events, seen = [], set()
-        for lp in league_paths:
+        # homepage ("") vzdy - obsahuje priame linky na *-streams-N stranky
+        for lp in [""] + league_paths:
             try:
                 html = fetch(f"{base}/{lp}", timeout=12)
             except Exception as e:

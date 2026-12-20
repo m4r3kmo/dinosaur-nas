@@ -18,4 +18,4 @@ data:
   # Max. pocet event stranok na jeden beh scrapera (0 = vsetky)
   max_events: "0"
   # Liga stranky v poradi priority - soccer, nba, nhl, fighting prve
-  league_paths: "soccer-streams,nba-streams,nhl-streams,ufc-streams,boxing-streams,nfl-streams,mlb-streams,f1-streams"
+  league_paths: "soccer,nba,nhl,fighting,nfl,mlb,motorsports,darts"
