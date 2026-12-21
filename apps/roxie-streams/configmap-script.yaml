@@ -497,29 +497,34 @@ data:
     COUNTDOWN_RE = re.compile(r"(\d+)\s*d\s+(\d+)\s*h\s+(\d+)\s*m\s+(\d+)\s*s")
 
 
-    def parse_schedule(html, fetched_utc):
-        """Rozvrhova tabulka -> {rel_path: start_utc}.
-        'Local' casy konvertujeme cez countdown: offset = naive - (fetched + countdown)."""
-        rows = []
+    START_CELL_RE = re.compile(
+        r'event-start-time"[^>]*>\s*([^<]+?)\s*<', re.I | re.S)
+
+    try:
+        from zoneinfo import ZoneInfo
+        SITE_TZ = ZoneInfo("America/Los_Angeles")   # server renderuje casy v US Pacific
+    except Exception:
+        SITE_TZ = timezone(timedelta(hours=-8))     # fallback, ak chyba tz databaza
+
+    def parse_schedule(html, fetched_utc=None):
+        """Rozvraova tabuaka -> {rel_path: start_utc}.
+        Cas 'Month D, YYYY h:mm AM/PM' je server-cas (US Pacific); countdown riesi JS."""
+        out = {}
         for tr in ROW_RE.findall(html):
             m = EVENT_ANCHOR_RE.search(tr)
-            tm = TIME_CELL_RE.search(tr)
-            if not (m and tm):
+            if not m:
                 continue
             rel = urllib.parse.urlparse(m.group(1)).path or m.group(1)
-            d, mon, y, hh, mm = tm.groups()
-            if mon not in MONTHS:
+            cell = START_CELL_RE.search(tr)
+            if not cell:
                 continue
-            naive = datetime(int(y), MONTHS[mon], int(d), int(hh), int(mm))
-            cd = COUNTDOWN_RE.search(tr)
-            cds = (int(cd.group(1)) * 86400 + int(cd.group(2)) * 3600 +
-                   int(cd.group(3)) * 60 + int(cd.group(4))) if cd else None
-            rows.append((rel, naive, cds))
+            try:
+                naive = datetime.strptime(cell.group(1).strip(), "%B %d, %Y %I:%M %p")
+            except ValueError:
+                continue
+            out[rel] = naive.replace(tzinfo=SITE_TZ).astimezone(timezone.utc)
+        return out
 
-        offs = sorted((naive - fetched_utc).total_seconds() - cds
-                      for _, naive, cds in rows if cds is not None)
-        offset = offs[len(offs) // 2] if offs else 0.0   # median
-        return {rel: naive - timedelta(seconds=offset) for rel, naive, _ in rows}
 
 
     def fetch_bytes(url, timeout=15, min_size=1500):
@@ -594,7 +599,10 @@ data:
                     seen.add(rel)
                     events.append((rel, lname, LEAGUE_SPORT.get(lp, "")))
             try:
-                schedules.update(parse_schedule(html, datetime.now(timezone.utc)))
+                s = parse_schedule(html, datetime.now(timezone.utc))
+                if s:
+                    log(f"schedule {lp or '/'}: {len(s)} zapasov s casom")
+                schedules.update(s)
             except Exception as e:
                 log(f"WARN: schedule parse {lp}: {e}")
             time.sleep(0.5)
