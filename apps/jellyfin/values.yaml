@@ -45,7 +45,7 @@ persistence:
     sizeLimit: 20Gi
   transcodes:
     enabled: true
-    sizeLimit: 2Gi
+    sizeLimit: 4Gi
   media:
     existingClaim: dinosaur-media-pvc
     readOnly: false
