@@ -54,7 +54,7 @@ resources:
   limits:
     cpu: "8"
     memory: 8Gi
-    nvidia.com/gpu: 1
+    nvidia.com/gpu: "1"
 
 imagePullSecrets:
   - name: ghcr-pull-secret

@@ -141,6 +141,12 @@ spec:
             - name: http
               containerPort: 8096
               protocol: TCP
+          # --- FFmpeg fast-start wrapper (zostavi sa pri kazdom starte podu) ---
+          lifecycle:
+            postStart:
+              exec:
+                command: ["/bin/sh", "-c", "printf '#!/bin/sh\\nexec /usr/lib/jellyfin-ffmpeg/ffmpeg -analyzeduration 1000000 -probesize 1M \"$@\"\\n' > /usr/local/bin/ffmpeg-fast && chmod +x /usr/local/bin/ffmpeg-fast"]
+          # ---------------------------------------------------------------------
           env:
             {{- range $key, $value := .Values.env }}
             - name: {{ $key }}
