@@ -31,6 +31,7 @@ data:
     import sys
     import time
     import urllib.error
+    from datetime import datetime, timedelta, timezone
     import urllib.parse
     import urllib.request
 
@@ -421,6 +422,9 @@ data:
             "https://en.wikipedia.org/wiki/Special:FilePath/Ultimate_Fighting_Championship_logo.svg?width=240",
             "https://commons.wikimedia.org/wiki/Special:FilePath/UFC_logo.svg?width=240",
         ],
+        "tv": [
+            "https://commons.wikimedia.org/wiki/Special:FilePath/ESPN_logo.svg?width=240",
+        ],
         "racing": [
             "https://upload.wikimedia.org/wikipedia/commons/3/33/F1_logo.svg",
             "https://commons.wikimedia.org/wiki/Special:FilePath/F1_logo.svg?width=240",
@@ -437,7 +441,10 @@ data:
 
     FILE_SPORT = (("nba", "basketball"), ("nfl", "football"), ("nhl", "hockey"),
                   ("mlb", "baseball"), ("bein", "soccer"), ("sky", "soccer"),
-                  ("prem", "soccer"), ("foot", "soccer"), ("golazo", "soccer"))
+                  ("prem", "soccer"), ("foot", "soccer"), ("golazo", "soccer"),
+                  ("dep", "soccer"), ("main", "soccer"), ("one", "soccer"),
+                  ("usa", "soccer"), ("now", "soccer"), ("everton", "soccer"),
+                  ("cbssn", "football"), ("fs1", "soccer"), ("fs2", "soccer"))
 
 
     def sport_resolve(league_hint, name, stream_url):
@@ -460,6 +467,52 @@ data:
 
 
     LOGO_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+
+    CATEGORIES = {
+        "basketball": ("NBA", 100), "football": ("NFL", 200),
+        "hockey": ("NHL", 300), "baseball": ("MLB", 400),
+        "soccer": ("Soccer", 500), "fighting": ("Fighting", 600),
+        "racing": ("Motorsports", 700), "tv": ("Other", 900),
+    }
+
+    DURATIONS = {"basketball": 2.5, "football": 3.5, "hockey": 3.0,
+                 "baseball": 3.0, "soccer": 2.0, "fighting": 3.0,
+                 "racing": 2.5, "tv": 3.0}
+
+    MONTHS = {m: i for i, m in enumerate(
+        ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], 1)}
+
+    ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.I | re.S)
+    TIME_CELL_RE = re.compile(
+        r"(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\s*,\s*(\d{1,2})\s*:\s*(\d{2})")
+    COUNTDOWN_RE = re.compile(r"(\d+)\s*d\s+(\d+)\s*h\s+(\d+)\s*m\s+(\d+)\s*s")
+
+
+    def parse_schedule(html, fetched_utc):
+        """Rozvrhova tabulka -> {rel_path: start_utc}.
+        'Local' casy konvertujeme cez countdown: offset = naive - (fetched + countdown)."""
+        rows = []
+        for tr in ROW_RE.findall(html):
+            m = EVENT_ANCHOR_RE.search(tr)
+            tm = TIME_CELL_RE.search(tr)
+            if not (m and tm):
+                continue
+            rel = urllib.parse.urlparse(m.group(1)).path or m.group(1)
+            d, mon, y, hh, mm = tm.groups()
+            if mon not in MONTHS:
+                continue
+            naive = datetime(int(y), MONTHS[mon], int(d), int(hh), int(mm))
+            cd = COUNTDOWN_RE.search(tr)
+            cds = (int(cd.group(1)) * 86400 + int(cd.group(2)) * 3600 +
+                   int(cd.group(3)) * 60 + int(cd.group(4))) if cd else None
+            rows.append((rel, naive, cds))
+
+        offs = sorted((naive - fetched_utc).total_seconds() - cds
+                      for _, naive, cds in rows if cds is not None)
+        offset = offs[len(offs) // 2] if offs else 0.0   # median
+        return {rel: naive - timedelta(seconds=offset) for rel, naive, _ in rows}
 
 
     def fetch_bytes(url, timeout=15, min_size=1500):
@@ -518,6 +571,7 @@ data:
         referer = cfg.get("referer", base + "/")
 
         events, seen = [], set()
+        schedules = {}   # rel -> start_utc z rozvrhovej tabulky
         # homepage ("") vzdy - obsahuje priame linky na *-streams-N stranky
         for lp in [""] + league_paths:
             try:
@@ -532,6 +586,10 @@ data:
                 if rel not in seen:
                     seen.add(rel)
                     events.append((rel, lname, LEAGUE_SPORT.get(lp, "")))
+            try:
+                schedules.update(parse_schedule(html, datetime.now(timezone.utc)))
+            except Exception as e:
+                log(f"WARN: schedule parse {lp}: {e}")
             time.sleep(0.5)
 
         if max_events <= 0:
@@ -554,17 +612,19 @@ data:
                     nm = entry_name(title, s, path, lname)
                     if i:
                         nm = f"{nm} (alt{i})"
-                    entries.append((nm, s, lsport))
+                    entries.append((nm, s, lsport, path))
                     log(f"OK: {nm} -> {s}")
             time.sleep(0.5)
 
         seen_urls = set()          # globalny dedup napriec strankami
-        entries = [(n, s, sp) for n, s, sp in entries if not (s in seen_urls or seen_urls.add(s))]
+        entries = [(n, s, sp, r) for n, s, sp, r in entries if not (s in seen_urls or seen_urls.add(s))]
 
-        icons = {}    # textove SVG -> ConfigMap data
-        logos = {}    # binarne logo -> ConfigMap binaryData
+        icons = {}           # textove SVG -> ConfigMap data
+        logos = {}           # binarne logo -> ConfigMap binaryData
+        programmes = {}      # name -> (start_utc, stop_utc)
+        cat_counters = {}
         lines = ["#EXTM3U"]
-        for name, stream, lsport in entries:
+        for name, stream, lsport, rel in entries:
             sport = sport_resolve(lsport, name, stream)
             logo = league_logo(sport)
             if logo:
@@ -575,13 +635,19 @@ data:
             else:
                 icon_url, icon_svg = channel_icon(name)
                 icons[icon_url.rsplit("/", 1)[-1]] = icon_svg
+            cat, base_chno = CATEGORIES.get(sport, CATEGORIES["tv"])
+            chno = base_chno + cat_counters.get(cat, 0)
+            cat_counters[cat] = cat_counters.get(cat, 0) + 1
+            start = schedules.get(rel)
+            if start:
+                programmes[name] = (start, start + timedelta(hours=DURATIONS.get(sport, 3.0)))
             lines += [
-                f'#EXTINF:-1 tvg-name="{name}" tvg-logo="{icon_url}" group-title="Roxie",{name}',
+                f'#EXTINF:-1 tvg-chno="{chno}" tvg-name="{name}" tvg-logo="{icon_url}" group-title="{cat}",{name}',
                 f"#EXTVLCOPT:http-referrer={referer}",
                 f"#EXTVLCOPT:http-user-agent={UA}",
                 stream,
             ]
-        return "\n".join(lines) + "\n", len(entries), icons, logos
+        return "\n".join(lines) + "\n", len(entries), icons, logos, programmes
 
 
     def main():
