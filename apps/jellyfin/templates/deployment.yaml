@@ -180,6 +180,10 @@ spec:
             {{- end }}
             - name: cache
               mountPath: /cache
+            {{- if .Values.persistence.transcodes.enabled }}
+            - name: transcodes
+              mountPath: /transcodes
+            {{- end }}
             - name: media
               mountPath: /media
               readOnly: {{ .Values.persistence.media.readOnly }}
@@ -203,6 +207,12 @@ spec:
         - name: cache
           emptyDir:
             sizeLimit: {{ .Values.persistence.cache.sizeLimit }}
+        {{- if .Values.persistence.transcodes.enabled }}
+        - name: transcodes
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.persistence.transcodes.sizeLimit }}
+        {{- end }}
         - name: media
           persistentVolumeClaim:
             claimName: {{ .Values.persistence.media.existingClaim }}

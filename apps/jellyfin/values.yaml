@@ -43,6 +43,9 @@ persistence:
     size: 20Gi
   cache:
     sizeLimit: 20Gi
+  transcodes:
+    enabled: true
+    sizeLimit: 2Gi
   media:
     existingClaim: dinosaur-media-pvc
     readOnly: false
