@@ -546,22 +546,39 @@ data:
         return None
 
 
+    def cached_logo(sport):
+        """Logo z existujuceho ConfigMapu iptv-m3u (binaryData); bytes alebo None."""
+        try:
+            cm = k8s("GET", f"/api/v1/namespaces/{NS}/configmaps/{M3U_CM}")
+            for key, val in (cm.get("binaryData") or {}).items():
+                if key.startswith(f"logo-{sport}."):
+                    return base64.b64decode(val)
+        except Exception:
+            pass
+        return None
+
+
     def league_logo(sport):
-        """Prve fungujuce logo ligy (bytes) alebo None. Vysledok sa cache-je."""
+        """Logo: 1) cache v ConfigMape, 2) URL kandidati (iba realne PNG)."""
         if sport in _logo_cache:
             return _logo_cache[sport]
-        result = None
-        for url in LEAGUE_LOGO_CANDIDATES.get(sport, []):
-            data = fetch_bytes(url)
-            if data:
-                result = data
-                log(f"logo {sport}: OK {url.rsplit('/', 1)[-1]} ({len(data)} B)")
-                break
-            time.sleep(0.3)
+        result = cached_logo(sport)
+        if result:
+            log(f"logo {sport}: OK z cache ({len(result)} B)")
         if result is None:
-            log(f"WARN: logo pre '{sport}' nejde stiahnut, pouzijem SVG fallback")
+            for url in LEAGUE_LOGO_CANDIDATES.get(sport, []):
+                data = fetch_bytes(url)
+                if data and data[:4] == b"\x89PNG":   # iba validne PNG
+                    result = data
+                    log(f"logo {sport}: OK {url.rsplit('/', 1)[-1]} ({len(data)} B)")
+                    break
+                time.sleep(0.3)
+        if result is None:
+            log(f"WARF: logo pre '{port}' nejde stiahnut BRKA")
         _logo_cache[sport] = result
         return result
+
+
 
 
     def channel_icon(name):
