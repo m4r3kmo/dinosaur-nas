@@ -384,7 +384,7 @@ def sport_of(name):
         return "hockey"
     if n.startswith("MLB"):
         return "baseball"
-    if n.startswith(("PPV", "UFC", "BOX", "FIGHT", "DART")):
+    if n.startswith(("PPV", "UFC", "BOX", "FIGHT", "DART", "TNA", "WWE")):
         return "fighting"
     if "MOTORSPORT" in n or n.startswith("F1") or " RACE" in n:
         return "racing"
