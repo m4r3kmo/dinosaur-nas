@@ -167,36 +167,43 @@ def save_active_domain(domain):
     log(f"active_domain updated -> {domain}")
 
 
-def build_xmltv(names):
-    """Syntheticke EPG: 6h bloky na kanal, aby Jellyfin home ukazoval 'On Now'."""
+def build_xmltv(meta, programmes):
+    """XMLTV: realne casy zo schedule; kanaly bez casu -> synteticke 6h bloky.
+    Kazdy programme ma <icon> = logo kanala (On Now na home)."""
     from xml.sax.saxutils import escape
-    from datetime import datetime, timedelta, timezone
 
     now = datetime.now(timezone.utc)
-    start = (now - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    end = start + timedelta(days=4)
-
-    def ts(dt):
-        return dt.strftime("%Y%m%d%H%M%S +0000")
+    ws = (now - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    we = now + timedelta(days=4)
+    ts = lambda dt: dt.strftime("%Y%m%d%H%M%S +0000")
 
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<tv generator-info-name="roxie-scraper">']
-    for name, icon in names:
+    for name, icon in meta:
         out.append(f'  <channel id="{escape(name)}">'
                    f'<display-name>{escape(name)}</display-name>'
                    f'<icon src="{escape(icon)}"/></channel>')
-    block = timedelta(hours=6)
-    t = start
-    while t < end:
-        t2 = t + block
-        for name, icon in names:
-            out.append(f'  <programme start="{ts(t)}" stop="{ts(t2)}" '
+
+    blk = timedelta(hours=6)
+    for name, icon in meta:
+        spans = []
+        p = programmes.get(name)
+        if p:
+            spans.append((p[0], p[1], name))
+            t = p[1]
+        else:
+            t = ws
+        while t < we:
+            t2 = t + blk
+            spans.append((t, t2, f"{name} - Live"))
+            t = t2
+        for a, b, title in spans:
+            out.append(f'  <programme start="{ts(a)}" stop="{ts(b)}" '
                        f'channel="{escape(name)}">'
-                       f'<title>{escape(name)} - Live</title></programme>')
-        t = t2
+                       f'<title>{escape(title)}</title>'
+                       f'<icon src="{escape(icon)}"/></programme>')
     out.append('</tv>')
     return "\n".join(out) + "\n"
-
 
 def publish_m3u(content, xmltv, icons, logos, stream_count):
     body = {
@@ -649,11 +656,11 @@ def main():
         sys.exit(1)
     log(f"using domain: {domain}")
 
-    m3u, count, icons, logos = crawl(domain, cfg)
+    m3u, count, icons, logos, programmes = crawl(domain, cfg)
     if count == 0:
         log("WARN: 0 streams found - site markup probably changed, tune regexes in scraper.py")
     meta = re.findall(r'tvg-name="([^"]+)" tvg-logo="([^"]+)"', m3u)
-    publish_m3u(m3u, build_xmltv(meta), icons, logos, count)
+    publish_m3u(m3u, build_xmltv(meta, programmes), icons, logos, count)
 
 
 if __name__ == "__main__":
