@@ -367,6 +367,7 @@ def extract_from_event(html, host_domains):
 
 
 ICON_BASE = "http://roxie-m3u.media.svc"
+ICON_VER = "v2"    # bump = vynuti redownload ikon v Jellyfinu
 ICON_COLORS = {
     "soccer": "#16a34a", "basketball": "#ea580c", "football": "#b45309",
     "hockey": "#0284c7", "baseball": "#dc2626", "fighting": "#be123c",
@@ -654,10 +655,11 @@ def crawl(domain, cfg):
             ext = ".svg" if logo.lstrip()[:4] == b"<svg" else ".png"
             key = f"logo-{sport}{ext}"
             logos[key] = logo
-            icon_url = f"{ICON_BASE}/{key}"
+            icon_url = f"{ICON_BASE}/{key}?{ICON_VER}"
         else:
             icon_url, icon_svg = channel_icon(name)
-            icons[icon_url.rsplit("/", 1)[-1]] = icon_svg
+            icon_url = f"{icon_url}?{ICON_VER}"
+            icons[icon_url.rsplit("/", 1)[-1].split("?")[0]] = icon_svg
         cat, base_chno = CATEGORIES.get(sport, CATEGORIES["tv"])
         chno = base_chno + cat_counters.get(cat, 0)
         cat_counters[cat] = cat_counters.get(cat, 0) + 1
