@@ -1,7 +1,9 @@
+import errno
 import os
-from storage_config import storage_mounted
 import re
+import shutil
 import unicodedata
+from storage_config import storage_mounted
 
 from pathlib import Path
 
@@ -279,6 +281,46 @@ def set_import_status(
         """, (status, error, job_id))
 
 
+def _publish_file(source, destination, expected_size, job_id):
+    """Publish source to destination without overwriting existing media.
+
+    Uses an instant hardlink when source and destination share the same
+    underlying filesystem. On pooled filesystems such as mergerfs, linking
+    across physical disks raises EXDEV; in that case stream-copy to a hidden
+    staging file in destination.parent, verify byte size, and link atomically.
+    """
+    try:
+        os.link(source, destination)
+        return
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError("Destination already exists")
+
+    staging = destination.with_name(
+        f".{destination.name}.import.{str(job_id)[:8]}.tmp"
+    )
+
+    try:
+        shutil.copyfile(source, staging)
+        if staging.stat().st_size != expected_size:
+            raise RuntimeError("Cross-device copy size mismatch")
+        try:
+            os.chmod(staging, 0o644)
+        except OSError:
+            pass
+        os.link(staging, destination)
+    finally:
+        try:
+            staging.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            pass
+
+
 def process_import(database, download_dir):
 
     with database() as db:
@@ -344,8 +386,8 @@ def process_import(database, download_dir):
                     "Destination already exists"
                 )
 
-            # Publish without overwriting existing media.
-            os.link(source, destination)
+            # Publish without overwriting existing media (handles EXDEV on mergerfs).
+            _publish_file(source, destination, job["size"], job["id"])
             try:
                 os.chmod(destination, 0o644)
             except OSError:
@@ -373,12 +415,22 @@ def process_import(database, download_dir):
             print("Media imported:", job["id"])
 
     except Exception as error:
+        print(
+            f"Media import failed: {job['id']} "
+            f"({type(error).__name__}: {error})",
+            flush=True,
+        )
+        detail = (
+            f"{type(error).__name__}: {error.strerror}"
+            if isinstance(error, OSError) and getattr(error, "strerror", None)
+            else type(error).__name__
+        )
 
         set_import_status(
             database,
             job["id"],
             "failed",
-            type(error).__name__,
+            detail,
         )
 
         return

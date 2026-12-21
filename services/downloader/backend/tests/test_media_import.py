@@ -1,11 +1,20 @@
+import errno
+import os
+import sqlite3
 import unittest
+from contextlib import contextmanager
 from tempfile import TemporaryDirectory
 from pathlib import Path
+from unittest.mock import patch
 
+import media_import
 from media_import import (
+    _publish_file,
     build_destination,
+    migrate,
     normalize_movie_title,
     normalize_series_title,
+    process_import,
     sanitize_title,
 )
 
@@ -300,6 +309,148 @@ class MediaImportTests(unittest.TestCase):
                         ),
                         f"series/{existing}/Season 01/{existing} S01E02.mkv",
                     )
+
+
+class CrossDevicePublishTests(unittest.TestCase):
+
+    def _make_db(self, db_path):
+        @contextmanager
+        def connect():
+            con = sqlite3.connect(db_path)
+            con.row_factory = sqlite3.Row
+            try:
+                yield con
+                con.commit()
+            finally:
+                con.close()
+
+        with connect() as db:
+            db.execute("""
+                CREATE TABLE downloads (
+                    id TEXT PRIMARY KEY,
+                    filename TEXT,
+                    size INTEGER,
+                    status TEXT,
+                    created_at REAL
+                )
+            """)
+            migrate(db)
+
+        return connect
+
+    def test_publish_falls_back_to_staged_copy_on_exdev(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            src = root / "downloads" / "job1" / "movie.mkv"
+            dst = root / "movies" / "Test (2024)" / "Test (2024).mkv"
+            src.parent.mkdir(parents=True)
+            dst.parent.mkdir(parents=True)
+            payload = b"hello-4k-remux-bytes"
+            src.write_bytes(payload)
+
+            real_link = os.link
+
+            def link_with_exdev(old, new):
+                if Path(old) == src:
+                    raise OSError(errno.EXDEV, "Invalid cross-device link")
+                return real_link(old, new)
+
+            with patch.object(media_import.os, "link", side_effect=link_with_exdev):
+                _publish_file(src, dst, len(payload), "job12345678")
+
+            self.assertTrue(dst.is_file())
+            self.assertEqual(dst.read_bytes(), payload)
+            leftovers = [p.name for p in dst.parent.iterdir() if p != dst]
+            self.assertEqual(leftovers, [])
+
+    def test_publish_does_not_overwrite_existing_on_exdev(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            src = root / "src.mkv"
+            dst = root / "dst.mkv"
+            src.write_bytes(b"new-data")
+            dst.write_bytes(b"existing-data")
+
+            with patch.object(
+                media_import.os,
+                "link",
+                side_effect=OSError(errno.EXDEV, "Invalid cross-device link"),
+            ):
+                with self.assertRaises(FileExistsError):
+                    _publish_file(src, dst, 8, "job12345678")
+
+            self.assertEqual(dst.read_bytes(), b"existing-data")
+
+    def test_publish_re_raises_non_exdev_oserror(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            src = root / "src.mkv"
+            dst = root / "dst.mkv"
+            src.write_bytes(b"data")
+
+            with patch.object(
+                media_import.os,
+                "link",
+                side_effect=PermissionError(errno.EACCES, "Permission denied"),
+            ):
+                with self.assertRaises(PermissionError):
+                    _publish_file(src, dst, 4, "job12345678")
+
+            self.assertFalse(dst.exists())
+
+    def test_process_import_succeeds_across_exdev_and_cleans_source(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            dl_dir = root / "downloads"
+            src = dl_dir / "abc12345" / "raw.mkv"
+            src.parent.mkdir(parents=True)
+            payload = b"episode-content-bytes"
+            src.write_bytes(payload)
+
+            db_factory = self._make_db(root / "downloads.db")
+            with db_factory() as db:
+                db.execute(
+                    """
+                    INSERT INTO downloads
+                    (id, filename, size, status, created_at, destination, import_status)
+                    VALUES (?, ?, ?, 'completed', 1.0, ?, 'pending')
+                    """,
+                    (
+                        "abc12345",
+                        "raw.mkv",
+                        len(payload),
+                        "movies/The Abyss (1989)/The Abyss (1989).mkv",
+                    ),
+                )
+
+            real_link = os.link
+
+            def link_with_exdev(old, new):
+                if Path(old) == src:
+                    raise OSError(errno.EXDEV, "Invalid cross-device link")
+                return real_link(old, new)
+
+            with (
+                patch.object(media_import, "storage_mounted", return_value=True),
+                patch.object(media_import, "refresh_library", return_value=204) as mock_refresh,
+                patch.object(media_import.os, "link", side_effect=link_with_exdev),
+            ):
+                process_import(db_factory, dl_dir)
+
+            dst = root / "movies" / "The Abyss (1989)" / "The Abyss (1989).mkv"
+            self.assertTrue(dst.is_file())
+            self.assertEqual(dst.read_bytes(), payload)
+            self.assertFalse(src.exists())
+            self.assertFalse(src.parent.exists())
+            mock_refresh.assert_called_once()
+
+            with db_factory() as db:
+                row = db.execute(
+                    "SELECT import_status, import_error FROM downloads WHERE id = ?",
+                    ("abc12345",),
+                ).fetchone()
+            self.assertEqual(row["import_status"], "imported")
+            self.assertIsNone(row["import_error"])
 
 
 if __name__ == "__main__":
