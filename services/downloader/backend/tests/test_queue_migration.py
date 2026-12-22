@@ -161,6 +161,73 @@ class QueueMigrationTests(unittest.TestCase):
         self.assertEqual(row["status"], "queued")
         self.assertEqual(row["provider"], "fastshare")
 
+    def test_stale_importing_job_recovered_to_pending(self):
+
+        queue.initialize()
+
+        with queue.database() as db:
+            db.execute("""
+                UPDATE downloads
+                SET status = 'completed',
+                    destination = 'movies/Test (2024)/Test (2024).mkv',
+                    import_status = 'importing'
+                WHERE id = 'existing-job'
+            """)
+
+        queue.initialize()
+
+        with queue.database() as db:
+            row = db.execute("""
+                SELECT status, import_status
+                FROM downloads
+                WHERE id = 'existing-job'
+            """).fetchone()
+
+        self.assertEqual(row["status"], "completed")
+        self.assertEqual(row["import_status"], "pending")
+
+    def test_list_downloads_reports_live_import_progress(self):
+
+        from media_import import staging_path_for
+
+        queue.initialize()
+
+        dest_rel = "movies/Test (2024)/Test (2024).mkv"
+        with queue.database() as db:
+            db.execute("""
+                UPDATE downloads
+                SET status = 'completed',
+                    size = 1000,
+                    destination = ?,
+                    import_status = 'importing'
+                WHERE id = 'existing-job'
+            """, (dest_rel,))
+
+        staging = staging_path_for(
+            queue.DOWNLOAD_DIR.parent / dest_rel,
+            "existing-job",
+        )
+        staging.parent.mkdir(parents=True, exist_ok=True)
+        staging.write_bytes(b"x" * 625)
+
+        jobs = queue.list_downloads()
+        job = next(item for item in jobs if item["id"] == "existing-job")
+        self.assertEqual(job["import_status"], "importing")
+        self.assertEqual(job["import_bytes"], 625)
+        self.assertEqual(job["import_progress"], 62.5)
+
+        with queue.database() as db:
+            db.execute("""
+                UPDATE downloads
+                SET import_status = 'imported'
+                WHERE id = 'existing-job'
+            """)
+
+        jobs = queue.list_downloads()
+        job = next(item for item in jobs if item["id"] == "existing-job")
+        self.assertIsNone(job["import_bytes"])
+        self.assertEqual(job["import_progress"], 100.0)
+
 
 if __name__ == "__main__":
     unittest.main()

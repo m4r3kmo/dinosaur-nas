@@ -452,6 +452,246 @@ class CrossDevicePublishTests(unittest.TestCase):
             self.assertEqual(row["import_status"], "imported")
             self.assertIsNone(row["import_error"])
 
+    def test_process_import_same_disk_dir_new_movie_avoids_copy(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            dl_dir = root / "downloads"
+            src = dl_dir / "same1111" / "new_movie.mkv"
+            src.parent.mkdir(parents=True)
+            (root / "movies").mkdir()
+            payload = b"instant-same-disk-movie"
+            src.write_bytes(payload)
+
+            db_factory = self._make_db(root / "downloads.db")
+            with db_factory() as db:
+                db.execute(
+                    """
+                    INSERT INTO downloads
+                    (id, filename, size, status, created_at, destination, import_status)
+                    VALUES (?, ?, ?, 'completed', 1.0, ?, 'pending')
+                    """,
+                    (
+                        "same1111",
+                        "new_movie.mkv",
+                        len(payload),
+                        "movies/New Film (2025)/New Film (2025).mkv",
+                    ),
+                )
+
+            with (
+                patch.object(media_import, "storage_mounted", return_value=True),
+                patch.object(media_import, "refresh_library", return_value=204),
+                patch.object(media_import.shutil, "copyfile") as mock_copy,
+            ):
+                process_import(db_factory, dl_dir)
+
+            dst = root / "movies" / "New Film (2025)" / "New Film (2025).mkv"
+            self.assertTrue(dst.is_file())
+            self.assertEqual(dst.read_bytes(), payload)
+            self.assertFalse(src.exists())
+            self.assertFalse(src.parent.exists())
+            mock_copy.assert_not_called()
+
+            with db_factory() as db:
+                row = db.execute(
+                    "SELECT import_status, import_error FROM downloads WHERE id = ?",
+                    ("same1111",),
+                ).fetchone()
+            self.assertEqual(row["import_status"], "imported")
+            self.assertIsNone(row["import_error"])
+
+    def test_process_import_same_disk_dir_new_series_creates_nested_dirs(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            dl_dir = root / "downloads"
+            src = dl_dir / "ser22222" / "ep1.mkv"
+            src.parent.mkdir(parents=True)
+            (root / "series").mkdir()
+            payload = b"instant-same-disk-series"
+            src.write_bytes(payload)
+
+            db_factory = self._make_db(root / "downloads.db")
+            with db_factory() as db:
+                db.execute(
+                    """
+                    INSERT INTO downloads
+                    (id, filename, size, status, created_at, destination, import_status)
+                    VALUES (?, ?, ?, 'completed', 1.0, ?, 'pending')
+                    """,
+                    (
+                        "ser22222",
+                        "ep1.mkv",
+                        len(payload),
+                        "series/New Show (2025)/Season 01/New Show (2025) S01E01.mkv",
+                    ),
+                )
+
+            with (
+                patch.object(media_import, "storage_mounted", return_value=True),
+                patch.object(media_import, "refresh_library", return_value=204),
+                patch.object(media_import.shutil, "copyfile") as mock_copy,
+            ):
+                process_import(db_factory, dl_dir)
+
+            dst = (
+                root / "series" / "New Show (2025)" / "Season 01"
+                / "New Show (2025) S01E01.mkv"
+            )
+            self.assertTrue(dst.is_file())
+            self.assertEqual(dst.read_bytes(), payload)
+            self.assertFalse(src.exists())
+            mock_copy.assert_not_called()
+
+    def test_process_import_same_disk_rename_exdev_falls_back_to_copy(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            dl_dir = root / "downloads"
+            src = dl_dir / "fall3333" / "ep2.mkv"
+            src.parent.mkdir(parents=True)
+            (root / "series" / "Existing Show").mkdir(parents=True)
+            payload = b"fallback-copy-bytes"
+            src.write_bytes(payload)
+
+            db_factory = self._make_db(root / "downloads.db")
+            with db_factory() as db:
+                db.execute(
+                    """
+                    INSERT INTO downloads
+                    (id, filename, size, status, created_at, destination, import_status)
+                    VALUES (?, ?, ?, 'completed', 1.0, ?, 'pending')
+                    """,
+                    (
+                        "fall3333",
+                        "ep2.mkv",
+                        len(payload),
+                        "series/Existing Show/Season 02/Existing Show S02E01.mkv",
+                    ),
+                )
+
+            real_link = os.link
+
+            def link_with_exdev_on_source(old, new):
+                if Path(old) == src and ".stage-" not in str(new):
+                    raise OSError(errno.EXDEV, "Invalid cross-device link")
+                return real_link(old, new)
+
+            with (
+                patch.object(media_import, "storage_mounted", return_value=True),
+                patch.object(media_import, "refresh_library", return_value=204),
+                patch.object(
+                    media_import.os,
+                    "rename",
+                    side_effect=OSError(errno.EXDEV, "Invalid cross-device link"),
+                ),
+                patch.object(
+                    media_import.os,
+                    "link",
+                    side_effect=link_with_exdev_on_source,
+                ),
+            ):
+                process_import(db_factory, dl_dir)
+
+            dst = (
+                root / "series" / "Existing Show" / "Season 02"
+                / "Existing Show S02E01.mkv"
+            )
+            self.assertTrue(dst.is_file())
+            self.assertEqual(dst.read_bytes(), payload)
+            self.assertFalse(src.exists())
+            self.assertFalse((src.parent / ".stage-fall3333").exists())
+
+    def test_process_import_sets_importing_status_during_publish(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            dl_dir = root / "downloads"
+            src = dl_dir / "stat4444" / "clip.mkv"
+            src.parent.mkdir(parents=True)
+            dst_dir = root / "movies" / "Existing Dir"
+            dst_dir.mkdir(parents=True)
+            payload = b"status-check-bytes"
+            src.write_bytes(payload)
+
+            db_factory = self._make_db(root / "downloads.db")
+            with db_factory() as db:
+                db.execute(
+                    """
+                    INSERT INTO downloads
+                    (id, filename, size, status, created_at, destination, import_status)
+                    VALUES (?, ?, ?, 'completed', 1.0, ?, 'pending')
+                    """,
+                    (
+                        "stat4444",
+                        "clip.mkv",
+                        len(payload),
+                        "movies/Existing Dir/Existing Dir.mkv",
+                    ),
+                )
+
+            seen_statuses = []
+            real_publish = media_import._publish_file
+
+            def spy_publish(source, destination, expected_size, job_id):
+                with db_factory() as db:
+                    row = db.execute(
+                        "SELECT import_status FROM downloads WHERE id = ?",
+                        (job_id,),
+                    ).fetchone()
+                    seen_statuses.append(row["import_status"])
+                return real_publish(source, destination, expected_size, job_id)
+
+            with (
+                patch.object(media_import, "storage_mounted", return_value=True),
+                patch.object(media_import, "refresh_library", return_value=204),
+                patch.object(media_import, "_publish_file", side_effect=spy_publish),
+            ):
+                process_import(db_factory, dl_dir)
+
+            self.assertEqual(seen_statuses, ["importing"])
+
+    def test_process_import_records_clear_oserror_and_file_exists(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            dl_dir = root / "downloads"
+            src = dl_dir / "err55555" / "clip.mkv"
+            src.parent.mkdir(parents=True)
+            (root / "movies" / "Full Disk").mkdir(parents=True)
+            payload = b"enospc-bytes"
+            src.write_bytes(payload)
+
+            db_factory = self._make_db(root / "downloads.db")
+            with db_factory() as db:
+                db.execute(
+                    """
+                    INSERT INTO downloads
+                    (id, filename, size, status, created_at, destination, import_status)
+                    VALUES (?, ?, ?, 'completed', 1.0, ?, 'pending')
+                    """,
+                    (
+                        "err55555",
+                        "clip.mkv",
+                        len(payload),
+                        "movies/Full Disk/Full Disk.mkv",
+                    ),
+                )
+
+            with (
+                patch.object(media_import, "storage_mounted", return_value=True),
+                patch.object(
+                    media_import,
+                    "_publish_file",
+                    side_effect=OSError(errno.ENOSPC, "No space left on device"),
+                ),
+            ):
+                process_import(db_factory, dl_dir)
+
+            with db_factory() as db:
+                row = db.execute(
+                    "SELECT import_status, import_error FROM downloads WHERE id = ?",
+                    ("err55555",),
+                ).fetchone()
+            self.assertEqual(row["import_status"], "failed")
+            self.assertEqual(row["import_error"], "OSError: No space left on device")
+
 
 if __name__ == "__main__":
     unittest.main()

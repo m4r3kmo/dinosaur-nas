@@ -53,6 +53,8 @@ type Download = {
   destination: string | null;
   import_status: string;
   import_error: string | null;
+  import_bytes?: number | null;
+  import_progress?: number | null;
 };
 
 function transferProvider(job: Download): Provider {
@@ -187,10 +189,37 @@ function transferCategory(job: Download): TransferFilter {
   }
 
   if (job.status === "running") return "active";
+  if (
+    job.status === "completed" &&
+    ["importing", "pending", "scan_pending"].includes(job.import_status)
+  ) {
+    return "active";
+  }
   if (job.status === "queued") return "queued";
   if (job.status === "completed") return "completed";
 
   return "all";
+}
+
+function formatImportStatus(job: Download): string {
+  switch (job.import_status) {
+    case "imported":
+      return "✓ Dino snack secured";
+    case "importing":
+      return job.import_progress != null
+        ? `Importing ${Math.min(100, job.import_progress).toFixed(0)}%`
+        : "Importing...";
+    case "pending":
+      return "Import queued";
+    case "scan_pending":
+      return "Scanning Jellyfin...";
+    case "scan_failed":
+      return "Jellyfin scan failed";
+    case "failed":
+      return "Import failed";
+    default:
+      return `Import: ${job.import_status.replace(/_/g, " ")}`;
+  }
 }
 
 function ThroughputGraph({
@@ -1879,8 +1908,18 @@ function App() {
               </details>
 
               <div className="transfer-status-actions">
-                <span className={`status ${job.status}`}>
-                  {job.status}
+                <span
+                  className={`status ${
+                    job.status === "completed" &&
+                    job.import_status === "importing"
+                      ? "importing"
+                      : job.status
+                  }`}
+                >
+                  {job.status === "completed" &&
+                  job.import_status === "importing"
+                    ? "importing"
+                    : job.status}
                 </span>
 
                 {canRemoveTransfer(job) && (
@@ -1936,9 +1975,7 @@ function App() {
               {job.status === "completed" &&
                job.import_status !== "not_requested" && (
                 <span className={`status ${job.import_status}`}>
-                  {job.import_status === "imported"
-                    ? "✓ Dino snack secured"
-                    : `Import: ${job.import_status.replace(/_/g, " ")}`}
+                  {formatImportStatus(job)}
                 </span>
               )}
             </div>
@@ -1956,6 +1993,31 @@ function App() {
                 </span>
               </div>
             )}
+
+            {job.status === "completed" &&
+              job.import_status === "importing" && (
+                <div className="transfer-importing-live" role="status">
+                  <div className="transfer-importing-row">
+                    <span>
+                      {job.import_bytes != null && job.import_progress != null
+                        ? `Importing to library · ${formatSize(job.import_bytes)} / ${formatSize(job.size)}`
+                        : "Importing to library..."}
+                    </span>
+                    {job.import_progress != null && (
+                      <span>
+                        {Math.min(100, job.import_progress).toFixed(1)}%
+                      </span>
+                    )}
+                  </div>
+                  {job.import_progress != null && (
+                    <progress
+                      className="import-progress"
+                      value={Math.min(100, job.import_progress)}
+                      max={100}
+                    />
+                  )}
+                </div>
+              )}
 
             {job.status === "completed" &&
               job.import_status === "not_requested" && (
@@ -2058,7 +2120,8 @@ function App() {
             {job.import_error && (
               <div className="transfer-import-notice">
                 <p className="error">
-                  {job.import_error === "FileExistsError"
+                  {job.import_error === "FileExistsError" ||
+                  job.import_error.startsWith("FileExistsError:")
                     ? "Destination file already exists"
                     : `Import error: ${publicError(job.import_error)}`}
                 </p>

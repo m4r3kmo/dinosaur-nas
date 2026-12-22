@@ -258,6 +258,10 @@ footer {
   color: #eab308;
 }
 
+.status.importing {
+  color: #facc15;
+}
+
 .status.scan_failed {
   color: #f87171;
 }
@@ -3119,8 +3123,78 @@ main.downloader-shell {
   font-variant-numeric: tabular-nums;
 }
 
-.downloader-shell .status.imported {
+.downloader-shell .status.imported,
+.downloader-shell .status.importing,
+.downloader-shell .status.pending,
+.downloader-shell .status.scan_pending,
+.downloader-shell .status.scan_failed {
   text-transform: none;
+}
+
+.downloader-shell .transfer-status-actions .status.importing {
+  text-transform: uppercase;
+  color: #facc15;
+  animation: dino-import-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dino-import-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.62;
+  }
+}
+
+.downloader-shell .transfer-importing-live {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 7px 9px;
+  border: 1px solid #665629;
+  border-radius: 6px;
+  background: rgba(234, 179, 8, 0.08);
+}
+
+.downloader-shell .transfer-importing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: #facc15;
+  font-variant-numeric: tabular-nums;
+}
+
+.downloader-shell .transfer-importing-live progress.import-progress {
+  width: 100%;
+  height: 8px;
+  margin: 0;
+  border-color: #665629;
+}
+
+.downloader-shell .transfer-importing-live progress.import-progress::-webkit-progress-value {
+  background: repeating-linear-gradient(
+    90deg,
+    #facc15 0 8px,
+    #1b180d 8px 11px
+  );
+}
+
+.downloader-shell .transfer-importing-live progress.import-progress::-moz-progress-bar {
+  background: repeating-linear-gradient(
+    90deg,
+    #facc15 0 8px,
+    #1b180d 8px 11px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .downloader-shell .transfer-status-actions .status.importing {
+    animation: none;
+  }
 }
 
 .downloader-shell .transfer-monitor button.clear-history,

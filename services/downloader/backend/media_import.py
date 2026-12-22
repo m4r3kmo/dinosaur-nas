@@ -281,6 +281,76 @@ def set_import_status(
         """, (status, error, job_id))
 
 
+def staging_path_for(destination, job_id):
+    destination = Path(destination)
+    return destination.with_name(
+        f".{destination.name}.import.{str(job_id)[:8]}.tmp"
+    )
+
+
+def _try_publish_same_disk_dir(
+    source, destination, media_root, relative, job_id
+):
+    """Create missing destination folder(s) on the same disk as source.
+
+    On pooled filesystems like mergerfs with epmfs, calling mkdir() on a new
+    movie/series folder can land on a different physical disk than source,
+    forcing an EXDEV cross-disk copy. Staging inside source.parent (which
+    exists only on source's disk), hardlinking source inside it, and renaming
+    the staged folder into movies/ or series/ keeps the directory and media
+    file on the exact same physical disk in O(1) time without copying bytes.
+    """
+    library_root = media_root / relative.parts[0]
+    dir_parts = relative.parts[1:-1]
+
+    if not dir_parts:
+        return False
+
+    current = library_root
+    target_dir = None
+    inner_parts = None
+
+    for idx, part in enumerate(dir_parts):
+        candidate = current / part
+        if not candidate.exists() and not candidate.is_symlink():
+            target_dir = candidate
+            inner_parts = (*dir_parts[idx + 1:], relative.name)
+            break
+        current = candidate
+
+    if target_dir is None:
+        return False
+
+    if not target_dir.parent.exists():
+        target_dir.parent.mkdir(parents=True, exist_ok=True)
+
+    stage_root = source.parent / f".stage-{str(job_id)[:8]}"
+    staged_file = stage_root.joinpath(*inner_parts)
+
+    try:
+        if stage_root.exists():
+            shutil.rmtree(stage_root, ignore_errors=True)
+
+        stage_root.mkdir(mode=0o755)
+        staged_file.parent.mkdir(parents=True, exist_ok=True)
+        os.link(source, staged_file)
+        try:
+            os.chmod(staged_file, 0o644)
+        except OSError:
+            pass
+
+        if target_dir.exists() or target_dir.is_symlink():
+            return False
+
+        os.rename(stage_root, target_dir)
+        return destination.is_file()
+    except OSError:
+        return False
+    finally:
+        if stage_root.exists():
+            shutil.rmtree(stage_root, ignore_errors=True)
+
+
 def _publish_file(source, destination, expected_size, job_id):
     """Publish source to destination without overwriting existing media.
 
@@ -299,8 +369,11 @@ def _publish_file(source, destination, expected_size, job_id):
     if destination.exists() or destination.is_symlink():
         raise FileExistsError("Destination already exists")
 
-    staging = destination.with_name(
-        f".{destination.name}.import.{str(job_id)[:8]}.tmp"
+    staging = staging_path_for(destination, job_id)
+    print(
+        f"Cross-device import copy started: {job_id} "
+        f"({expected_size} B -> {destination.name})",
+        flush=True,
     )
 
     try:
@@ -376,22 +449,42 @@ def process_import(database, download_dir):
             if source.stat().st_size != job["size"]:
                 raise RuntimeError("Source size mismatch")
 
-            destination.parent.mkdir(
-                parents=True,
-                exist_ok=True,
-            )
-
             if destination.exists() or destination.is_symlink():
                 raise FileExistsError(
                     "Destination already exists"
                 )
 
-            # Publish without overwriting existing media (handles EXDEV on mergerfs).
-            _publish_file(source, destination, job["size"], job["id"])
-            try:
-                os.chmod(destination, 0o644)
-            except OSError:
-                pass
+            set_import_status(
+                database,
+                job["id"],
+                "importing",
+            )
+
+            published_same_disk = _try_publish_same_disk_dir(
+                source,
+                destination,
+                media_root,
+                relative,
+                job["id"],
+            )
+
+            if not published_same_disk:
+                destination.parent.mkdir(
+                    parents=True,
+                    exist_ok=True,
+                )
+
+                if destination.exists() or destination.is_symlink():
+                    raise FileExistsError(
+                        "Destination already exists"
+                    )
+
+                # Publish without overwriting existing media (handles EXDEV on mergerfs).
+                _publish_file(source, destination, job["size"], job["id"])
+                try:
+                    os.chmod(destination, 0o644)
+                except OSError:
+                    pass
 
             set_import_status(
                 database,
@@ -412,7 +505,13 @@ def process_import(database, download_dir):
                     job["id"],
                 )
 
-            print("Media imported:", job["id"])
+            print(
+                "Media imported (same-disk dir):"
+                if published_same_disk
+                else "Media imported:",
+                job["id"],
+                flush=True,
+            )
 
     except Exception as error:
         print(
@@ -420,11 +519,14 @@ def process_import(database, download_dir):
             f"({type(error).__name__}: {error})",
             flush=True,
         )
-        detail = (
-            f"{type(error).__name__}: {error.strerror}"
-            if isinstance(error, OSError) and getattr(error, "strerror", None)
-            else type(error).__name__
-        )
+        if isinstance(error, FileExistsError):
+            detail = "FileExistsError"
+        elif isinstance(error, OSError) and getattr(error, "strerror", None):
+            detail = f"{type(error).__name__}: {error.strerror}"
+        elif isinstance(error, RuntimeError) and str(error):
+            detail = str(error)
+        else:
+            detail = type(error).__name__
 
         set_import_status(
             database,
@@ -447,6 +549,11 @@ def process_import(database, download_dir):
         print("Jellyfin refresh requested:", job["id"])
 
     except Exception as error:
+        print(
+            f"Jellyfin refresh failed: {job['id']} "
+            f"({type(error).__name__}: {error})",
+            flush=True,
+        )
 
         set_import_status(
             database,

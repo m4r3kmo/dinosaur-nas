@@ -205,6 +205,11 @@ def download_file(
                     )
 
             elif resp.status != 200:
+                print(
+                    f"Download HTTP status mismatch ({provider}, {filename}): "
+                    f"status={resp.status}",
+                    flush=True,
+                )
                 raise RuntimeError("Unexpected HTTP status")
 
             content_type = resp.headers.get(
@@ -214,6 +219,11 @@ def download_file(
             if content_type.lower().startswith(
                 ("text/", "application/json")
             ):
+                print(
+                    f"Download unexpected content type ({provider}, {filename}): "
+                    f"content_type={content_type}",
+                    flush=True,
+                )
                 raise RuntimeError("Unexpected response type")
 
             encoding = resp.headers.get(
@@ -221,6 +231,11 @@ def download_file(
             ).lower()
 
             if encoding not in ("", "identity"):
+                print(
+                    f"Download unexpected content encoding ({provider}, {filename}): "
+                    f"encoding={encoding}",
+                    flush=True,
+                )
                 raise RuntimeError("Unexpected response type")
 
             content_length = resp.headers.get(
@@ -230,6 +245,11 @@ def download_file(
             response_size = expected_size - req_range_start
 
             if content_length and int(content_length) != response_size:
+                print(
+                    f"Download size mismatch ({provider}, {filename}): "
+                    f"expected={response_size} B actual={content_length} B",
+                    flush=True,
+                )
                 raise RuntimeError("Unexpected file size")
 
             return resp

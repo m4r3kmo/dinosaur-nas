@@ -15,13 +15,13 @@ from pathlib import Path
 from contextlib import contextmanager
 
 from fastshare import FastShareClient
-from providers.webshare import WebShareProvider
+from providers.webshare import WebShareProvider, WebshareAPIError
 from download import (
     download_file,
     DownloadPaused,
     ResumeNotSupported,
 )
-from media_import import migrate, process_import
+from media_import import migrate, process_import, staging_path_for
 
 
 STATE_DIR = Path(
@@ -228,6 +228,14 @@ def initialize():
             SET status = 'paused',
                 next_retry_at = NULL
             WHERE status = 'pausing'
+        """)
+
+        db.execute("""
+            UPDATE downloads
+            SET import_status = 'pending',
+                import_error = NULL
+            WHERE status = 'completed'
+              AND import_status = 'importing'
         """)
 
         cancelling_rows = db.execute("""
@@ -482,6 +490,9 @@ def classify_error_reason(error):
     if isinstance(error, urllib.error.HTTPError):
         return f"HTTP {error.code}"
 
+    if isinstance(error, WebshareAPIError):
+        return error.user_message
+
     if isinstance(error, RuntimeError):
         message = str(error)
         if message in SAFE_RUNTIME_MESSAGES:
@@ -489,12 +500,31 @@ def classify_error_reason(error):
         if message == "FastShare authentication failed":
             return "Remote authentication failed"
 
+    if (
+        isinstance(error, OSError)
+        and not isinstance(
+            error,
+            (
+                urllib.error.URLError,
+                ConnectionError,
+                TimeoutError,
+                socket.timeout,
+                ssl.SSLError,
+            ),
+        )
+        and getattr(error, "strerror", None)
+    ):
+        return f"{type(error).__name__}: {error.strerror}"
+
     return type(error).__name__
 
 
 def is_retryable_error(error):
     if isinstance(error, urllib.error.HTTPError):
         return error.code in RETRYABLE_HTTP_STATUS
+
+    if isinstance(error, WebshareAPIError):
+        return error.retryable
 
     if isinstance(
         error,
@@ -747,6 +777,32 @@ def list_downloads():
             downloaded / job["size"] * 100, 2
         ) if job["size"] > 0 else 0
 
+        import_bytes = None
+        import_progress = None
+
+        if job["import_status"] == "imported":
+            import_progress = 100.0
+        elif (
+            job["import_status"] == "importing"
+            and job["destination"]
+            and job["size"] > 0
+        ):
+            staging = staging_path_for(
+                DOWNLOAD_DIR.parent / job["destination"],
+                job["id"],
+            )
+            try:
+                staged_size = staging.stat().st_size
+                import_bytes = min(staged_size, job["size"])
+                import_progress = round(
+                    min(100.0, staged_size / job["size"] * 100), 1
+                )
+            except OSError:
+                pass
+
+        job["import_bytes"] = import_bytes
+        job["import_progress"] = import_progress
+
         results.append(job)
 
     return results
@@ -940,6 +996,9 @@ def process_job(job):
 
     except Exception as error:
         reason = classify_error_reason(error)
+        provider = job.get("provider", "fastshare")
+        source_id = job.get("source_id", "")
+        filename = job.get("filename", "")
 
         if is_retryable_error(error):
             bytes_after = partial_file_size(
@@ -958,7 +1017,8 @@ def process_job(job):
                 delta = max(0, bytes_after - bytes_before)
                 print(
                     f"Retrying download: {job['id']} "
-                    f"({reason}, attempt {attempt}/{MAX_DOWNLOAD_RETRIES}, "
+                    f"({reason}, provider={provider}, source={source_id}, "
+                    f"file={filename!r}, attempt {attempt}/{MAX_DOWNLOAD_RETRIES}, "
                     f"total {total}/{MAX_TOTAL_RETRIES}, "
                     f"delay {delay:.0f}s, progress +{delta} B)",
                     flush=True,
@@ -966,7 +1026,8 @@ def process_job(job):
             elif outcome and outcome[0] == "failed":
                 print(
                     f"Download failed after retries: {job['id']} "
-                    f"({reason})",
+                    f"({reason}, provider={provider}, source={source_id}, "
+                    f"file={filename!r}, exc={type(error).__name__})",
                     flush=True,
                 )
             return
@@ -979,7 +1040,8 @@ def process_job(job):
 
         print(
             f"Download failed: {job['id']} "
-            f"({reason})",
+            f"({reason}, provider={provider}, source={source_id}, "
+            f"file={filename!r}, exc={type(error).__name__}: {error})",
             flush=True,
         )
 

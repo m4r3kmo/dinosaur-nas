@@ -17,6 +17,54 @@ DOWNLOAD_HOST_RE = re.compile(
     flags=re.IGNORECASE,
 )
 
+WEBSHARE_ERROR_MESSAGES = {
+    "FILE_LINK_FATAL_1": "Webshare: File not found or removed",
+    "FILE_LINK_FATAL_2": "Webshare: File is password protected",
+    "FILE_LINK_FATAL_3": "Webshare: VIP required or download limit reached",
+    "FILE_LINK_FATAL_4": "Webshare: File temporarily unavailable",
+    "FILE_LINK_FATAL_5": "Webshare: Too many concurrent downloads",
+    "LOGIN_FATAL_1": "Webshare authentication failed",
+    "LOGIN_FATAL_2": "Webshare authentication failed",
+    "SALT_FATAL_1": "Webshare authentication failed",
+}
+
+WEBSHARE_RETRYABLE_CODES = frozenset({
+    "FILE_LINK_FATAL_4",
+    "FILE_LINK_FATAL_5",
+})
+
+
+class WebshareAPIError(RuntimeError):
+
+    def __init__(self, endpoint, code="", api_message=""):
+        self.endpoint = str(endpoint or "").strip()
+        self.code = str(code or "").strip()
+        self.api_message = str(api_message or "").strip()
+        self.retryable = (
+            self.code in WEBSHARE_RETRYABLE_CODES
+            or "temporarily unavailable" in self.api_message.lower()
+            or "try again" in self.api_message.lower()
+        )
+        self.user_message = self._build_user_message()
+        super().__init__(self.user_message)
+
+    def _build_user_message(self):
+        if self.code in WEBSHARE_ERROR_MESSAGES:
+            return WEBSHARE_ERROR_MESSAGES[self.code]
+
+        cleaned = re.sub(r"\s+", " ", self.api_message).strip().rstrip(".")
+        if (
+            cleaned
+            and len(cleaned) <= 120
+            and not re.search(r"https?://|/|\\", cleaned, flags=re.I)
+        ):
+            return f"Webshare: {cleaned}"
+
+        if self.code and re.fullmatch(r"[A-Z0-9_]{1,48}", self.code):
+            return f"Webshare API error ({self.code})"
+
+        return "Webshare API request failed"
+
 
 def password_digest(password, salt):
 
@@ -163,7 +211,14 @@ class WebShareProvider:
             root = ET.fromstring(raw)
 
         if root.findtext("status") != "OK":
-            raise RuntimeError("Webshare API request failed")
+            code = (root.findtext("code") or "").strip()
+            message = (root.findtext("message") or "").strip()
+            print(
+                f"Webshare API error ({endpoint}): "
+                f"code={code or '-'} message={message or '-'}",
+                flush=True,
+            )
+            raise WebshareAPIError(endpoint, code, message)
 
         return root
 
